@@ -7,7 +7,7 @@ use camino::{Utf8Path, Utf8PathBuf};
 use jiff::{Timestamp, fmt::temporal::DateTimePrinter};
 use lazy_static::lazy_static;
 use log::{debug, trace};
-use miette::Diagnostic;
+use miette::{Diagnostic, Report};
 use rayon::{iter::Either, prelude::*};
 use thiserror::Error;
 
@@ -90,9 +90,7 @@ pub fn build(
    let (errors, prepared_pages): (Vec<_>, Vec<_>) = sources
       .par_iter()
       .map(|source| {
-         page::prepare(source, &cascade, config)
-            .map(|prepared| (prepared, source))
-            .map_err(|e| (source.path.clone(), e))
+         page::prepare(source, &cascade, config).map(|prepared| (prepared, source))
       })
       .partition_map(Either::from);
 
@@ -119,7 +117,6 @@ pub fn build(
                Ok(after_jinja)
             })
             .and_then(|processed| Item::from_processed(processed, source, &content_dir))
-            .map_err(|e| (source.path.clone(), e))
       })
       .partition_map(Either::from);
 
@@ -349,7 +346,7 @@ pub enum Error {
    Content(Vec<ContentError>),
 
    #[error(transparent)]
-   Item(#[from] page::Error),
+   Item(#[from] page::Failure),
 
    #[error(transparent)]
    Page(PageError),
@@ -457,14 +454,14 @@ impl Error {
       })
    }
 
-   fn preparing_page(errors: Vec<(Utf8PathBuf, page::Error)>) -> Error {
+   fn preparing_page(errors: Vec<page::Failure>) -> Error {
       Error::Page(PageError {
          errors,
          kind: PageErrorKind::Prepare,
       })
    }
 
-   fn rendering_pages(errors: Vec<(Utf8PathBuf, page::Error)>) -> Error {
+   fn rendering_pages(errors: Vec<page::Failure>) -> Error {
       Error::Page(PageError {
          errors,
          kind: PageErrorKind::Render,
@@ -478,30 +475,48 @@ enum PageErrorKind {
    Render,
 }
 
-impl fmt::Display for PageErrorKind {
-   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-      match self {
-         Self::Prepare => write!(f, "prepare"),
-         Self::Render => write!(f, "render"),
+fn page_error_summary(kind: &PageErrorKind, count: usize) -> String {
+   let pages = if count == 1 { "page" } else { "pages" };
+
+   match kind {
+      PageErrorKind::Prepare => {
+         format!("could not prepare {count} {pages} for rendering")
       }
+      PageErrorKind::Render => format!("could not render {count} {pages}"),
    }
 }
 
 #[derive(Error, Debug)]
-#[error("could not {kind} {} pages", .errors.len())]
+#[error("{}", page_error_summary(.kind, .errors.len()))]
 pub struct PageError {
-   errors: Vec<(Utf8PathBuf, page::Error)>,
+   errors: Vec<page::Failure>,
    kind: PageErrorKind,
 }
 
 impl PageError {
-   #[allow(dead_code)]
-   pub fn errors(&self) -> &[(Utf8PathBuf, page::Error)] {
-      &self.errors
+   pub fn into_errors(self) -> Vec<page::Failure> {
+      self.errors
    }
 }
 
-#[derive(Error, Debug)]
+impl crate::diagnostics::IntoReports for Error {
+   fn into_reports(self) -> Vec<Report> {
+      match self {
+         Error::Page(page_errors) => {
+            let summary = Report::msg(page_errors.to_string());
+            let failures = page_errors.into_errors().into_iter().map(Report::new);
+
+            std::iter::once(summary).chain(failures).collect()
+         }
+
+         Error::Content(errors) => errors.into_iter().map(Report::new).collect(),
+
+         other => vec![Report::new(other)],
+      }
+   }
+}
+
+#[derive(Error, Debug, Diagnostic)]
 #[error("Could not load file {path}")]
 pub struct ContentError {
    source: io::Error,
@@ -779,6 +794,38 @@ mod tests {
          site.try_build(),
          Err(Error::Vfs(vfs::Error::ConflictingOutputs { .. }))
       ));
+   }
+
+   #[test]
+   fn renders_each_failing_page_as_its_own_diagnostic() {
+      let error = Error::preparing_page(vec![
+         page::Failure {
+            path: Utf8PathBuf::from("content/a.md"),
+            source: page::Error::MissingMetadata,
+         },
+         page::Failure {
+            path: Utf8PathBuf::from("content/b.md"),
+            source: page::Error::MissingMetadata,
+         },
+      ]);
+
+      let rendered = crate::diagnostics::render(
+         error,
+         crate::diagnostics::Context::Tty { color_safe: false },
+      );
+
+      assert_eq!(
+         rendered,
+         concat!(
+            "  × could not prepare 2 pages for rendering\n",
+            "\n",
+            "  × content/a.md\n",
+            "  ╰─▶ no metadata\n",
+            "\n",
+            "  × content/b.md\n",
+            "  ╰─▶ no metadata\n",
+         )
+      );
    }
 
    #[test]

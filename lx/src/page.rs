@@ -11,6 +11,7 @@ use arborium::Highlighter;
 use camino::{Utf8Path, Utf8PathBuf};
 use json_feed::Author;
 use lx_md::{self, RenderError, ToRender};
+use miette::Diagnostic;
 use minijinja::Environment;
 use serde::{Deserialize, Serialize};
 use std::{cmp::Ordering, error};
@@ -19,6 +20,17 @@ use thiserror::Error;
 use uuid::Uuid;
 
 pub fn prepare<'e>(
+   source: &'e Source,
+   cascade: &Cascade,
+   config: &Config,
+) -> Result<Prepared<'e>, Failure> {
+   prepare_inner(source, cascade, config).map_err(|error| Failure {
+      path: source.path.clone(),
+      source: error,
+   })
+}
+
+fn prepare_inner<'e>(
    source: &'e Source,
    cascade: &Cascade,
    config: &Config,
@@ -80,6 +92,7 @@ fn prepare_markdown<'e>(
    }
 
    Ok(PreparedPage {
+      source,
       data,
       date,
       body: Body::Markdown(to_render),
@@ -101,6 +114,7 @@ fn prepare_template<'e>(
    let (data, date) = Metadata::resolved(item_metadata, source, cascade, config)?;
 
    Ok(PreparedPage {
+      source,
       data,
       date,
       body: Body::Template(front_matter.body),
@@ -174,22 +188,39 @@ impl<'e> Prepared<'e> {
          &str,
          &Metadata,
       ) -> Result<String, Box<dyn std::error::Error + Send + Sync>>,
-   ) -> Result<Processed, Error> {
+   ) -> Result<Processed, Failure> {
+      let path = match &self {
+         Prepared::Page(page) => page.source.path.clone(),
+         Prepared::Raw(source) => source.path.clone(),
+      };
+
       match self {
          Prepared::Page(page) => {
-            let PreparedPage { data, date, body } = *page;
+            let PreparedPage {
+               source: _,
+               data,
+               date,
+               body,
+            } = *page;
 
             let content = match body {
                Body::Markdown(to_render) => {
                   lx_md::emit(to_render, Some(highlighter), |text| {
                      postprocess(text, &data)
                   })
-                  .map(Content::FromMd)?
+                  .map(Content::FromMd)
+                  .map_err(|source| Failure {
+                     path,
+                     source: Error::RenderMarkdown { source },
+                  })?
                }
 
                Body::Template(template) => postprocess(template, &data)
-                  .map_err(|source| Error::Postprocess { source })
-                  .map(Content::FromTemplate)?,
+                  .map(Content::FromTemplate)
+                  .map_err(|source| Failure {
+                     path,
+                     source: Error::Postprocess { source },
+                  })?,
             };
 
             Ok(Processed::item(content, date, data))
@@ -203,6 +234,8 @@ impl<'e> Prepared<'e> {
 }
 
 pub struct PreparedPage<'e> {
+   source: &'e Source,
+
    /// The fully-parsed metadata associated with the item.
    data: Metadata,
 
@@ -354,6 +387,17 @@ impl<'s> Item<'s> {
       rendered: Processed,
       source: &'s Source,
       in_dir: &Utf8Path,
+   ) -> Result<Item<'s>, Failure> {
+      Self::from_processed_inner(rendered, source, in_dir).map_err(|error| Failure {
+         path: source.path.clone(),
+         source: error,
+      })
+   }
+
+   fn from_processed_inner(
+      rendered: Processed,
+      source: &'s Source,
+      in_dir: &Utf8Path,
    ) -> Result<Item<'s>, Error> {
       // TODO: use explicit ID if supplied.
       let id = Id(Uuid::new_v5(
@@ -393,21 +437,28 @@ impl<'s> Item<'s> {
       })
    }
 
-   pub fn render(&self, env: &Environment, info: &RenderInfo) -> Result<String, Error> {
-      match &self.content {
-         ItemContent::Page(page) | ItemContent::Post(Post { page, .. }) => {
-            match &page.data.layout {
-               Some(layout) => Context::new(self, info).render(env, layout),
-               None => Context::new(self, info).render_free(env, &page.content),
+   pub fn render(&self, env: &Environment, info: &RenderInfo) -> Result<String, Failure> {
+      {
+         let this = &self;
+         match &this.content {
+            ItemContent::Page(page) | ItemContent::Post(Post { page, .. }) => {
+               match &page.data.layout {
+                  Some(layout) => Context::new(this, info).render(env, layout),
+                  None => Context::new(this, info).render_free(env, &page.content),
+               }
+               .map_err(|source| Error::RenderTemplate {
+                  path: this.path.as_ref().to_owned(),
+                  source,
+               })
             }
-            .map_err(|source| Error::RenderTemplate {
-               path: self.path.as_ref().to_owned(),
-               source,
-            })
-         }
 
-         ItemContent::Raw(body) => Ok(body.clone()),
+            ItemContent::Raw(body) => Ok(body.clone()),
+         }
       }
+      .map_err(|error| Failure {
+         path: self.source.path.clone(),
+         source: error,
+      })
    }
 
    pub fn path(&self) -> &RootedPath {
@@ -608,6 +659,14 @@ impl<'a> From<&'a Post> for PostLink<'a> {
          slug: &value.page.data.slug,
       }
    }
+}
+
+/// The top-level error type for the . Makes sure that every
+#[derive(Debug, Error, Diagnostic)]
+#[error("{path}")]
+pub struct Failure {
+   pub path: Utf8PathBuf,
+   pub source: Error,
 }
 
 #[derive(Error, Debug)]
@@ -1029,13 +1088,19 @@ mod tests {
       let lower = source("content/feed.lx.htm", "body");
       assert!(matches!(
          prepare(&lower, &cascade(), &config()),
-         Err(Error::UnsupportedHtmlExtension { .. })
+         Err(Failure {
+            source: Error::UnsupportedHtmlExtension { .. },
+            ..
+         })
       ));
 
       let upper = source("content/feed.lx.HTM", "body");
       assert!(matches!(
          prepare(&upper, &cascade(), &config()),
-         Err(Error::UnsupportedHtmlExtension { .. })
+         Err(Failure {
+            source: Error::UnsupportedHtmlExtension { .. },
+            ..
+         })
       ));
 
       let html = source("content/page.lx.html", "body");
@@ -1045,7 +1110,10 @@ mod tests {
          source("content/feed.lx.xml", "---\npermalink: feed.htm\n---\nbody");
       assert!(matches!(
          prepare(&permalink, &cascade(), &config()),
-         Err(Error::UnsupportedHtmlExtension { .. })
+         Err(Failure {
+            source: Error::UnsupportedHtmlExtension { .. },
+            ..
+         })
       ));
    }
 
@@ -1058,7 +1126,10 @@ mod tests {
 
       assert!(matches!(
          prepare(&page, &cascade(), &config()),
-         Err(Error::UnsupportedHtmlExtension { .. })
+         Err(Failure {
+            source: Error::UnsupportedHtmlExtension { .. },
+            ..
+         })
       ));
    }
 
@@ -1475,7 +1546,10 @@ mod tests {
 
       assert!(matches!(
          prepare(&source, &cascade(), &config()),
-         Err(Error::MetadataParsing { .. })
+         Err(Failure {
+            source: Error::MetadataParsing { .. },
+            ..
+         })
       ));
    }
 
@@ -1485,7 +1559,10 @@ mod tests {
 
       assert!(matches!(
          prepare(&source, &cascade(), &config()),
-         Err(Error::UnclosedFrontMatter)
+         Err(Failure {
+            source: Error::UnclosedFrontMatter,
+            ..
+         })
       ));
    }
 
@@ -1495,7 +1572,10 @@ mod tests {
 
       assert!(matches!(
          prepare(&source, &cascade(), &config()),
-         Err(Error::MetadataParsing { .. })
+         Err(Failure {
+            source: Error::MetadataParsing { .. },
+            ..
+         })
       ));
    }
 

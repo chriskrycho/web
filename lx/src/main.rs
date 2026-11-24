@@ -8,7 +8,7 @@ use camino::Utf8PathBuf;
 use clap::{Args, CommandFactory, Parser, Subcommand};
 use clap_complete::{generate_to, shells::Fish};
 use log::info;
-use miette::{Diagnostic, IntoDiagnostic};
+use miette::{Diagnostic, Report};
 use simplelog::{
    ColorChoice, Config, ConfigBuilder, LevelFilter, TermLogger, TerminalMode,
 };
@@ -38,20 +38,20 @@ fn main() -> ExitCode {
    match run() {
       Ok(()) => ExitCode::SUCCESS,
       Err(error) => {
-         eprint!("{}", diagnostics::render(&[error], Context::tty()));
+         eprint!("{}", diagnostics::render(error, Context::tty()));
          ExitCode::FAILURE
       }
    }
 }
 
-fn run() -> miette::Result<()> {
+fn run() -> Result<(), Error> {
    let mut cli = Cli::parse();
-   setup_logger(&cli).into_diagnostic()?;
+   setup_logger(&cli)?;
 
    let cwd = std::env::current_dir().expect(
       "Something is suuuuper borked: I cannot even get the current working directory!",
    );
-   let cwd = Utf8PathBuf::try_from(cwd).into_diagnostic()?;
+   let cwd = Utf8PathBuf::try_from(cwd)?;
 
    match cli.command {
       Command::Publish { site_directory } => {
@@ -62,8 +62,7 @@ fn run() -> miette::Result<()> {
                );
                cwd
             })
-            .try_into()
-            .into_diagnostic()?;
+            .try_into()?;
 
          build_in(directory)?;
          Ok(())
@@ -82,9 +81,7 @@ fn run() -> miette::Result<()> {
             });
 
          if !directory.exists() {
-            return Err(miette::miette!(
-               "Source directory '{directory}' does not exist"
-            ));
+            return Err(Error::MissingSourceDirectory(directory));
          }
 
          serve(&directory, port).map_err(|error| *error)?;
@@ -120,18 +117,19 @@ fn run() -> miette::Result<()> {
             } else {
                style::OutputMode::Dev
             },
-         )
-         .into_diagnostic()?;
+         )?;
 
          // TODO: will likely want to add support for CSS output for different sites! But
          //   that’s a concern for a different day.
          match paths.output {
-            Some(output) => fs::write(output, &css).into_diagnostic()?,
+            Some(output) => fs::write(&output, &css).map_err(|source| Error::Io {
+               target: output.to_string(),
+               source,
+            })?,
             None => {
                let home: Utf8PathBuf = dirs::home_dir()
                   .ok_or_else(|| Error::NoHomeDir)?
-                  .try_into()
-                  .into_diagnostic()?;
+                  .try_into()?;
 
                let mut bbedit_dir = Utf8PathBuf::new();
                bbedit_dir.extend([
@@ -144,7 +142,10 @@ fn run() -> miette::Result<()> {
                let bbedit_css_dir = bbedit_dir.join("Preview CSS");
                log::debug!("BBEdit CSS Preview dir: {bbedit_css_dir}");
                let bbedit_css_path = bbedit_css_dir.join("web.css");
-               fs::write(bbedit_css_path, &css).into_diagnostic()?;
+               fs::write(&bbedit_css_path, &css).map_err(|source| Error::Io {
+                  target: bbedit_css_path.to_string(),
+                  source,
+               })?;
 
                let bbedit_template_dir = bbedit_dir.join("Preview Templates");
                log::debug!("BBEdit Template Preview dir: {bbedit_template_dir}");
@@ -155,13 +156,19 @@ fn run() -> miette::Result<()> {
                   &bbedit_template_path,
                   r#"<html><body><main><article class="content">#DOCUMENT_CONTENT#</article></main></body></html>"#,
                )
-               .into_diagnostic()?;
+               .map_err(|source| Error::Io {
+                  target: bbedit_template_path.to_string(),
+                  source,
+               })?;
 
                let mut other_tools_dir = Utf8PathBuf::new();
                other_tools_dir.extend([home.as_str(), "dev", "tools"]);
                log::debug!("Other tools CSS dir: {other_tools_dir}");
                let other_tools_path = other_tools_dir.join("web.css");
-               fs::write(other_tools_path, &css).into_diagnostic()?;
+               fs::write(&other_tools_path, &css).map_err(|source| Error::Io {
+                  target: other_tools_path.to_string(),
+                  source,
+               })?;
             }
          }
          Ok(())
@@ -331,6 +338,24 @@ enum Error {
    #[error(transparent)]
    Logger(#[from] log::SetLoggerError),
 
+   #[error(transparent)]
+   Build(#[from] build::Error),
+
+   #[error(transparent)]
+   Canonicalize(#[from] canonicalized::InvalidDir),
+
+   #[error(transparent)]
+   Styles(#[from] style::Error),
+
+   #[error(transparent)]
+   Server(#[from] server::Error),
+
+   #[error(transparent)]
+   NonUtf8Path(#[from] camino::FromPathBufError),
+
+   #[error("source directory '{0}' does not exist")]
+   MissingSourceDirectory(Utf8PathBuf),
+
    #[error("could not convert (for {dest})")]
    Markdown { dest: String, source: md::Error },
 
@@ -345,6 +370,15 @@ enum Error {
       target: String,
       source: std::io::Error,
    },
+}
+
+impl diagnostics::IntoReports for Error {
+   fn into_reports(self) -> Vec<Report> {
+      match self {
+         Error::Build(error) => error.into_reports(),
+         other => vec![Report::new(other)],
+      }
+   }
 }
 
 impl Cli {

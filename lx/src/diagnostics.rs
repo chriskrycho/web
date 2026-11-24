@@ -2,7 +2,27 @@ use std::io::IsTerminal;
 
 use miette::{GraphicalReportHandler, GraphicalTheme, Report};
 
-pub fn render(reports: &[Report], ctx: Context) -> String {
+pub trait IntoReports {
+   fn into_reports(self) -> Vec<Report>;
+}
+
+impl IntoReports for Report {
+   fn into_reports(self) -> Vec<Report> {
+      vec![self]
+   }
+}
+
+impl IntoReports for Vec<Report> {
+   fn into_reports(self) -> Vec<Report> {
+      self
+   }
+}
+
+pub fn render(errors: impl IntoReports, ctx: Context) -> String {
+   render_reports(&errors.into_reports(), ctx)
+}
+
+pub fn render_reports(reports: &[Report], ctx: Context) -> String {
    match ctx {
       Context::Tty { color_safe: true } => {
          Context::graphical(GraphicalTheme::unicode(), reports)
@@ -58,18 +78,25 @@ mod tests {
    use crate::{build, page, templates};
 
    fn render_template_error() -> build::Error {
-      page::Error::RenderTemplate {
+      page::Failure {
          path: Utf8PathBuf::from("content/post.md"),
-         source: templates::Error::Render {
-            layout: String::from("post.jinja"),
-            source: minijinja::Error::new(minijinja::ErrorKind::InvalidOperation, "boom"),
+         source: page::Error::RenderTemplate {
+            path: Utf8PathBuf::from("post/index.html"),
+            source: templates::Error::Render {
+               layout: String::from("post.jinja"),
+               source: minijinja::Error::new(
+                  minijinja::ErrorKind::InvalidOperation,
+                  "boom",
+               ),
+            },
          },
       }
       .into()
    }
 
    const PLAIN: &str = concat!(
-      "  × could not render template for item at content/post.md\n",
+      "  × content/post.md\n",
+      "  ├─▶ could not render template for item at post/index.html\n",
       "  ├─▶ could not render template 'post.jinja'\n",
       "  ╰─▶ invalid operation: boom\n",
    );
@@ -77,7 +104,7 @@ mod tests {
    #[test]
    fn renders_a_message_and_its_cause_once() {
       let rendered = render(
-         &[Report::new(render_template_error())],
+         Report::new(render_template_error()),
          Context::Tty { color_safe: false },
       );
 
@@ -87,7 +114,7 @@ mod tests {
    #[test]
    fn tty_context_styles_only_when_color_is_safe() {
       let styled = render(
-         &[Report::new(render_template_error())],
+         Report::new(render_template_error()),
          Context::Tty { color_safe: true },
       );
 
@@ -96,7 +123,7 @@ mod tests {
 
    #[test]
    fn json_context_renders_plain_text() {
-      let rendered = render(&[Report::new(render_template_error())], Context::Json);
+      let rendered = render(Report::new(render_template_error()), Context::Json);
 
       assert_eq!(rendered, PLAIN);
    }

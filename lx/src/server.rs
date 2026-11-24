@@ -164,11 +164,13 @@ async fn rebuild(
             }
             Err(err) => {
                let report = miette::Report::new(err);
-               let cause =
-                  diagnostics::render(std::slice::from_ref(&report), Context::Json);
+               let cause = diagnostics::render_reports(
+                  std::slice::from_ref(&report),
+                  Context::Json,
+               );
                warn!(
                   "rebuild failed:\n{}",
-                  diagnostics::render(
+                  diagnostics::render_reports(
                      std::slice::from_ref(&report),
                      diagnostics::Context::tty()
                   )
@@ -341,7 +343,7 @@ async fn websocket(socket: WebSocket, rebuild_tx: Sender<Rebuild>) {
                         error!(
                            "Could not send WebSocket message:\n{}",
                            diagnostics::render(
-                              &[miette::Report::msg(reason)],
+                              miette::Report::msg(reason),
                               Context::tty()
                            )
                         )
