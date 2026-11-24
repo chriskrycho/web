@@ -27,6 +27,7 @@ use futures::{
    future::{self, Either},
 };
 use log::{debug, error, info, log_enabled, trace, warn};
+use miette::Diagnostic;
 use notify::RecursiveMode;
 use notify_debouncer_full::DebouncedEvent;
 use serde::Serialize;
@@ -50,6 +51,7 @@ use crate::{
    build::{self, build, config_for},
    canonicalized::Canonicalized,
    data::config::Config,
+   diagnostics::{self, Context},
 };
 
 const ASSETS_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets");
@@ -161,11 +163,17 @@ async fn rebuild(
                }
             }
             Err(err) => {
-               let err = anyhow::Error::new(err);
-               warn!("rebuild failed: {err:?}");
-               Rebuild::Failure {
-                  cause: format!("{err:?}"),
-               }
+               let report = miette::Report::new(err);
+               let cause =
+                  diagnostics::render(std::slice::from_ref(&report), Context::Json);
+               warn!(
+                  "rebuild failed:\n{}",
+                  diagnostics::render(
+                     std::slice::from_ref(&report),
+                     diagnostics::Context::tty()
+                  )
+               );
+               Rebuild::Failure { cause }
             }
          },
          Err(join_err) => {
@@ -331,8 +339,11 @@ async fn websocket(socket: WebSocket, rebuild_tx: Sender<Rebuild>) {
                      Ok(_) => debug!("Successfully sent {rebuild_desc}"),
                      Err(reason) => {
                         error!(
-                           "Could not send WebSocket message:\n{:?}",
-                           anyhow::Error::new(reason)
+                           "Could not send WebSocket message:\n{}",
+                           diagnostics::render(
+                              &[miette::Report::msg(reason)],
+                              Context::tty()
+                           )
                         )
                      }
                   }
@@ -531,7 +542,7 @@ fn is_public<P1: AsRef<Path>, P2: AsRef<Path>>(root: P1, desc: P2) -> bool {
    out
 }
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, thiserror::Error, Diagnostic)]
 pub enum Error {
    #[error("Build error")]
    Build {

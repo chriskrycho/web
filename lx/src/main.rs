@@ -2,12 +2,13 @@
 
 use std::fs;
 use std::io::{BufReader, Read, Write};
+use std::process::ExitCode;
 
-use anyhow::anyhow;
 use camino::Utf8PathBuf;
 use clap::{Args, CommandFactory, Parser, Subcommand};
 use clap_complete::{generate_to, shells::Fish};
 use log::info;
+use miette::{Diagnostic, IntoDiagnostic};
 use simplelog::{
    ColorChoice, Config, ConfigBuilder, LevelFilter, TermLogger, TerminalMode,
 };
@@ -19,6 +20,7 @@ mod canonicalized;
 mod collection;
 mod data;
 mod datetime;
+mod diagnostics;
 mod feed;
 mod light_dark;
 mod live_reload;
@@ -29,19 +31,27 @@ mod style;
 mod templates;
 
 use crate::build::build_in;
+use crate::diagnostics::Context;
 use crate::server::serve;
 
-fn main() -> Result<(), anyhow::Error> {
-   let mut cli = Cli::parse();
+fn main() -> ExitCode {
+   match run() {
+      Ok(()) => ExitCode::SUCCESS,
+      Err(error) => {
+         eprint!("{}", diagnostics::render(&[error], Context::tty()));
+         ExitCode::FAILURE
+      }
+   }
+}
 
-   // TODO: configure Miette or similar to print this particularly nicely. Then we can
-   // just return that!
-   setup_logger(&cli)?;
+fn run() -> miette::Result<()> {
+   let mut cli = Cli::parse();
+   setup_logger(&cli).into_diagnostic()?;
 
    let cwd = std::env::current_dir().expect(
       "Something is suuuuper borked: I cannot even get the current working directory!",
    );
-   let cwd = Utf8PathBuf::try_from(cwd)?;
+   let cwd = Utf8PathBuf::try_from(cwd).into_diagnostic()?;
 
    match cli.command {
       Command::Publish { site_directory } => {
@@ -52,7 +62,8 @@ fn main() -> Result<(), anyhow::Error> {
                );
                cwd
             })
-            .try_into()?;
+            .try_into()
+            .into_diagnostic()?;
 
          build_in(directory)?;
          Ok(())
@@ -71,10 +82,12 @@ fn main() -> Result<(), anyhow::Error> {
             });
 
          if !directory.exists() {
-            return Err(anyhow!("Source directory '{directory}' does not exist",));
+            return Err(miette::miette!(
+               "Source directory '{directory}' does not exist"
+            ));
          }
 
-         serve(&directory, port)?;
+         serve(&directory, port).map_err(|error| *error)?;
          Ok(())
       }
 
@@ -107,16 +120,18 @@ fn main() -> Result<(), anyhow::Error> {
             } else {
                style::OutputMode::Dev
             },
-         )?;
+         )
+         .into_diagnostic()?;
 
          // TODO: will likely want to add support for CSS output for different sites! But
          //   that’s a concern for a different day.
          match paths.output {
-            Some(output) => fs::write(output, &css)?,
+            Some(output) => fs::write(output, &css).into_diagnostic()?,
             None => {
                let home: Utf8PathBuf = dirs::home_dir()
                   .ok_or_else(|| Error::NoHomeDir)?
-                  .try_into()?;
+                  .try_into()
+                  .into_diagnostic()?;
 
                let mut bbedit_dir = Utf8PathBuf::new();
                bbedit_dir.extend([
@@ -129,7 +144,7 @@ fn main() -> Result<(), anyhow::Error> {
                let bbedit_css_dir = bbedit_dir.join("Preview CSS");
                log::debug!("BBEdit CSS Preview dir: {bbedit_css_dir}");
                let bbedit_css_path = bbedit_css_dir.join("web.css");
-               fs::write(bbedit_css_path, &css)?;
+               fs::write(bbedit_css_path, &css).into_diagnostic()?;
 
                let bbedit_template_dir = bbedit_dir.join("Preview Templates");
                log::debug!("BBEdit Template Preview dir: {bbedit_template_dir}");
@@ -139,13 +154,14 @@ fn main() -> Result<(), anyhow::Error> {
                fs::write(
                   &bbedit_template_path,
                   r#"<html><body><main><article class="content">#DOCUMENT_CONTENT#</article></main></body></html>"#,
-               )?;
+               )
+               .into_diagnostic()?;
 
                let mut other_tools_dir = Utf8PathBuf::new();
                other_tools_dir.extend([home.as_str(), "dev", "tools"]);
                log::debug!("Other tools CSS dir: {other_tools_dir}");
                let other_tools_path = other_tools_dir.join("web.css");
-               fs::write(other_tools_path, &css)?;
+               fs::write(other_tools_path, &css).into_diagnostic()?;
             }
          }
          Ok(())
@@ -278,7 +294,7 @@ struct Cli {
    quiet: bool,
 }
 
-#[derive(Error, Debug)]
+#[derive(Error, Debug, Diagnostic)]
 enum Error {
    #[error("Somehow you don't have a home dir. lolwut")]
    NoHomeDir,
@@ -490,11 +506,11 @@ pub(crate) enum DestCfg {
 
 type ParsedPaths = (Box<dyn Read>, Dest);
 
-fn parse_paths(paths: Paths) -> Result<ParsedPaths, anyhow::Error> {
+fn parse_paths(paths: Paths) -> Result<ParsedPaths, Error> {
    let dest_cfg = match (paths.output, paths.force.unwrap_or(false)) {
       (Some(buf), force) => DestCfg::Path { buf, force },
       (None, false) => DestCfg::Stdout,
-      (None, true) => return Err(Error::InvalidArgs)?,
+      (None, true) => return Err(Error::InvalidArgs),
    };
    let input = input_buffer(paths.input.as_ref())?;
    let dest = output_buffer(&dest_cfg)?;

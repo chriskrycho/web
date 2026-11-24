@@ -11,7 +11,6 @@ documentation.workspace = true
 # keywords.workspace = true
 
 [dependencies]
-anyhow = { workspace = true }
 axum = { version = "0.7.4", default-features = true, features = ["http2", "ws"] }
 camino = { version = "1.1.10", features = ["serde1"] }
 clap = { workspace = true }
@@ -33,6 +32,7 @@ local-ip-address = "0.6"
 log = { workspace = true }
 lx-md = { path = "./crates/markdown" }
 minijinja = { version = "2", features = ["loader", "macros"] }
+miette = { workspace = true }
 nanohtml2text = "0.2.1"
 normalize-path = "0.2"
 notify = { version = "8", default-features = false, features = ["macos_kqueue"] }

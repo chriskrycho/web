@@ -7,6 +7,7 @@ use camino::{Utf8Path, Utf8PathBuf};
 use jiff::{Timestamp, fmt::temporal::DateTimePrinter};
 use lazy_static::lazy_static;
 use log::{debug, trace};
+use miette::Diagnostic;
 use rayon::{iter::Either, prelude::*};
 use thiserror::Error;
 
@@ -318,7 +319,7 @@ where
    }
 }
 
-#[derive(Error, Debug)]
+#[derive(Error, Debug, Diagnostic)]
 pub enum Error {
    #[error(transparent)]
    LoadTemplates {

@@ -1,0 +1,103 @@
+use std::io::IsTerminal;
+
+use miette::{GraphicalReportHandler, GraphicalTheme, Report};
+
+pub fn render(reports: &[Report], ctx: Context) -> String {
+   match ctx {
+      Context::Tty { color_safe: true } => {
+         Context::graphical(GraphicalTheme::unicode(), reports)
+      }
+
+      Context::Tty { color_safe: false } | Context::Json => {
+         Context::graphical(GraphicalTheme::unicode_nocolor(), reports)
+      }
+   }
+}
+
+/// Where will the diagnostic be rendered?
+///
+/// Used to determine how to render it: graphically or not, with color or not, etc.
+#[derive(Debug, Clone, Copy)]
+pub enum Context {
+   Tty { color_safe: bool },
+   Json,
+}
+
+impl Context {
+   /// Construct a Context for TTY that handles checking for color output safely.
+   pub fn tty() -> Context {
+      let color_safe =
+         std::io::stderr().is_terminal() && std::env::var_os("NO_COLOR").is_none();
+
+      Context::Tty { color_safe }
+   }
+
+   fn graphical(theme: GraphicalTheme, reports: &[Report]) -> String {
+      let handler = GraphicalReportHandler::new_themed(theme);
+      let mut rendered = String::new();
+
+      for (index, report) in reports.iter().enumerate() {
+         if index > 0 {
+            rendered.push('\n');
+         }
+
+         handler
+            .render_report(&mut rendered, report.as_ref())
+            .expect("writing to a String cannot fail");
+      }
+
+      rendered
+   }
+}
+
+#[cfg(test)]
+mod tests {
+   use camino::Utf8PathBuf;
+
+   use super::*;
+   use crate::{build, page, templates};
+
+   fn render_template_error() -> build::Error {
+      page::Error::RenderTemplate {
+         path: Utf8PathBuf::from("content/post.md"),
+         source: templates::Error::Render {
+            layout: String::from("post.jinja"),
+            source: minijinja::Error::new(minijinja::ErrorKind::InvalidOperation, "boom"),
+         },
+      }
+      .into()
+   }
+
+   const PLAIN: &str = concat!(
+      "  × could not render template for item at content/post.md\n",
+      "  ├─▶ could not render template 'post.jinja'\n",
+      "  ╰─▶ invalid operation: boom\n",
+   );
+
+   #[test]
+   fn renders_a_message_and_its_cause_once() {
+      let rendered = render(
+         &[Report::new(render_template_error())],
+         Context::Tty { color_safe: false },
+      );
+
+      assert_eq!(rendered, PLAIN);
+   }
+
+   #[test]
+   fn tty_context_styles_only_when_color_is_safe() {
+      let styled = render(
+         &[Report::new(render_template_error())],
+         Context::Tty { color_safe: true },
+      );
+
+      assert!(styled.contains('\u{1b}'));
+   }
+
+   #[test]
+   fn json_context_renders_plain_text() {
+      let rendered = render(&[Report::new(render_template_error())], Context::Json);
+
+      assert_eq!(rendered, PLAIN);
+   }
+}
