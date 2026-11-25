@@ -5,8 +5,11 @@
 use std::{
    collections::HashMap,
    fmt::{self},
+   sync::Arc,
 };
 
+use camino::Utf8Path;
+use miette::{Diagnostic, NamedSource, SourceSpan};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -42,20 +45,59 @@ pub struct Item {
    pub work: Option<MusicalWork>,
 }
 
-#[derive(Error, Debug)]
+#[derive(Error, Debug, Diagnostic)]
 #[error("could not parse YAML metadata")]
 pub struct ItemParseError {
-   unparseable: String,
+   #[source_code]
+   src: NamedSource<Arc<str>>,
+   #[label]
+   span: SourceSpan,
    source: serde_yaml::Error,
 }
 
 impl Item {
-   pub fn try_parse(src: &str) -> Result<Item, ItemParseError> {
-      serde_yaml::from_str(src).map_err(|e| ItemParseError {
-         unparseable: src.to_string(),
-         source: e,
+   pub fn try_parse(
+      src: &str,
+      path: &Utf8Path,
+      file: Arc<str>,
+      offset: usize,
+   ) -> Result<Item, ItemParseError> {
+      serde_yaml::from_str(src).map_err(|source| ItemParseError {
+         span: location_span(src, offset, source.location()),
+         src: NamedSource::new(path, file),
+         source,
       })
    }
+}
+
+fn location_span(
+   src: &str,
+   offset: usize,
+   location: Option<serde_yaml::Location>,
+) -> SourceSpan {
+   let Some(location) = location else {
+      return (0, 0).into();
+   };
+
+   let line = location.line().saturating_sub(1);
+   let line_start: usize = src.split_inclusive('\n').take(line).map(str::len).sum();
+
+   let line = src[line_start..].lines().next().unwrap_or("");
+   let column = location.column().saturating_sub(1);
+   let offset_in_line = line
+      .char_indices()
+      .nth(column)
+      .map(|(index, _)| index)
+      .unwrap_or(line.len());
+
+   let start = line_start + offset_in_line;
+   let line_end = line_start + line.len();
+   let length = line_end
+      .saturating_sub(start)
+      .max(1)
+      .min(src.len().saturating_sub(start));
+
+   (offset + start, length).into()
 }
 
 #[derive(Debug, Deserialize)]

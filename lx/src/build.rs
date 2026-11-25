@@ -300,7 +300,7 @@ where
          Ok(contents) => sources.push(Source {
             kind: Kind::from_path(path),
             path: path.to_owned(),
-            contents,
+            contents: contents.into(),
          }),
          Err(e) => errors.push(ContentError {
             path: path.to_owned(),

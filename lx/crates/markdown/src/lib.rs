@@ -53,8 +53,14 @@ pub enum PrepareError {
 // preparation pass, but only provides the `ToRender` type opaquely, so that it
 // can only be used as the type-safe requirement for calling `render`.
 pub struct Prepared<'e> {
-   pub metadata_src: Option<String>,
+   pub metadata: Option<MetadataSource<'e>>,
    pub to_render: ToRender<'e>,
+}
+
+#[derive(Debug)]
+pub struct MetadataSource<'s> {
+   pub src: CowStr<'s>,
+   pub offset: usize,
 }
 
 pub struct ToRender<'e> {
@@ -95,7 +101,10 @@ pub fn render(
 
    // TODO: return named types instead of anonymous tuple values. Maybe just attach the
    // metadata to the `Rendered` type?
-   Ok((prepared.metadata_src, rendered))
+   Ok((
+      prepared.metadata.map(|metadata| metadata.src.to_string()),
+      rendered,
+   ))
 }
 
 pub fn emit(
@@ -123,13 +132,13 @@ pub fn emit(
 }
 
 pub fn prepare(src: &str) -> Result<Prepared<'_>, Error> {
-   let parser = Parser::new_ext(src, *OPTIONS);
+   let parser = Parser::new_ext(src, *OPTIONS).into_offset_iter();
 
    let mut state = FirstPass::new();
 
    // TODO: rewrite all these `bad_prepare_state` calls into actual specific errors from
    // the enum above!
-   for event in parser {
+   for (event, range) in parser {
       match event {
          Event::Start(Tag::MetadataBlock(kind)) => match state {
             FirstPass::Initial(initial) => {
@@ -152,7 +161,9 @@ pub fn prepare(src: &str) -> Result<Prepared<'_>, Error> {
 
             FirstPass::ExtractingMetadata(parsing) => match parsing.kind() {
                MetadataBlockKind::YamlStyle => {
-                  state = FirstPass::ExtractedMetadata(parsing.parsed(text.clone()));
+                  state = FirstPass::ExtractedMetadata(
+                     parsing.parsed(text.clone(), range.start),
+                  );
                }
 
                MetadataBlockKind::PlusesStyle => {
@@ -183,14 +194,13 @@ pub fn prepare(src: &str) -> Result<Prepared<'_>, Error> {
       }
    }
 
-   let (metadata, first_pass_events, footnote_definitions) =
-      state.finalize().map_err(PrepareError::from)?;
+   let parsed = state.finalize().map_err(PrepareError::from)?;
 
    Ok(Prepared {
-      metadata_src: metadata.map(|m| m.to_string()),
+      metadata: parsed.metadata,
       to_render: ToRender {
-         first_pass_events,
-         footnote_definitions,
+         first_pass_events: parsed.events,
+         footnote_definitions: parsed.footnote_definitions,
       },
    })
 }

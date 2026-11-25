@@ -14,7 +14,7 @@ use lx_md::{self, RenderError, ToRender};
 use miette::Diagnostic;
 use minijinja::Environment;
 use serde::{Deserialize, Serialize};
-use std::{cmp::Ordering, error};
+use std::{cmp::Ordering, error, sync::Arc};
 use std::{collections::HashMap, fmt, hash::Hash, os::unix::prelude::OsStrExt};
 use thiserror::Error;
 use uuid::Uuid;
@@ -76,17 +76,18 @@ fn prepare_markdown<'e>(
    cascade: &Cascade,
    config: &Config,
 ) -> Result<PreparedPage<'e>, Error> {
-   let lx_md::Prepared {
-      metadata_src,
-      to_render,
-   } = lx_md::prepare(&source.contents)?;
+   let prepared = lx_md::prepare(&source.contents)?;
 
-   let (data, date) = metadata_src
-      .ok_or(Error::MissingMetadata)
-      .and_then(|src| serial::Item::try_parse(&src).map_err(Error::from))
-      .and_then(|item_metadata| {
-         Metadata::resolved(item_metadata, source, cascade, config).map_err(Error::from)
-      })?;
+   let metadata = prepared.metadata.ok_or(Error::MissingMetadata)?;
+
+   let item_metadata = serial::Item::try_parse(
+      &metadata.src,
+      &source.path,
+      Arc::clone(&source.contents),
+      metadata.offset,
+   )?;
+
+   let (data, date) = Metadata::resolved(item_metadata, source, cascade, config)?;
 
    if data.title.is_none() {
       return Err(item::Error::MissingRequiredField { name: "title" }.into());
@@ -96,7 +97,7 @@ fn prepare_markdown<'e>(
       source,
       data,
       date,
-      body: Body::Markdown(to_render),
+      body: Body::Markdown(prepared.to_render),
    })
 }
 
@@ -105,10 +106,12 @@ fn prepare_template<'e>(
    cascade: &Cascade,
    config: &Config,
 ) -> Result<PreparedPage<'e>, Error> {
-   let front_matter = FrontMatter::parse(&source.contents)?;
+   let front_matter = PreparedTemplate::parse(&source.contents)?;
 
    let item_metadata = match front_matter.metadata {
-      Some(src) => serial::Item::try_parse(src)?,
+      Some(MetadataSource { src, offset }) => {
+         serial::Item::try_parse(src, &source.path, Arc::clone(&source.contents), offset)?
+      }
       None => serial::Item::default(),
    };
 
@@ -122,12 +125,24 @@ fn prepare_template<'e>(
    })
 }
 
-struct FrontMatter<'s> {
-   metadata: Option<&'s str>,
+/// Comparable to `lx_md::Prepared`’s split between metadata and ready-to-render Markdown
+/// source content.
+struct PreparedTemplate<'s> {
+   metadata: Option<MetadataSource<'s>>,
    body: &'s str,
 }
 
-impl<'s> FrontMatter<'s> {
+/// As with `PreparedTemplate`, the similarity to `lx_md::MetadataSource` is of course
+/// intentional. This is the same thing, but with `&str` instead of the `CowStr`.
+struct MetadataSource<'s> {
+   /// The text that makes up the (possible) metadata source, _i.e._, the text between
+   /// two `---` strings.
+   src: &'s str,
+   /// Offset to the start of the text in the source from which it is derived.
+   offset: usize,
+}
+
+impl<'s> PreparedTemplate<'s> {
    fn parse(source: &'s str) -> Result<Self, Error> {
       let mut lines = source.split_inclusive('\n');
       let opening = lines.next().unwrap_or(source);
@@ -146,10 +161,13 @@ impl<'s> FrontMatter<'s> {
          let end = offset + line.len();
 
          if is_fence_line(line) {
-            let metadata = &source[metadata_start..offset];
+            let text = &source[metadata_start..offset];
 
             return Ok(Self {
-               metadata: (!metadata.trim().is_empty()).then_some(metadata),
+               metadata: (!text.trim().is_empty()).then_some(MetadataSource {
+                  src: text,
+                  offset: metadata_start,
+               }),
                body: &source[end..],
             });
          }
@@ -292,14 +310,22 @@ impl serde::Serialize for Content {
 }
 
 /// Source data for a file: where it came from, and its original contents.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Source {
    /// Original source location for the file.
    pub path: Utf8PathBuf,
    /// Original contents of the file.
-   pub contents: String,
+   #[serde(serialize_with = "serialize_arc_str")]
+   pub contents: Arc<str>,
    /// What kind of file are we working with?
    pub kind: Kind,
+}
+
+fn serialize_arc_str<S>(value: &Arc<str>, serializer: S) -> Result<S::Ok, S::Error>
+where
+   S: serde::Serializer,
+{
+   serializer.serialize_str(value)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -683,6 +709,7 @@ pub enum Error {
    MissingMetadata,
 
    #[error(transparent)]
+   #[diagnostic(transparent)]
    MetadataParsing {
       #[from]
       source: serial::ItemParseError,
@@ -822,7 +849,7 @@ mod tests {
    fn source(path: &str, contents: &str) -> Source {
       Source {
          path: Utf8PathBuf::from(path),
-         contents: String::from(contents),
+         contents: contents.into(),
          kind: Kind::from_path(path),
       }
    }

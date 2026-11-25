@@ -3,6 +3,8 @@ use std::{collections::HashMap, fmt::Debug};
 use pulldown_cmark::{CowStr, Event as CmarkEvent, MetadataBlockKind, Tag, TagEnd};
 use thiserror::Error;
 
+use crate::MetadataSource;
+
 use super::FootnoteDefinitions;
 
 #[derive(Debug)]
@@ -14,6 +16,12 @@ pub(super) struct State<S: ParseState> {
 pub(super) enum Event<'e> {
    Basic(CmarkEvent<'e>),
    FootnoteReference(CowStr<'e>),
+}
+
+pub(super) struct Parsed<'e> {
+   pub(super) metadata: Option<MetadataSource<'e>>,
+   pub(super) events: Vec<Event<'e>>,
+   pub(super) footnote_definitions: FootnoteDefinitions<'e>,
 }
 
 #[derive(Debug)]
@@ -29,15 +37,13 @@ impl<'e> FirstPass<'e> {
       FirstPass::Initial(State::new())
    }
 
-   pub(super) fn finalize(
-      self,
-   ) -> Result<(Option<CowStr<'e>>, Vec<Event<'e>>, FootnoteDefinitions<'e>), Error> {
+   pub(super) fn finalize(self) -> Result<Parsed<'e>, Error> {
       match self {
-         FirstPass::Content(content) => Ok((
-            content.data.metadata,
-            content.data.events,
-            content.data.footnote_definitions,
-         )),
+         FirstPass::Content(content) => Ok(Parsed {
+            metadata: content.data.metadata,
+            events: content.data.events,
+            footnote_definitions: content.data.footnote_definitions,
+         }),
          _ => Err(Error::Finalizing {
             state: format!("{self:?}"),
          }),
@@ -85,9 +91,13 @@ pub(super) struct ExtractingMetadata(MetadataBlockKind);
 impl ParseState for ExtractingMetadata {}
 
 impl State<ExtractingMetadata> {
-   pub(super) fn parsed(self, text: CowStr<'_>) -> State<ExtractedMetadata<'_>> {
+   pub(super) fn parsed(
+      self,
+      src: CowStr<'_>,
+      offset: usize,
+   ) -> State<ExtractedMetadata<'_>> {
       State {
-         data: Box::new(ExtractedMetadata(text)),
+         data: Box::new(ExtractedMetadata(MetadataSource { src, offset })),
       }
    }
 
@@ -100,7 +110,7 @@ impl State<ExtractingMetadata> {
 /// Step 3 in the state machine: we have finished processing metadata, but have not yet
 /// received the 'end the metadata block' event.
 #[derive(Debug)]
-pub(super) struct ExtractedMetadata<'e>(CowStr<'e>);
+pub(super) struct ExtractedMetadata<'e>(MetadataSource<'e>);
 impl ParseState for ExtractedMetadata<'_> {}
 
 impl<'e> State<ExtractedMetadata<'e>> {
@@ -115,14 +125,14 @@ impl<'e> State<ExtractedMetadata<'e>> {
 /// we can iterate the rest of the events.
 #[derive(Debug)]
 pub(super) struct Content<'e> {
-   metadata: Option<CowStr<'e>>,
+   metadata: Option<MetadataSource<'e>>,
    events: Vec<Event<'e>>,
    current_footnote: Option<(CowStr<'e>, Vec<CmarkEvent<'e>>)>,
    footnote_definitions: FootnoteDefinitions<'e>,
 }
 
 impl<'e> Content<'e> {
-   fn new(metadata: Option<CowStr<'e>>) -> Content<'e> {
+   fn new(metadata: Option<MetadataSource<'e>>) -> Content<'e> {
       Content {
          metadata,
          events: vec![],

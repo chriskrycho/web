@@ -72,7 +72,9 @@ impl Context {
 
 #[cfg(test)]
 mod tests {
-   use camino::Utf8PathBuf;
+   use std::sync::Arc;
+
+   use camino::{Utf8Path, Utf8PathBuf};
 
    use super::*;
    use crate::{build, page, templates};
@@ -137,6 +139,43 @@ mod tests {
             "  × content/pages/404.md\n",
             "  ╰─▶ output '404.htm' ends in '.htm'\n",
             "  help: write it as '404.html' instead\n",
+         )
+      );
+   }
+
+   #[test]
+   fn renders_a_snippet_for_bad_front_matter() {
+      let contents: Arc<str> = "---\ntitle: [unclosed\n---\n\nBody.\n".into();
+
+      let parse_error = crate::data::item::serial::Item::try_parse(
+         "title: [unclosed\n",
+         Utf8Path::new("content/bad.md"),
+         Arc::clone(&contents),
+         4,
+      )
+      .expect_err("invalid YAML must fail");
+
+      let failure = page::Failure {
+         path: Utf8PathBuf::from("content/bad.md"),
+         source: page::Error::MetadataParsing {
+            source: parse_error,
+         },
+      };
+
+      let rendered = render(Report::new(failure), Context::Tty { color_safe: false });
+
+      assert_eq!(
+         rendered,
+         concat!(
+            "  × content/bad.md\n",
+            "  ├─▶ could not parse YAML metadata\n",
+            "  ╰─▶ title: invalid type: sequence, expected a string at line 1 column 8\n",
+            "   ╭─[content/bad.md:2:8]\n",
+            " 1 │ ---\n",
+            " 2 │ title: [unclosed\n",
+            "   ·        ─────────\n",
+            " 3 │ ---\n",
+            "   ╰────\n",
          )
       );
    }
