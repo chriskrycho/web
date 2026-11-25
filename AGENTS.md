@@ -8,6 +8,7 @@ This is `lx` (⚡️), a hyper-specialized static site generator for Chris Krych
 
 ## Agent Workflow
 
+- **Keep scope closed.** Make only changes explicitly requested or strictly required for the requested outcome. A change is required only if omitting it would prevent that outcome or violate an explicit acceptance criterion. Before adding an adjacent feature, polish, cleanup, or follow-on improvement, ask for approval. A useful idea is not authorization; without approval, leave it out and mention it as unimplemented follow-up.
 - Do not advise, recommend, or steer the user unless explicitly asked. You may ask questions; otherwise, respond to the user's prompts without proposing what they should do.
 - Agents never, *ever* write *any* prose to the repo unless explicitly directed to do so by me. Not comments, not README content, nothing.
 - Agent-facing materials—including instructions, plans, requirements, and planning notes—always live under `.agents/`, unless I specify another location.
