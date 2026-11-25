@@ -64,6 +64,7 @@ fn reject_htm_output(slug: &Slug) -> Result<(), Error> {
    {
       return Err(Error::UnsupportedHtmlExtension {
          path: path.to_owned(),
+         suggestion: path.with_extension("html"),
       });
    }
 
@@ -664,12 +665,13 @@ impl<'a> From<&'a Post> for PostLink<'a> {
 /// The top-level error type for the . Makes sure that every
 #[derive(Debug, Error, Diagnostic)]
 #[error("{path}")]
+#[diagnostic(forward(source))]
 pub struct Failure {
    pub path: Utf8PathBuf,
    pub source: Error,
 }
 
-#[derive(Error, Debug)]
+#[derive(Error, Debug, Diagnostic)]
 pub enum Error {
    #[error("could not prepare Markdown for parsing")]
    Preparation {
@@ -701,8 +703,12 @@ pub enum Error {
    #[error("front matter fence is never closed")]
    UnclosedFrontMatter,
 
-   #[error("output '{path}' ends in '.htm'; write it as '.html' instead")]
-   UnsupportedHtmlExtension { path: Utf8PathBuf },
+   #[error("output '{path}' ends in '.htm'")]
+   #[diagnostic(help("write it as '{suggestion}' instead"))]
+   UnsupportedHtmlExtension {
+      path: Utf8PathBuf,
+      suggestion: Utf8PathBuf,
+   },
 
    #[error("could not render template for item at {path}")]
    RenderTemplate {

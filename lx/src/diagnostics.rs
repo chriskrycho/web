@@ -122,6 +122,26 @@ mod tests {
    }
 
    #[test]
+   fn renders_the_fix_for_a_bad_extension() {
+      let failure = page::Failure {
+         path: Utf8PathBuf::from("content/pages/404.md"),
+         source: page::Error::UnsupportedHtmlExtension {
+            path: Utf8PathBuf::from("404.htm"),
+            suggestion: Utf8PathBuf::from("404.html"),
+         },
+      };
+
+      assert_eq!(
+         render(Report::new(failure), Context::Tty { color_safe: false }),
+         concat!(
+            "  × content/pages/404.md\n",
+            "  ╰─▶ output '404.htm' ends in '.htm'\n",
+            "  help: write it as '404.html' instead\n",
+         )
+      );
+   }
+
+   #[test]
    fn json_context_renders_plain_text() {
       let rendered = render(Report::new(render_template_error()), Context::Json);
 

@@ -346,6 +346,7 @@ pub enum Error {
    Content(Vec<ContentError>),
 
    #[error(transparent)]
+   #[diagnostic(transparent)]
    Item(#[from] page::Failure),
 
    #[error(transparent)]
