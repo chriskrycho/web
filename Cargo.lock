@@ -1646,6 +1646,7 @@ name = "lx-md"
 version = "1.0.0"
 dependencies = [
  "arborium",
+ "indoc",
  "latex2mathml",
  "lazy_static",
  "log",
