@@ -29,10 +29,7 @@ updated:
 
 ---
 
-In the [first post](/journal/data-constructors-part-1-understanding-by-implementing/) in this two-part series, I showed how you can use fairly standard TypeScript (or Java or C^♯^) to implement the idea of "data constructors" from the Standard ML (SML). That post covered everything you need to know to understand what they are and how they work. However, I intentionally used a minimal subset of TypeScript’s features to make it as approachable as possible for readers who aren’t TS experts, or who are coming from other languages like Java or C^♯^. TypeScript provides tools we can use to implement the same idea more robustly *and* with better performance, though. In this post, I’ll explore two of those—with the hope that you come out with a better idea of how to do interesting things with some advanced elements of TypeScript’s type system!
-
-*[SML]: Standard ML
-*[TS]: TypeScript
+In the [first post](/journal/data-constructors-part-1-understanding-by-implementing/) in this two-part series, I showed how you can use fairly standard TypeScript (or Java or C<sup>♯</sup>) to implement the idea of "data constructors" from the Standard ML (<abbr>SML</abbr>). That post covered everything you need to know to understand what they are and how they work. However, I intentionally used a minimal subset of TypeScript’s features to make it as approachable as possible for readers who aren’t <abbr title="TypeScript">TS</abbr> experts, or who are coming from other languages like Java or C<sup>♯</sup>. TypeScript provides tools we can use to implement the same idea more robustly *and* with better performance, though. In this post, I’ll explore two of those—with the hope that you come out with a better idea of how to do interesting things with some advanced elements of TypeScript’s type system!
 
 ## The existing implementation
 
