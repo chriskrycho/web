@@ -78,10 +78,7 @@
    }
 
    :not(pre) > code {
-      background: var(--code-bg);
-      border: 0.5px solid var(--code-border);
-      border-radius: 3px;
-      padding: 0.5px 0.25lh;
+      color: var(--code-fg);
       line-height: 1;
    }
 

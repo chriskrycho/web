@@ -25,7 +25,8 @@
 
    --blockquote-border: light-dark(var(--blue-1), var(--blue-3));
 
-   --code-bg: light-dark(var(--gray-5), var(--gray-2));
+   --code-bg: light-dark(var(--gray-5), var(--gray-1));
+   --code-fg: light-dark(var(--purple-1), var(--purple-7));
    --code-border: var(--gray-4);
 }
 
