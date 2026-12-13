@@ -33,13 +33,6 @@ figure img {
    border-radius: 2pt;
 }
 
-p code {
-   line-height: 1;
-   background: var(--code-bg);
-   padding: 0.05em 0.2em;
-   border-radius: 0.2em;
-}
-
 pre:has(> code) {
    background: var(--code-block-bg);
    padding: 0.4em;
