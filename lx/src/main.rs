@@ -109,9 +109,21 @@ fn run() -> Result<(), Error> {
          Ok(())
       }
 
-      Command::Styles { paths, minify } => {
-         let css = style::convert(
-            &paths.input,
+      Command::Styles {
+         site_directory,
+         output,
+         minify,
+      } => {
+         let site_directory = site_directory.unwrap_or_else(|| {
+            info!("No directory passed, using current working directory ({cwd}) instead");
+            cwd.clone()
+         });
+         if !site_directory.exists() {
+            return Err(Error::MissingSourceDirectory(site_directory));
+         }
+         let site_directory = canonicalized::Canonicalized::try_from(site_directory)?;
+         let css = build::styles_for_site(
+            &site_directory,
             if minify {
                style::OutputMode::Prod
             } else {
@@ -119,9 +131,7 @@ fn run() -> Result<(), Error> {
             },
          )?;
 
-         // TODO: will likely want to add support for CSS output for different sites! But
-         //   that’s a concern for a different day.
-         match paths.output {
+         match output {
             Some(output) => fs::write(&output, &css).map_err(|source| Error::Io {
                target: output.to_string(),
                source,
@@ -171,59 +181,6 @@ fn run() -> Result<(), Error> {
                })?;
             }
          }
-         Ok(())
-      }
-
-      Command::Theme(Theme::List) => {
-         println!("Available themes:");
-         for theme in arborium::theme::builtin::all() {
-            println!("\t{}", theme.name);
-         }
-         Ok(())
-      }
-
-      Command::Theme(Theme::Emit {
-         light,
-         dark,
-         path,
-         force,
-         prefix,
-      }) => {
-         let themes = arborium::theme::builtin::all();
-
-         let light_theme = themes
-            .iter()
-            .find(|t| t.name == light)
-            .ok_or_else(|| Error::InvalidThemeName(light))?;
-
-         let dark_theme = themes
-            .iter()
-            .find(|t| t.name == dark)
-            .ok_or_else(|| Error::InvalidThemeName(dark))?;
-
-         let config = light_dark::Config {
-            light: light_theme,
-            dark: dark_theme,
-            selector_prefix: prefix.as_deref().unwrap_or(""),
-         };
-
-         let css = config
-            .to_css()
-            .map_err(|source| Error::LightDark { source })?;
-
-         let dest_cfg = path
-            .map(|path| DestCfg::Path { buf: path, force })
-            .unwrap_or(DestCfg::Stdout);
-
-         let mut dest = output_buffer(&dest_cfg)?;
-         dest
-            .writer()
-            .write_all(css.as_bytes())
-            .map_err(|source| Error::Io {
-               target: dest.to_string(),
-               source,
-            })?;
-
          Ok(())
       }
 
@@ -359,12 +316,6 @@ enum Error {
    #[error("could not convert (for {dest})")]
    Markdown { dest: String, source: md::Error },
 
-   #[error("invalid theme name: {0}")]
-   InvalidThemeName(String),
-
-   #[error("could not generate light-dark CSS for syntax highlighting theme")]
-   LightDark { source: light_dark::Error },
-
    #[error("IO (for {target})")]
    Io {
       target: String,
@@ -431,49 +382,18 @@ enum Command {
       full_html_output: bool,
    },
 
-   /// Work with syntax highlighting theme CSS.
-   #[command(subcommand)]
-   Theme(Theme),
-
-   /// Process one or more Sass/SCSS files exactly the same way `lx` does.
+   /// Process a site's stylesheets and configured syntax highlighting theme.
    ///
    /// (Does not compress styles the way a prod build does.)
    Styles {
-      /// The entry points to process.
-      #[clap(flatten)]
-      paths: StylePaths,
+      /// The root of the site whose config and styles should be used.
+      site_directory: Option<Utf8PathBuf>,
+
+      /// Custom output path. Otherwise, write preview CSS to BBEdit and ~/dev/tools.
+      output: Option<Utf8PathBuf>,
 
       #[arg(short, long)]
       minify: bool,
-   },
-}
-
-#[derive(Debug, PartialEq, Clone, Subcommand)]
-enum Theme {
-   /// List all themes,
-   List,
-
-   /// Emit merged theme CSS using light-dark() for automatic theme switching
-   Emit {
-      /// The light theme name to use. To see all themes, use `lx theme list`.
-      #[arg(long, short)]
-      light: String,
-
-      /// The dark theme name to use. To see all themes, use `lx theme list`.
-      #[arg(long, short)]
-      dark: String,
-
-      /// Where to emit the theme CSS. If absent, will use `stdout`.
-      #[arg(long = "to")]
-      path: Option<Utf8PathBuf>,
-
-      /// Overwrite any existing file at the path specified.
-      #[arg(long, requires = "path")]
-      force: bool,
-
-      /// Optional CSS selector prefix (e.g., "pre code"). If absent, uses no prefix.
-      #[arg(long, short)]
-      prefix: Option<String>,
    },
 }
 
@@ -485,21 +405,6 @@ struct Paths {
 
    /// Where to print the output. Will use `stdout` if not supplied.
    #[arg(short, long)]
-   output: Option<Utf8PathBuf>,
-
-   /// If the supplied `output` file is present, overwrite it.
-   #[arg(long, default_missing_value("true"), num_args(0..=1), require_equals(true))]
-   force: Option<bool>,
-}
-
-#[derive(Args, Debug, PartialEq, Clone)]
-struct StylePaths {
-   #[arg()]
-   input: Utf8PathBuf,
-
-   /// Custom output path. Otherwise, this will render to BBEdit’s Application Support
-   /// directory and `~/dev/tools`.
-   #[arg()]
    output: Option<Utf8PathBuf>,
 
    /// If the supplied `output` file is present, overwrite it.

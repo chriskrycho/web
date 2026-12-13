@@ -63,6 +63,7 @@ pub enum Provenance {
    Content(Utf8PathBuf),
    Static(Utf8PathBuf),
    Style(Utf8PathBuf),
+   GeneratedStyle(Utf8PathBuf),
 }
 
 impl fmt::Display for Provenance {
@@ -71,6 +72,7 @@ impl fmt::Display for Provenance {
          Provenance::Content(path) => ("content", path),
          Provenance::Static(path) => ("static file", path),
          Provenance::Style(path) => ("stylesheet", path),
+         Provenance::GeneratedStyle(path) => ("generated stylesheet from", path),
       };
 
       write!(f, "{kind} '{path}'")

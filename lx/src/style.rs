@@ -2,7 +2,7 @@ use camino::Utf8Path;
 use lightningcss::{
    bundler::{Bundler, FileProvider},
    printer::PrinterOptions,
-   stylesheet::{MinifyOptions, ParserOptions},
+   stylesheet::{MinifyOptions, ParserOptions, StyleSheet},
 };
 
 pub fn convert(root: &Utf8Path, mode: OutputMode) -> Result<String, Error> {
@@ -12,6 +12,19 @@ pub fn convert(root: &Utf8Path, mode: OutputMode) -> Result<String, Error> {
       .bundle(root.as_std_path())
       .map_err(|e| Error::Bundle(format!("{e:?}")))?;
 
+   convert_stylesheet(&mut stylesheet, mode)
+}
+
+pub fn convert_css(css: &str, mode: OutputMode) -> Result<String, Error> {
+   let mut stylesheet = StyleSheet::parse(css, ParserOptions::default())
+      .map_err(|e| Error::ParseCss(format!("{e:?}")))?;
+   convert_stylesheet(&mut stylesheet, mode)
+}
+
+fn convert_stylesheet(
+   stylesheet: &mut StyleSheet,
+   mode: OutputMode,
+) -> Result<String, Error> {
    stylesheet
       .minify(MinifyOptions::default())
       .map_err(|e| Error::Minify(format!("{e:?}")))?;
@@ -31,6 +44,7 @@ pub fn convert(root: &Utf8Path, mode: OutputMode) -> Result<String, Error> {
    Ok(css.code)
 }
 
+#[derive(Copy, Clone)]
 pub enum OutputMode {
    Dev,
    Prod,
@@ -47,6 +61,9 @@ pub enum Error {
 
    #[error("Could not emit CSS. Cause:\n{0}")]
    EmitCss(String),
+
+   #[error("Could not parse CSS. Cause:\n{0}")]
+   ParseCss(String),
 
    #[error(transparent)]
    IO(#[from] std::io::Error),

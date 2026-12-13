@@ -18,7 +18,7 @@ use crate::{
       config::{self, Config},
       item::cascade::{Cascade, CascadeLoadError},
    },
-   live_reload,
+   light_dark, live_reload,
    page::{self, Item, Kind, RenderInfo, Source},
    style, templates,
 };
@@ -26,8 +26,12 @@ use crate::{
 use vfs::{Provenance, Vfs};
 
 pub fn build_in(directory: Canonicalized) -> Result<(), Error> {
-   let config = config_for(&directory)?;
-   build(&directory, &config, Mode::Build, None)
+   build_from_config(&directory, Mode::Build)
+}
+
+pub fn build_from_config(directory: &Canonicalized, mode: Mode) -> Result<(), Error> {
+   let config = config_for(directory)?;
+   build(directory, &config, mode, None)
 }
 
 pub fn config_for(source_dir: &Canonicalized) -> Result<Config, Error> {
@@ -36,6 +40,58 @@ pub fn config_for(source_dir: &Canonicalized) -> Result<Config, Error> {
    debug!("config path: {config_path}");
    let config = Config::from_file(&config_path)?;
    Ok(config)
+}
+
+fn highlighting_css(
+   settings: &config::SyntaxHighlighting,
+   mode: style::OutputMode,
+) -> Result<String, Error> {
+   let themes = arborium::theme::builtin::all();
+   let theme = |name: &str| {
+      themes
+         .iter()
+         .find(|theme| theme.name == name)
+         .ok_or_else(|| Error::HighlightingTheme {
+            name: name.to_owned(),
+         })
+   };
+   let light = theme(&settings.light)?;
+   let dark = theme(&settings.dark)?;
+   let css = light_dark::Config {
+      light,
+      dark,
+      selector_prefix: "",
+   }
+   .to_css();
+   style::convert_css(&css, mode).map_err(Error::from)
+}
+
+pub fn styles_for_site(
+   directory: &Canonicalized,
+   mode: style::OutputMode,
+) -> Result<String, Error> {
+   let config = config_for(directory)?;
+   let stylesheet = directory.as_ref().join("_styles/style.css");
+   if !stylesheet.is_file() {
+      return Err(Error::NoRootStylesheet {
+         directory: directory.as_ref().to_owned(),
+      });
+   }
+
+   let mut css = style::convert(&stylesheet, mode)?;
+   if let Some(settings) = &config.syntax_highlighting {
+      css.push('\n');
+      css.push_str(&highlighting_css(settings, mode)?);
+   }
+   Ok(css)
+}
+
+fn is_root_style(directory: &Utf8Path, path: &Utf8Path) -> bool {
+   !path
+      .file_name()
+      .expect("all CSS files have file names")
+      .starts_with('_')
+      && path.parent() == Some(directory.join("_styles").as_path())
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -61,6 +117,11 @@ pub fn build(
    let input_dir = directory.as_ref();
    let site_files = SiteFiles::in_dir(input_dir)?;
    trace!("Site files: {site_files}");
+   let highlighting_css = config
+      .syntax_highlighting
+      .as_ref()
+      .map(|settings| highlighting_css(settings, style::OutputMode::Dev))
+      .transpose()?;
 
    trace!("all templates: {:?}", site_files.templates);
 
@@ -142,15 +203,7 @@ pub fn build(
       .styles
       .iter()
       // only build the “root” files
-      .filter(|path| {
-         // Only build the “root” CSS files; everything else is a partial pulled in
-         // via `@import` (and is bundled into the root file).
-         !path
-            .file_name()
-            .expect("all CSS files have file names")
-            .starts_with('_')
-            && path.parent() == Some(input_dir.join("_styles").as_path())
-      })
+      .filter(|path| is_root_style(input_dir, path))
       .cloned()
       .collect::<Vec<_>>();
 
@@ -180,6 +233,13 @@ pub fn build(
          .with_extension("css");
 
       vfs.insert(&relative_path, Provenance::Style(css_file.clone()))?;
+   }
+
+   if highlighting_css.is_some() {
+      vfs.insert(
+         Utf8Path::new("highlighting.css"),
+         Provenance::GeneratedStyle(input_dir.join("config.lx.yaml")),
+      )?;
    }
 
    debug!("Copying {} static files", site_files.static_files.len());
@@ -239,6 +299,10 @@ pub fn build(
 
       let path = config.output.join(relative_path).with_extension("css");
       emit(&path, &converted)?;
+   }
+
+   if let Some(css) = highlighting_css {
+      emit(&config.output.join("highlighting.css"), css)?;
    }
 
    Ok(())
@@ -406,6 +470,12 @@ pub enum Error {
       #[from]
       source: style::Error,
    },
+
+   #[error("site directory '{directory}' has no _styles/style.css stylesheet")]
+   NoRootStylesheet { directory: Utf8PathBuf },
+
+   #[error("invalid syntax highlighting theme name: {name}")]
+   HighlightingTheme { name: String },
 
    #[error(transparent)]
    Archive {
@@ -682,6 +752,90 @@ mod tests {
 
       let copied = fs::read_to_string(site.root.join("public/data/thing.json")).unwrap();
       assert_eq!(copied, source);
+   }
+
+   #[test]
+   fn build_emits_syntax_highlighting_stylesheet_from_site_config() {
+      let site = Site::new();
+      let config_path = site.root.join("config.lx.yaml");
+      let mut config = fs::read_to_string(&config_path).unwrap();
+      config.push_str(
+         "\nsyntax_highlighting:\n  light: Alabaster\n  dark: Catppuccin Mocha\n",
+      );
+      site.write("config.lx.yaml", &config);
+      site.write("content/data.json", "{}");
+
+      site.build();
+
+      let css = fs::read_to_string(site.root.join("public/highlighting.css")).unwrap();
+      assert!(css.contains("a-k") && css.contains("light-dark("));
+   }
+
+   #[test]
+   fn build_rejects_a_static_file_colliding_with_generated_highlighting_css() {
+      let site = Site::new();
+      let config_path = site.root.join("config.lx.yaml");
+      let mut config = fs::read_to_string(&config_path).unwrap();
+      config.push_str(
+         "\nsyntax_highlighting:\n  light: Alabaster\n  dark: Catppuccin Mocha\n",
+      );
+      site.write("config.lx.yaml", &config);
+      site.write("content/data.json", "{}");
+      site.write("_static/highlighting.css", "body { color: red; }");
+
+      let error = site.try_build().unwrap_err();
+
+      assert!(matches!(
+         error,
+         Error::Vfs(vfs::Error::DuplicateOutput {
+            existing: Provenance::Static(_),
+            incoming: Provenance::GeneratedStyle(_),
+            ..
+         })
+      ));
+   }
+
+   #[test]
+   fn styles_for_site_config_includes_root_and_theme_css() {
+      let site = Site::new();
+      let config_path = site.root.join("config.lx.yaml");
+      let mut config = fs::read_to_string(&config_path).unwrap();
+      config.push_str(
+         "\nsyntax_highlighting:\n  light: Alabaster\n  dark: Catppuccin Mocha\n",
+      );
+      site.write("config.lx.yaml", &config);
+      site.write("_styles/style.css", "body { color: red; }");
+      let directory = Canonicalized::try_from(site.root.clone()).unwrap();
+
+      let css = styles_for_site(&directory, style::OutputMode::Dev).unwrap();
+
+      assert!(css.contains("body"));
+      assert!(css.contains("a-k") && css.contains("light-dark("));
+   }
+
+   #[test]
+   fn build_from_config_uses_theme_names_from_the_latest_config_file() {
+      let site = Site::new();
+      let config_path = site.root.join("config.lx.yaml");
+      let mut config = fs::read_to_string(&config_path).unwrap();
+      config.push_str(
+         "\nsyntax_highlighting:\n  light: Alabaster\n  dark: Catppuccin Mocha\n",
+      );
+      site.write("config.lx.yaml", &config);
+      site.write("content/data.json", "{}");
+      let directory = Canonicalized::try_from(site.root.clone()).unwrap();
+
+      build_from_config(&directory, Mode::Build).unwrap();
+      let first = fs::read_to_string(site.root.join("public/highlighting.css")).unwrap();
+
+      config = config
+         .replace("Alabaster", "Rustdoc Light")
+         .replace("Catppuccin Mocha", "Rustdoc Ayu");
+      site.write("config.lx.yaml", &config);
+      build_from_config(&directory, Mode::Build).unwrap();
+      let second = fs::read_to_string(site.root.join("public/highlighting.css")).unwrap();
+
+      assert_ne!(first, second);
    }
 
    #[test]

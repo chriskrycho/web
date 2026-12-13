@@ -50,7 +50,6 @@ use watchexec::error::CriticalError;
 use crate::{
    build::{self, build, config_for},
    canonicalized::Canonicalized,
-   data::config::Config,
    diagnostics::{self, Context},
 };
 
@@ -93,12 +92,8 @@ pub fn serve(site_dir: &Utf8Path, port: Option<u16>) -> Result<(), Box<Error>> {
 
    let serve_handle = rt.spawn(serve_in(config.output.clone(), port, rebuild_tx.clone()));
    let watch_handle = rt.spawn(watch_in(site_dir.clone(), change_tx.clone()));
-   let rebuild_handle = rt.spawn(rebuild(
-      Arc::new(site_dir),
-      Arc::new(config),
-      change_tx,
-      rebuild_tx.clone(),
-   ));
+   let rebuild_handle =
+      rt.spawn(rebuild(Arc::new(site_dir), change_tx, rebuild_tx.clone()));
 
    match rt.block_on(race_all([serve_handle, watch_handle, rebuild_handle])) {
       Ok(Ok(_)) => {
@@ -118,7 +113,6 @@ pub fn serve(site_dir: &Utf8Path, port: Option<u16>) -> Result<(), Box<Error>> {
 
 async fn rebuild(
    site_dir: Arc<Canonicalized>,
-   site_config: Arc<Config>,
    change: Sender<Change>,
    rebuild_tx: Sender<Rebuild>,
 ) -> Result<(), Error> {
@@ -148,10 +142,9 @@ async fn rebuild(
       }
 
       let site_dir = Arc::clone(&site_dir);
-      let site_config = Arc::clone(&site_config);
 
       let rebuild_task = task::spawn_blocking(move || {
-         build(&site_dir, &site_config, build::Mode::Serve, None)
+         build::build_from_config(&site_dir, build::Mode::Serve)
       });
 
       let rebuild = match rebuild_task.await {
