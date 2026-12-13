@@ -16,8 +16,8 @@ author:
 output: public
 time_zone: America/Denver
 syntax_highlighting:
-  light: Rustdoc Light
-  dark: Rustdoc Ayu
+  light: Dayfox
+  dark: Catppuccin Frappé
 default_layout: base.jinja
 nav:
   - { type: 'page', title: 'Archive', path: '/archive/' }
