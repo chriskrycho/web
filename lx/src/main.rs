@@ -184,6 +184,14 @@ fn run() -> Result<(), Error> {
          Ok(())
       }
 
+      Command::Themes => {
+         println!("Available themes:");
+         for theme in arborium::theme::builtin::all() {
+            println!("\t{}", theme.name);
+         }
+         Ok(())
+      }
+
       Command::Completions => Ok(cli.completions()?),
    }
 }
@@ -363,6 +371,9 @@ enum Command {
 
    /// Straight to the config. Give me completions for my own dang tool
    Completions,
+
+   /// List available syntax highlighting themes.
+   Themes,
 
    /// Emit Markdown *exactly* the same way `lx build|serve` does
    #[command(name = "md")]
