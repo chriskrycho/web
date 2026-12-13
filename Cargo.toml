@@ -23,6 +23,7 @@ arborium = { version = "2.18", features = [
    "lang-zsh",
    "lang-fish",
 ] } # specify `features` for specific languages
+arborium-theme = "2.18"
 clap = { version = "4", features = ["unicode", "cargo", "derive"] }
 clap_complete = "4"
 count-md = "0.2"

@@ -1,20 +1,8 @@
-//! Transform Arborium theme CSS to use `light-dark()` for automatic theme switching.
-//!
-//! This module takes two `arborium::theme::Theme` instances (one light, one dark),
-//! extracts their CSS, parses it with `lightningcss`, and emits tag rules using CSS
-//! `light-dark()` for automatic theme switching based on user preference.
-
 use std::collections::BTreeMap;
 
-use lightningcss::{
-   declaration::DeclarationBlock,
-   printer::PrinterOptions,
-   properties::Property,
-   rules::CssRule,
-   selector::{Component, SelectorList},
-   stylesheet::{ParserOptions, StyleSheet},
-   traits::ToCss,
-   values::color::CssColor,
+use arborium_theme::{
+   highlights::HIGHLIGHTS,
+   theme::{Color as ThemeColor, Modifiers, Style as ThemeStyle, Theme as ArboriumTheme},
 };
 
 pub struct Config<'t, 's> {
@@ -29,201 +17,246 @@ impl Config<'_, '_> {
    /// # Returns
    ///
    /// A string containing CSS rules with `light-dark()` color values
-   pub fn to_css(&self) -> Result<String, Error> {
-      let mut tag_colors = BTreeMap::new();
-
-      extract_colors(
-         Theme::Light,
-         &self.light.to_css(self.selector_prefix),
-         &mut tag_colors,
-      )?;
-
-      extract_colors(
-         Theme::Dark,
-         &self.dark.to_css(self.selector_prefix),
-         &mut tag_colors,
-      )?;
-
-      let colors = print(tag_colors);
-
-      Ok(colors)
+   pub fn to_css(&self) -> String {
+      let mut css = String::new();
+      emit_theme_colors(self.light, self.dark, &mut css);
+      emit_tag_styles(self.light, self.dark, self.selector_prefix, &mut css);
+      css
    }
 }
 
-fn print(tag_colors: BTreeMap<String, Color>) -> String {
-   tag_colors
-      .into_iter()
-      .fold(String::new(), |mut colors, (tag, color)| {
-         colors.push_str(&tag);
-         colors.push_str(" { color: ");
-         match color {
-            Color::Both { light, dark } => {
-               colors.push_str("light-dark(");
-               colors.push_str(&css_color_for(&light));
-               colors.push_str(", ");
-               colors.push_str(&css_color_for(&dark));
-               colors.push(')');
-            }
-            Color::Light(color) | Color::Dark(color) => {
-               colors.push_str(&css_color_for(&color));
-            }
-         }
-         colors.push_str("; }\n");
-
-         colors
-      })
-}
-
-/// Extracts color values for Arborium custom element tags from CSS.
-///
-/// Returns a HashMap mapping tag names (e.g., "a-k", "a-f") to their color values.
-fn extract_colors(
-   theme: Theme,
-   css: &str,
-   colors: &mut BTreeMap<String, Color>,
-) -> Result<(), Error> {
-   // Arborium's to_css("") generates CSS like " { ... }" which is invalid CSS. In that
-   // case, wrap it in a dummy selector.
-   let css = css.trim();
-   let cleaned_css = if css.starts_with('{') && css.ends_with('}') {
-      format!(":dummy {css}")
-   } else {
-      css.to_string()
-   };
-
-   let stylesheet = StyleSheet::parse(&cleaned_css, ParserOptions::default())
-      .map_err(|e| Error::ParseCss(format!("{e:?}")))?;
-
-   rules_to_colors(&stylesheet.rules.0, theme, colors);
-
-   Ok(())
-}
-
-/// Recursively extracts colors from CSS rules, handling nested rules.
-///
-/// `colors` is passed by reference so it can be reused across the recursion.
-fn rules_to_colors(
-   rules: &[CssRule],
-   theme: Theme,
-   colors: &mut BTreeMap<String, Color>,
+fn emit_tag_styles(
+   light: &ArboriumTheme,
+   dark: &ArboriumTheme,
+   selector_prefix: &str,
+   css: &mut String,
 ) {
-   for rule in rules {
-      match rule {
-         CssRule::Style(style_rule) => {
-            // Check if this is an arborium tag selector (a-k, a-f, etc.)
-            if let Some(tag_name) = tag_in(&style_rule.selectors)
-               && let Some(color) = color_from(&style_rule.declarations)
-            {
-               colors
-                  .entry(tag_name)
-                  .and_modify(|existing| match (&*existing, &theme) {
-                     (Color::Light(light), Theme::Dark) => {
-                        *existing = Color::Both {
-                           light: light.clone(),
-                           dark: color.clone(),
-                        };
-                     }
-                     (Color::Dark(dark), Theme::Light) => {
-                        *existing = Color::Both {
-                           light: color.clone(),
-                           dark: dark.clone(),
-                        };
-                     }
-                     _ => unreachable!("each tag appears at most once per theme"),
-                  })
-                  .or_insert_with(|| match theme {
-                     Theme::Light => Color::Light(color),
-                     Theme::Dark => Color::Dark(color),
-                  });
-            }
+   let light_styles = styles_by_tag(light);
+   let dark_styles = styles_by_tag(dark);
+   let tags = light_styles
+      .keys()
+      .chain(dark_styles.keys())
+      .collect::<std::collections::BTreeSet<_>>();
 
-            // Handle nested rules (CSS nesting)
-            rules_to_colors(&style_rule.rules.0, theme, colors);
+   for tag in tags {
+      let light_style = light_styles.get(tag.as_str());
+      let dark_style = dark_styles.get(tag.as_str());
+      let selector = if selector_prefix.is_empty() {
+         format!("a-{tag}")
+      } else {
+         format!("{selector_prefix} a-{tag}")
+      };
+      let light_modifiers =
+         light_style.map_or(Modifiers::default(), |style| style.modifiers);
+      let dark_modifiers =
+         dark_style.map_or(Modifiers::default(), |style| style.modifiers);
+      let mut declarations = Vec::new();
+
+      if let Some(color) = color_pair(
+         light_style.and_then(|style| style.fg),
+         dark_style.and_then(|style| style.fg),
+      ) {
+         declarations.push(format!("color: {color};"));
+      }
+
+      emit_shared_bool(
+         "font-weight",
+         light_modifiers.bold,
+         dark_modifiers.bold,
+         "bold",
+         "normal",
+         &mut declarations,
+         css,
+         &selector,
+      );
+      emit_shared_bool(
+         "font-style",
+         light_modifiers.italic,
+         dark_modifiers.italic,
+         "italic",
+         "normal",
+         &mut declarations,
+         css,
+         &selector,
+      );
+
+      let light_decoration = text_decoration(light_modifiers);
+      let dark_decoration = text_decoration(dark_modifiers);
+      if light_decoration == dark_decoration {
+         if let Some(decoration) = light_decoration {
+            declarations.push(format!("text-decoration: {decoration};"));
          }
+      } else {
+         emit_mode_property(
+            css,
+            &selector,
+            "text-decoration",
+            light_decoration.as_deref().unwrap_or("none"),
+            dark_decoration.as_deref().unwrap_or("none"),
+         );
+      }
 
-         CssRule::Nesting(nesting_rule) => {
-            rules_to_colors(&nesting_rule.style.rules.0, theme, colors)
-         }
-
-         // Ignore other rule types (media queries, keyframes, etc.)
-         _ => {}
+      if !declarations.is_empty() {
+         emit_rule(css, &selector, &declarations);
       }
    }
 }
 
-/// Checks if the selector list contains a simple arborium tag selector.
-///
-/// Returns the tag name if it's a single element selector matching the pattern `a-*`.
-/// Handles both plain selectors (e.g., "a-k") and nested selectors (e.g., "& a-k").
-fn tag_in(selectors: &SelectorList) -> Option<String> {
-   // We're looking for simple selectors like "a-k", "a-f", "& a-k", etc.
-   if selectors.0.len() != 1 {
-      return None;
+fn styles_by_tag(theme: &ArboriumTheme) -> BTreeMap<String, ThemeStyle> {
+   let mut parent_styles = std::collections::HashMap::new();
+   for (index, definition) in HIGHLIGHTS.iter().enumerate() {
+      if !definition.tag.is_empty() && !theme.styles[index].is_empty() {
+         parent_styles.insert(definition.tag, &theme.styles[index]);
+      }
    }
 
-   // Anything past the first three is irrelevant to this: the only relevant options are
-   // the direct tag and the nesting selector `& <tag>`.
-   let components: Vec<_> = selectors.0[0].iter_raw_match_order().take(3).collect();
+   let mut styles = BTreeMap::new();
+   for (index, definition) in HIGHLIGHTS.iter().enumerate() {
+      if definition.tag.is_empty() || styles.contains_key(definition.tag) {
+         continue;
+      }
+      let style = if !theme.styles[index].is_empty() {
+         Some(&theme.styles[index])
+      } else {
+         parent_styles.get(definition.parent_tag).copied()
+      };
+      if let Some(style) = style.filter(|style| !style.is_empty()) {
+         styles.insert(definition.tag.to_owned(), style.clone());
+      }
+   }
+   styles
+}
 
-   let local_name = match components.as_slice() {
-      // "a-<tag>" pattern
-      [Component::LocalName(local_name)] => Some(local_name),
-      // "& a-<tag>" pattern (tag + combinator + nesting)
-      [
-         Component::LocalName(local_name),
-         Component::Combinator(_),
-         Component::Nesting,
-      ] => Some(local_name),
-      _ => None,
-   }?;
+fn emit_theme_colors(light: &ArboriumTheme, dark: &ArboriumTheme, css: &mut String) {
+   let mut declarations = Vec::new();
+   if let Some(color) = color_pair(light.foreground, dark.foreground) {
+      declarations.push(format!("color: {color};"));
+      declarations.push(format!("--fg: {color};"));
+   }
+   if let Some(color) = color_pair(accent_color(light), accent_color(dark)) {
+      declarations.push(format!("--accent: {color};"));
+   }
+   if let Some(color) = color_pair(muted_color(light), muted_color(dark)) {
+      declarations.push(format!("--muted: {color};"));
+   }
+   if !declarations.is_empty() {
+      emit_rule(css, "pre:has(code)", &declarations);
+   }
+}
 
-   let name = local_name.name.as_ref();
-   if name.starts_with("a-") {
-      Some(name.to_string())
+fn accent_color(theme: &ArboriumTheme) -> Option<ThemeColor> {
+   style_color(theme, "function")
+      .or_else(|| style_color(theme, "keyword"))
+      .or(theme.foreground)
+}
+
+fn muted_color(theme: &ArboriumTheme) -> Option<ThemeColor> {
+   style_color(theme, "comment").or_else(|| {
+      theme.foreground.map(|foreground| {
+         if theme.is_dark {
+            foreground.darken(0.3)
+         } else {
+            foreground.lighten(0.3)
+         }
+      })
+   })
+}
+
+fn style_color(theme: &ArboriumTheme, name: &str) -> Option<ThemeColor> {
+   let index = HIGHLIGHTS
+      .iter()
+      .position(|definition| definition.name == name)?;
+   theme.styles[index].fg
+}
+
+fn color_pair(light: Option<ThemeColor>, dark: Option<ThemeColor>) -> Option<String> {
+   match (light, dark) {
+      (None, None) => None,
+      (Some(light), Some(dark)) if light == dark => Some(light.to_hex()),
+      (Some(light), Some(dark)) => {
+         Some(format!("light-dark({}, {})", light.to_hex(), dark.to_hex()))
+      }
+      (Some(light), None) => {
+         Some(format!("light-dark({}, currentColor)", light.to_hex()))
+      }
+      (None, Some(dark)) => Some(format!("light-dark(currentColor, {})", dark.to_hex())),
+   }
+}
+
+fn text_decoration(modifiers: Modifiers) -> Option<String> {
+   let mut decorations = Vec::new();
+   if modifiers.underline {
+      decorations.push("underline");
+   }
+   if modifiers.strikethrough {
+      decorations.push("line-through");
+   }
+   (!decorations.is_empty()).then(|| decorations.join(" "))
+}
+
+fn emit_shared_bool(
+   property: &str,
+   light: bool,
+   dark: bool,
+   enabled: &str,
+   disabled: &str,
+   declarations: &mut Vec<String>,
+   css: &mut String,
+   selector: &str,
+) {
+   if light == dark {
+      if light {
+         declarations.push(format!("{property}: {enabled};"));
+      }
    } else {
-      None
+      emit_mode_property(
+         css,
+         selector,
+         property,
+         if light { enabled } else { disabled },
+         if dark { enabled } else { disabled },
+      );
    }
 }
 
-/// Extracts the color value from a declaration block.
-fn color_from(declarations: &DeclarationBlock) -> Option<CssColor> {
-   for decl in &declarations.declarations {
-      if let Property::Color(color) = decl {
-         return Some(color.clone());
-      }
+fn emit_mode_property(
+   css: &mut String,
+   selector: &str,
+   property: &str,
+   light: &str,
+   dark: &str,
+) {
+   for (scheme, value) in [("light", light), ("dark", dark)] {
+      css.push_str(&format!("@media (prefers-color-scheme: {scheme}) {{\n"));
+      emit_rule(css, selector, &[format!("{property}: {value};")]);
+      css.push_str("}\n");
    }
-   None
+   for (class, value) in [("light", light), ("dark", dark)] {
+      emit_rule(
+         css,
+         &format!(".{class} {selector}"),
+         &[format!("{property}: {value};")],
+      );
+   }
 }
 
-/// Represents the color(s) available for a tag across light and dark themes.
-enum Color {
-   Both { light: CssColor, dark: CssColor },
-   Light(CssColor),
-   Dark(CssColor),
-}
-
-#[derive(Copy, Clone)]
-enum Theme {
-   Light,
-   Dark,
-}
-
-/// Converts a CssColor to its CSS string representation.
-fn css_color_for(color: &CssColor) -> String {
-   color
-      .to_css_string(PrinterOptions::default())
-      .expect("All colors from Arborium themes should be actual colors")
-}
-
-#[derive(thiserror::Error, Debug)]
-pub enum Error {
-   #[error("Could not parse CSS: {0}")]
-   ParseCss(String),
+fn emit_rule(css: &mut String, selector: &str, declarations: &[String]) {
+   css.push_str(selector);
+   css.push_str(" { ");
+   css.push_str(&declarations.join(" "));
+   css.push_str(" }\n");
 }
 
 #[cfg(test)]
 mod tests {
    use super::*;
+
+   fn highlight_index(name: &str) -> usize {
+      HIGHLIGHTS
+         .iter()
+         .position(|definition| definition.name == name)
+         .unwrap()
+   }
 
    #[test]
    fn test_to_light_dark_css_with_builtin_themes() {
@@ -232,8 +265,7 @@ mod tests {
          dark: &arborium::theme::builtin::ayu_dark(),
          selector_prefix: "",
       }
-      .to_css()
-      .unwrap();
+      .to_css();
 
       // Verify the output contains expected structure
       assert!(
@@ -254,62 +286,100 @@ mod tests {
    }
 
    #[test]
-   fn test_extract_colors() {
-      let css = r#"
-         a-k { color: #000080; }
-         a-f { color: #795e26; }
-         & a-em { font-style: italic; color: hsl(150deg 30% 60%); }
-      "#;
+   fn emits_modifier_only_highlights() {
+      let light = arborium::theme::builtin::alabaster();
+      let dark = arborium::theme::builtin::catppuccin_mocha();
 
-      let mut colors = BTreeMap::new();
-      extract_colors(Theme::Light, css, &mut colors).unwrap();
+      let result = Config {
+         light: &light,
+         dark: &dark,
+         selector_prefix: "",
+      }
+      .to_css();
 
-      assert!(colors.contains_key("a-k"));
-      assert!(colors.contains_key("a-f"));
-      assert!(colors.contains_key("a-em"));
+      assert!(result.contains("a-em { font-style: italic; }"));
+      assert!(result.contains("a-st { font-weight: bold; }"));
+      assert!(result.contains("a-tx { text-decoration: line-through; }"));
    }
 
    #[test]
-   fn test_print_both_present() {
-      let mut colors = BTreeMap::new();
-      colors.insert(
-         "a-k".to_string(),
-         Color::Both {
-            light: CssColor::RGBA(lightningcss::values::color::RGBA {
-               red: 0,
-               green: 0,
-               blue: 129,
-               alpha: 255,
-            }),
-            dark: CssColor::RGBA(lightningcss::values::color::RGBA {
-               red: 122,
-               green: 162,
-               blue: 247,
-               alpha: 255,
-            }),
-         },
+   fn uses_current_color_when_a_tag_is_missing_from_one_theme() {
+      let mut light = ArboriumTheme::new("Light");
+      let dark = ArboriumTheme::new("Dark");
+      light.set_style(
+         highlight_index("function"),
+         ThemeStyle::new().fg(ThemeColor::new(18, 52, 86)),
       );
 
-      let result = print(colors);
+      let result = Config {
+         light: &light,
+         dark: &dark,
+         selector_prefix: "",
+      }
+      .to_css();
 
-      assert_eq!(result, "a-k { color: light-dark(#000081, #7aa2f7); }\n");
+      assert!(result.contains("a-f { color: light-dark(#123456, currentColor); }"));
    }
 
    #[test]
-   fn test_print_only_light() {
-      let mut colors = BTreeMap::new();
-      colors.insert(
-         "a-k".to_string(),
-         Color::Light(CssColor::RGBA(lightningcss::values::color::RGBA {
-            red: 0,
-            green: 0,
-            blue: 129,
-            alpha: 255,
-         })),
+   fn emits_differing_modifiers_for_each_color_mode() {
+      let mut light = ArboriumTheme::new("Light");
+      let dark = ArboriumTheme::new("Dark");
+      light.set_style(highlight_index("text.emphasis"), ThemeStyle::new().italic());
+
+      let result = Config {
+         light: &light,
+         dark: &dark,
+         selector_prefix: "",
+      }
+      .to_css();
+
+      assert!(result.contains("@media (prefers-color-scheme: light)"));
+      assert!(result.contains("a-em { font-style: italic; }"));
+      assert!(result.contains("@media (prefers-color-scheme: dark)"));
+      assert!(result.contains("a-em { font-style: normal; }"));
+      assert!(result.contains(".light a-em { font-style: italic; }"));
+      assert!(result.contains(".dark a-em { font-style: normal; }"));
+   }
+
+   #[test]
+   fn emits_foreground_accents_and_muted_colors_without_theme_backgrounds() {
+      let mut light = ArboriumTheme::new("Light");
+      let mut dark = ArboriumTheme::new("Dark");
+      light.is_dark = false;
+      light.background = Some(ThemeColor::new(1, 2, 3));
+      dark.background = Some(ThemeColor::new(4, 5, 6));
+      light.foreground = Some(ThemeColor::new(20, 30, 40));
+      dark.foreground = Some(ThemeColor::new(50, 60, 70));
+      light.set_style(
+         highlight_index("function"),
+         ThemeStyle::new().fg(ThemeColor::new(80, 90, 100)),
+      );
+      dark.set_style(
+         highlight_index("function"),
+         ThemeStyle::new().fg(ThemeColor::new(110, 120, 130)),
+      );
+      light.set_style(
+         highlight_index("comment"),
+         ThemeStyle::new().fg(ThemeColor::new(140, 150, 160)),
+      );
+      dark.set_style(
+         highlight_index("comment"),
+         ThemeStyle::new().fg(ThemeColor::new(170, 180, 190)),
       );
 
-      let result = print(colors);
+      let result = Config {
+         light: &light,
+         dark: &dark,
+         selector_prefix: "",
+      }
+      .to_css();
 
-      assert_eq!(result, "a-k { color: #000081; }\n");
+      assert!(result.contains("pre:has(code) { color: light-dark(#141e28, #323c46);"));
+      assert!(result.contains("--accent: light-dark(#505a64, #6e7882);"));
+      assert!(result.contains("--muted: light-dark(#8c96a0, #aab4be);"));
+      assert!(!result.contains("background"));
+      assert!(!result.contains("--bg"));
+      assert!(!result.contains("--surface"));
    }
 }

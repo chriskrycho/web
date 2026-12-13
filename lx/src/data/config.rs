@@ -41,6 +41,13 @@ pub struct Config {
    pub default_layout: Option<String>,
    #[serde(default)]
    pub nav: Vec<NavItem>,
+   pub syntax_highlighting: Option<SyntaxHighlighting>,
+}
+
+#[derive(Serialize, Deserialize, Debug, PartialEq, Eq, Clone)]
+pub struct SyntaxHighlighting {
+   pub light: String,
+   pub dark: String,
 }
 
 impl Config {
@@ -58,6 +65,7 @@ impl Config {
          image: Image::from(serial_cfg.image),
          default_layout: serial_cfg.default_layout,
          nav: serial_cfg.nav,
+         syntax_highlighting: serial_cfg.syntax_highlighting,
       })
    }
 }
@@ -99,6 +107,7 @@ pub mod serial {
       pub default_layout: Option<String>,
       #[serde(default)]
       pub nav: Vec<NavItem>,
+      pub syntax_highlighting: Option<super::SyntaxHighlighting>,
    }
 
    impl Config {
@@ -113,6 +122,19 @@ pub mod serial {
                path: path.to_owned(),
                source,
             })?;
+
+         if let Some(syntax_highlighting) = &config.syntax_highlighting {
+            for name in [&syntax_highlighting.light, &syntax_highlighting.dark] {
+               if !arborium::theme::builtin::all()
+                  .iter()
+                  .any(|theme| theme.name == *name)
+               {
+                  return Err(Error::InvalidSyntaxThemeName {
+                     name: name.to_owned(),
+                  });
+               }
+            }
+         }
 
          config.output = path
             .parent()
@@ -166,10 +188,101 @@ pub mod serial {
          source: serde_yaml::Error,
       },
 
+      #[error("invalid syntax highlighting theme name: {name}")]
+      InvalidSyntaxThemeName { name: String },
+
       #[error(transparent)]
       NonUtf8Path {
          #[from]
          source: camino::FromPathBufError,
       },
+   }
+}
+
+#[cfg(test)]
+mod tests {
+   use std::{
+      fs,
+      path::PathBuf,
+      sync::atomic::{AtomicUsize, Ordering},
+   };
+
+   use super::*;
+
+   static NEXT_CONFIG: AtomicUsize = AtomicUsize::new(0);
+
+   fn config_file(contents: &str) -> PathBuf {
+      let id = NEXT_CONFIG.fetch_add(1, Ordering::Relaxed);
+      let directory =
+         std::env::temp_dir().join(format!("lx-config-test-{}-{id}", std::process::id()));
+      fs::create_dir_all(&directory).unwrap();
+      let path = directory.join("config.lx.yaml");
+      fs::write(&path, contents).unwrap();
+      path
+   }
+
+   #[test]
+   fn loads_syntax_highlighting_theme_names_from_site_config() {
+      let path = config_file(
+         r#"
+url: https://example.com/
+repo: https://example.com/repo
+title: { normal: Example }
+description: Example site
+author:
+  name: Example
+  email: example@example.com
+  links: {}
+output: public
+time_zone: UTC
+image: example.png
+syntax_highlighting:
+  light: Alabaster
+  dark: Catppuccin Mocha
+"#,
+      );
+
+      let path = Utf8PathBuf::from_path_buf(path).unwrap();
+      let config = Config::from_file(&path).unwrap();
+
+      assert_eq!(
+         config.syntax_highlighting,
+         Some(SyntaxHighlighting {
+            light: "Alabaster".to_owned(),
+            dark: "Catppuccin Mocha".to_owned(),
+         })
+      );
+      fs::remove_dir_all(path.parent().unwrap()).unwrap();
+   }
+
+   #[test]
+   fn rejects_unknown_syntax_highlighting_theme_names() {
+      let path = config_file(
+         r#"
+url: https://example.com/
+repo: https://example.com/repo
+title: { normal: Example }
+description: Example site
+author:
+  name: Example
+  email: example@example.com
+  links: {}
+output: public
+time_zone: UTC
+image: example.png
+syntax_highlighting:
+  light: Not a theme
+  dark: Catppuccin Mocha
+"#,
+      );
+      let path = Utf8PathBuf::from_path_buf(path).unwrap();
+
+      let error = Config::from_file(&path).unwrap_err();
+
+      assert_eq!(
+         error.to_string(),
+         "invalid syntax highlighting theme name: Not a theme"
+      );
+      fs::remove_dir_all(path.parent().unwrap()).unwrap();
    }
 }
