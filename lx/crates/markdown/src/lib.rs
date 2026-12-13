@@ -242,6 +242,7 @@ fn bad_prepare_state<T>(state: &impl Debug, context: &impl Debug) -> Result<T, E
 mod tests {
    use super::render;
    use arborium::Highlighter;
+   use indoc::indoc;
 
    fn render_html(src: &str) -> String {
       let (_, rendered) = render(src, Some(&mut Highlighter::new()), |text| {
@@ -249,6 +250,106 @@ mod tests {
       })
       .unwrap();
       rendered.html().to_string()
+   }
+
+   #[test]
+   fn highlights_selected_lines_with_or_without_syntax_highlighting() {
+      assert_eq!(
+         render_html(indoc! {r#"
+            ```rust:1,3-4
+               fn main() {}
+
+               fn main() {}
+               fn main() {}
+            ```
+         "#}),
+         indoc! {r#"
+            <pre lang="rust"><code class="rust"><mark>   <a-k>fn</a-k> <a-f>main</a-f><a-p>()</a-p> <a-p>{}</a-p></mark>
+
+            <mark>   <a-k>fn</a-k> <a-f>main</a-f><a-p>()</a-p> <a-p>{}</a-p></mark>
+            <mark>   <a-k>fn</a-k> <a-f>main</a-f><a-p>()</a-p> <a-p>{}</a-p></mark></code></pre>
+         "#}
+         .trim_end(),
+      );
+
+      assert_eq!(
+         render_html(indoc! {r#"
+            ```not-a-language:1,3-4
+            first
+            second
+              third
+            fourth
+            ```
+         "#}),
+         indoc! {r#"
+            <pre lang="not-a-language"><code class="not-a-language"><mark>first</mark>
+            second
+            <mark>  third</mark>
+            <mark>fourth</mark>
+            </code></pre>
+         "#}
+         .trim_end(),
+      );
+   }
+
+   #[test]
+   fn highlights_requested_typescript_lines_and_preserves_multiline_tokens() {
+      assert_eq!(
+         render_html(indoc! {r#"
+            ```ts:1,4,8-9
+            import Result, { ok, err } from "true-myth/result";
+
+            function foo(bar: string): Result<number, Error> {
+               return bar.length > 0 ? ok(bar.length) : err(new Error("empty string"));
+            }
+
+            foo("lol").match({
+              Ok: (n) => { console.log(n); },
+              Err: (e) => { console.error(e); },
+            });
+            ```
+         "#}),
+         indoc! {r#"
+            <pre lang="ts"><code class="ts"><mark><a-k>import</a-k> <a-t>Result</a-t><a-p>,</a-p> <a-p>{</a-p> <a-v>ok</a-v><a-p>,</a-p> <a-v>err</a-v> <a-p>}</a-p> <a-k>from</a-k> <a-s>&quot;true-myth/result&quot;</a-s><a-p>;</a-p></mark>
+
+            <a-k>function</a-k> <a-f>foo</a-f><a-p>(</a-p><a-v>bar</a-v>: <a-t>string</a-t><a-p>)</a-p>: <a-t>Result</a-t><a-p>&lt;</a-p><a-t>number</a-t><a-p>,</a-p> <a-t>Error</a-t><a-p>&gt;</a-p> <a-p>{</a-p>
+            <mark>   <a-k>return</a-k> <a-v>bar</a-v><a-p>.</a-p><a-pr>length</a-pr> <a-o>&gt;</a-o> <a-n>0</a-n> ? <a-f>ok</a-f><a-p>(</a-p><a-v>bar</a-v><a-p>.</a-p><a-pr>length</a-pr><a-p>)</a-p> : <a-f>err</a-f><a-p>(</a-p><a-k>new</a-k> <a-t>Error</a-t><a-p>(</a-p><a-s>&quot;empty string&quot;</a-s><a-p>));</a-p></mark>
+            <a-p>}</a-p>
+
+            <a-f>foo</a-f><a-p>(</a-p><a-s>&quot;lol&quot;</a-s><a-p>).</a-p><a-f>match</a-f><a-p>({</a-p>
+            <mark>  <a-f>Ok</a-f>: <a-p>(</a-p><a-v>n</a-v><a-p>)</a-p> <a-o>=&gt;</a-o> <a-p>{</a-p> <a-v>console</a-v><a-p>.</a-p><a-f>log</a-f><a-p>(</a-p><a-v>n</a-v><a-p>);</a-p> <a-p>},</a-p></mark>
+            <mark>  <a-f>Err</a-f>: <a-p>(</a-p><a-v>e</a-v><a-p>)</a-p> <a-o>=&gt;</a-o> <a-p>{</a-p> <a-v>console</a-v><a-p>.</a-p><a-f>error</a-f><a-p>(</a-p><a-v>e</a-v><a-p>);</a-p> <a-p>},</a-p></mark>
+            <a-p>});</a-p></code></pre>
+         "#}
+         .trim_end(),
+      );
+
+      assert_eq!(
+         render_html(indoc! {r#"
+            ```ts:2
+            const before = 1;
+            /* selected
+             * continuation
+             */
+            const after = 2;
+            ```
+         "#}),
+         indoc! {r#"
+            <pre lang="ts"><code class="ts"><a-k>const</a-k> <a-v>before</a-v> <a-o>=</a-o> <a-n>1</a-n><a-p>;</a-p>
+            <mark><a-c>/* selected</a-c></mark>
+            <a-c> * continuation</a-c>
+            <a-c> */</a-c>
+            <a-k>const</a-k> <a-v>after</a-v> <a-o>=</a-o> <a-n>2</a-n><a-p>;</a-p></code></pre>
+         "#}
+         .trim_end(),
+      );
+   }
+
+   #[test]
+   fn marks_trailing_blank_lines_with_syntax_highlighting() {
+      let html = render_html("```rust:2\nfn main() {}\n\n```\n");
+
+      assert!(html.ends_with("\n<mark></mark></code></pre>"), "{html}");
    }
 
    #[test]
@@ -266,6 +367,21 @@ mod tests {
          html,
          "<pre lang=\"wat\"><code class=\"wat\">&lt;?\n</code></pre>"
       );
+   }
+
+   #[test]
+   fn rejects_malformed_line_selectors() {
+      for selector in ["abc", "0", "3-1", "1,"] {
+         let src = format!("```rust:{selector}\nfn main() {{}}\n```\n");
+         let result = render(&src, Some(&mut Highlighter::new()), |text| {
+            Ok(text.to_string())
+         });
+
+         assert!(
+            result.is_err(),
+            "expected selector `{selector}` to be rejected"
+         );
+      }
    }
 
    #[test]
