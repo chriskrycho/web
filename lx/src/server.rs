@@ -137,9 +137,7 @@ async fn rebuild(
       };
 
       // Skip the path iteration and allocation if it's not useful!
-      if log_enabled!(log::Level::Trace) {
-         trace!("rebuilding because of change to file(s):\n\t{rebuilt_for}");
-      }
+      trace!("rebuilding because of change to file(s):\n\t{rebuilt_for}");
 
       let site_dir = Arc::clone(&site_dir);
 
@@ -179,6 +177,7 @@ async fn rebuild(
          }
       };
 
+      trace!("sending rebuild notification: {rebuild:?}");
       match rebuild_tx.send(rebuild) {
          Ok(recv_count) => {
             trace!("sent rebuild notification to {recv_count} open receivers");
@@ -509,10 +508,18 @@ async fn watch_in(input: Canonicalized, change_tx: Sender<Change>) -> Result<(),
       let paths = result
          .map_err(Error::DebounceErrors)?
          .into_iter()
+         .inspect(|event| trace!("watcher event: {event:#?}"))
+         .filter(|event| {
+            event.need_rescan()
+               || event.kind.is_create()
+               || event.kind.is_modify()
+               || event.kind.is_remove()
+         })
          .flat_map(|DebouncedEvent { event, .. }| event.paths)
          .collect::<Vec<_>>();
 
       let change = Change { paths };
+      info!("changed: {:?}", change);
       if let Err(e) = change_tx.send(change) {
          eprintln!("Error sending out: {e:?}");
       }
