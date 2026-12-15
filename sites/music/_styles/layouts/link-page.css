@@ -2,11 +2,6 @@
 
 /* Consider resetting scoping using scoped styles once they are generally available. */
 .link-page {
-   header {
-      display: contents;
-      margin-bottom: 1em;
-   }
-
    .link-section {
       /* subgrid */
       display: grid;

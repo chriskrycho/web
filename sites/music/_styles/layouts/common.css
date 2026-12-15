@@ -9,6 +9,28 @@ main {
    gap: var(--grid-base);
 
    grid-column: 1 / -1;
+
+   /* TODO: Shouldn't require the `>`; you need to restructure things a lot! */
+   > header {
+      display: contents;
+      margin-bottom: 1em;
+   }
+
+   .prose {
+      /* subgrid */
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-template-rows: auto;
+      gap: var(--grid-base);
+
+      grid-column: 1 / -1;
+      align-content: start;
+
+      h1 {
+         grid-column: 1 / -1;
+         text-align: center;
+      }
+   }
 }
 
 .container {
