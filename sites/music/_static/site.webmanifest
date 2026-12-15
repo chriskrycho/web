@@ -13,8 +13,8 @@
          "type": "image/png"
       }
    ],
-   "theme_color": "#314557",
-   "background_color": "#314557",
+   "theme_color": "#376189",
+   "background_color": "#376189",
    "start_url": "https://music.chriskrycho.com",
    "display": "standalone"
 }
