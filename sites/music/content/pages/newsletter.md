@@ -1,7 +1,7 @@
 ---
 title: Newsletter
 permalink: /newsletter/
-layout: newsletter-index.jinja
+# layout: newsletter-index.jinja
 ---
 
 <section class="post-list content">
