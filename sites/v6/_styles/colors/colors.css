@@ -23,6 +23,7 @@
    --purple-5: oklch(0.7 0.14 285);
    --purple-6: oklch(0.74 0.14 285);
    --purple-7: oklch(0.84 0.08 285);
+   --purple-8: oklch(0.88 0.03 285);
 
    /* TODO: add gold as well? */
 }

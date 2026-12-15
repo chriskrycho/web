@@ -27,6 +27,7 @@
 
    --code-bg: light-dark(var(--gray-5), var(--gray-1));
    --code-fg: light-dark(var(--purple-1), var(--purple-7));
+   --code-hl: light-dark(var(--purple-8), var(--purple-1));
    --code-border: var(--gray-4);
 }
 

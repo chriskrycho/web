@@ -28,7 +28,7 @@ thanks: >
 
 I was talking with a friend yesterday about a particular <abbr>API</abbr> in a Rust library I was working with, and he was noting that it would be nice to have support for overloading based on types, [arity](https://en.wikipedia.org/wiki/Arity), etc.—something you see in Java, C#, C++, Swift, and even (depending on how you squint) <abbr title="JavaScript">JS</abbr> and <abbr title="TypeScript">TS</abbr> and the like. You can imagine how that might be nice! These days, you often end up with something like this:
 
-```rust
+```rust:7-9
 struct Foo { ... }
 struct Bar { ... }
 struct Baz { ... }
