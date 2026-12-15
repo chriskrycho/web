@@ -1,4 +1,5 @@
 {% macro head(content, data, source, config) %}
+{% from "views/twitter-label.jinja" import twitter_label %}
 
 {% set image = resolved_image(data.image, config.image) %}
 {% set desc = description(data, content) %}
@@ -10,7 +11,7 @@
    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
    <title>{{ resolved_title(data.title, config.title) }}</title>
-   <meta name="description" content="{{ desc }}"/>
+   <meta name="description" content="{{ desc }}" />
 
    <link rel="stylesheet" href="/style.css" media="screen" />
    <link rel="stylesheet" href="/vendor/lite-yt-embed.css" media="screen" />
@@ -37,11 +38,7 @@
    <meta name="msapplication-TileColor" content="#afc7de" />
    <meta name="theme-color" content="#314557" />
 
-   {% set label = label_for(data, content) %}
-   <meta name="twitter:label1" content="{{ label.label1() }}" />
-   <meta name="twitter:data1" content="{{ label.data1() }}" />
-   <meta name="twitter:label2" content="{{ label.label2() }}" />
-   <meta name="twitter:data2" content="{{ label.data2() }}" />
+   {{ twitter_label(label_for(data, content)) }}
 
    <script defer src="/vendor/lite-yt-embed.js"></script>
 </head>

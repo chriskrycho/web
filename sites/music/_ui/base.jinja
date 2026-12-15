@@ -1,4 +1,4 @@
-{%- from "head.jinja" import head -%}
+{%- from "views/head.jinja" import head -%}
 
 <!doctype html>
 <html lang="en">
@@ -10,10 +10,10 @@
          <h1><a href="/">Chris Krycho</a></h1>
          </header>
       </div>
-      <div class="container">
+      <main class="container">
          {% block main -%}
          {%- endblock main %}
-      </div>
+      </main>
       <div class="container secondary">
          <footer class="subscribe content">
             <h1>Follow</h1>

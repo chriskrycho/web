@@ -1,4 +1,6 @@
-<meta name="twitter:label1" content="{{ label1 }}" />
-<meta name="twitter:data1" content="{{ data1 }}" />
-<meta name="twitter:label2" content="{{ label2 }}" />
-<meta name="twitter:data2" content="{{ data2 }}" />
+{% macro twitter_label(label_data) %}
+<meta name="twitter:label1" content="{{ label_data.label1() }}" />
+<meta name="twitter:data1" content="{{ label_data.data1() }}" />
+<meta name="twitter:label2" content="{{ label_data.label2() }}" />
+<meta name="twitter:data2" content="{{ label_data.data2() }}" />
+{% endmacro %}
