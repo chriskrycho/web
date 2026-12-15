@@ -1,0 +1,16 @@
+{% macro archive(items, config) %}
+{% if items | length > 0 %}
+
+<ul class="content archive-list">
+   {% for item in items %}
+   <li class="item">
+      <article>
+         <h2><a href="{{ url_for(item.path, config) }}">{{item.title}}</a></h2>
+         <p><time datetime="{{ item.date(DateFormat.Rfc3339) }}">{{ item.date(DateFormat.Nice) }}</time></p>
+      </article>
+      {# {{ caller(item) }} #}
+   </li>
+   {% endfor %}
+</ul>
+{% endif %}
+{% endmacro %}

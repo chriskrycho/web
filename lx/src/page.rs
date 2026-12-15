@@ -15,7 +15,7 @@ use miette::Diagnostic;
 use minijinja::Environment;
 use serde::{Deserialize, Serialize};
 use std::{cmp::Ordering, error, sync::Arc};
-use std::{collections::HashMap, fmt, hash::Hash, os::unix::prelude::OsStrExt};
+use std::{fmt, hash::Hash, os::unix::prelude::OsStrExt};
 use thiserror::Error;
 use uuid::Uuid;
 
@@ -364,7 +364,7 @@ impl Kind {
 }
 
 /// A unique identifier for an item (page, post, etc.).
-#[derive(Debug, Hash, PartialEq, Eq, PartialOrd, Deserialize, Serialize)]
+#[derive(Debug, Hash, PartialEq, Eq, PartialOrd, Deserialize, Serialize, Clone)]
 pub struct Id(Uuid);
 
 impl fmt::Display for Id {
@@ -492,6 +492,24 @@ impl<'s> Item<'s> {
       &self.path
    }
 
+   pub fn url_path(&self) -> RootedPath {
+      let output_path = self.output_path();
+      if output_path.file_name() == Some("index.html") {
+         let directory = output_path
+            .parent()
+            .map(|path| path.as_str().trim_matches('/'))
+            .unwrap_or_default();
+         let path = if directory.is_empty() {
+            String::new()
+         } else {
+            format!("{directory}/")
+         };
+         RootedPath(Utf8PathBuf::from(path))
+      } else {
+         RootedPath(output_path)
+      }
+   }
+
    /// The path the item writes to, relative to the output root.
    pub fn output_path(&self) -> Utf8PathBuf {
       let path = self.path.as_ref();
@@ -547,6 +565,7 @@ pub struct RenderInfo<'a> {
    pub config: &'a Config,
    pub built_at: String,
    pub archive: &'a Archive<'a>,
+   pub collections: std::collections::BTreeMap<String, crate::collection::Collection<'a>>,
 }
 
 enum Context<'a, 's> {
@@ -555,7 +574,7 @@ enum Context<'a, 's> {
    Raw(RawContext<'s>),
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Serialize)]
 struct PageContext<'a, 's> {
    content: &'s str,
    data: &'s Metadata,
@@ -564,9 +583,10 @@ struct PageContext<'a, 's> {
    config: &'s Config,
    build_date: &'s str,
    archive: &'s Archive<'a>,
+   collections: &'s std::collections::BTreeMap<String, crate::collection::Collection<'a>>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Serialize)]
 struct PostContext<'a, 's> {
    content: &'s str,
    date: &'s Date,
@@ -576,15 +596,17 @@ struct PostContext<'a, 's> {
    config: &'s Config,
    build_date: &'s str,
    archive: &'s Archive<'a>,
+   collections: &'s std::collections::BTreeMap<String, crate::collection::Collection<'a>>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Serialize)]
 struct RawContext<'s> {
    content: &'s str,
    path: &'s RootedPath,
    source: &'s Source,
    config: &'s Config,
    build_date: &'s str,
+   collections: &'s std::collections::BTreeMap<String, crate::collection::Collection<'s>>,
 }
 
 impl<'a, 's> Context<'a, 's> {
@@ -598,6 +620,7 @@ impl<'a, 's> Context<'a, 's> {
             config: render_info.config,
             build_date: &render_info.built_at,
             archive: render_info.archive,
+            collections: &render_info.collections,
          }),
          ItemContent::Post(post) => Context::Post(PostContext {
             content: post.page.content.as_ref(),
@@ -608,6 +631,7 @@ impl<'a, 's> Context<'a, 's> {
             config: render_info.config,
             build_date: &render_info.built_at,
             archive: render_info.archive,
+            collections: &render_info.collections,
          }),
          ItemContent::Raw(content) => Context::Raw(RawContext {
             content: content.as_ref(),
@@ -615,6 +639,7 @@ impl<'a, 's> Context<'a, 's> {
             source: item.source(),
             config: render_info.config,
             build_date: &render_info.built_at,
+            collections: &render_info.collections,
          }),
       }
    }
@@ -835,10 +860,6 @@ impl From<PostAndConfig<'_, '_>> for json_feed::FeedItem {
    }
 }
 
-#[allow(dead_code)] // till I use it!
-#[derive(Debug, Serialize, Deserialize)]
-pub struct Collections(HashMap<Id, crate::collection::Id>);
-
 #[cfg(test)]
 mod tests {
    use indoc::indoc;
@@ -946,6 +967,7 @@ mod tests {
          config,
          built_at: "2024-01-01T00:00:00+00:00".into(),
          archive,
+         collections: std::collections::BTreeMap::new(),
       }
    }
 

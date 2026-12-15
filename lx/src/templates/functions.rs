@@ -1,26 +1,40 @@
-use std::{fmt, sync::Arc};
+use std::{cmp::Ordering, fmt, sync::Arc};
 
 use minijinja::{
    State, Value,
-   value::{Object, Rest, ViaDeserialize},
+   value::{DynObject, Object, ObjectRepr, Rest, ViaDeserialize},
 };
+use serde::{Deserialize, Serialize, ser::SerializeStruct};
 
+use crate::data::{
+   config::Config,
+   image::Image,
+   item::{Book, MusicalWork, Rendered},
+};
 use crate::{
-   data::{
-      config::Config,
-      image::Image,
-      item::{Book, MusicalWork, Rendered},
-   },
-   page::RootedPath,
+   archive::Order,
+   datetime::{Date, DateFormat},
+   page::{Item, ItemContent, RootedPath},
 };
 
 pub(crate) fn add_all(env: &mut minijinja::Environment<'_>) {
+   let order = std::collections::BTreeMap::from([
+      (String::from("OldFirst"), Order::OldFirst),
+      (String::from("NewFirst"), Order::NewFirst),
+   ]);
+   let date_format = std::collections::BTreeMap::from([
+      (String::from("Rfc3339"), DateFormat::Rfc3339),
+      (String::from("Nice"), DateFormat::Nice),
+   ]);
+   env.add_global("Order", Value::from_serialize(order));
+   env.add_global("DateFormat", Value::from_serialize(date_format));
    env.add_function("label_for", label_for);
    env.add_function("resolved_title", resolved_title);
    env.add_function("resolved_image", resolved_image);
    env.add_function("description", description);
    env.add_function("url_for", url_for);
    env.add_function("fdbg", fancy_debug);
+   env.add_filter("sort_items", sort_items);
 }
 
 fn resolved_title(page_title: Option<String>, site_title: String) -> String {
@@ -41,6 +55,160 @@ fn url_for(
    ViaDeserialize(config): ViaDeserialize<Config>,
 ) -> String {
    path.url(&config)
+}
+
+// TODO: I should be able to assume collections are already sorted! There is
+// no reason *ever* to manually sort them in-template; at most I would want to
+// *reverse* the sort, but a pre-sorted collection type should make it cheap
+// to do that with an iterator that can just use `Iterator::rev()`. This is a
+// classic LLM pessimization, in other words.
+//
+// Additionally, items should be `Item` or a “view” thereof, *not* an arbitrary
+// `Value` on which we need to perform this kind of operation. Supporting the
+// above trivially is one of the very reasons we should go that way!
+fn sort_items(
+   items: Value,
+   ViaDeserialize(order): ViaDeserialize<Order>,
+) -> Result<Value, minijinja::Error> {
+   let pairs = items
+      .as_object()
+      .and_then(|items| items.try_iter_pairs())
+      .ok_or_else(|| {
+         minijinja::Error::new(
+            minijinja::ErrorKind::InvalidOperation,
+            "sort_items expects a collection item map",
+         )
+      })?;
+   let mut items = pairs
+      .map(|(_, item)| {
+         let date = item.get_attr("date")?;
+         let date = if date.is_none() { None } else { Some(date) };
+         let path = item.get_attr("path")?.to_string();
+         Ok((date, path, item))
+      })
+      .collect::<Result<Vec<_>, minijinja::Error>>()?;
+
+   items.sort_by(|(left_date, left_path, _), (right_date, right_path, _)| {
+      let dates = match (left_date, right_date) {
+         (None, None) => std::cmp::Ordering::Equal,
+         (None, Some(_)) => std::cmp::Ordering::Less,
+         (Some(_), None) => std::cmp::Ordering::Greater,
+         (Some(left), Some(right)) => {
+            left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal)
+         }
+      };
+      let dates = match order {
+         Order::OldFirst => dates,
+         Order::NewFirst => dates.reverse(),
+      };
+      dates.then_with(|| left_path.cmp(right_path))
+   });
+
+   Ok(items
+      .into_iter()
+      .map(|(_, _, item)| item)
+      .collect::<Vec<_>>()
+      .into())
+}
+
+impl Serialize for Item<'_> {
+   fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+   where
+      S: serde::Serializer,
+   {
+      let mut item = serializer.serialize_struct("Item", 3)?;
+      item.serialize_field("title", &self.title())?;
+      item.serialize_field("path", &self.url_path())?;
+      let date = match &self.content {
+         ItemContent::Post(post) => Some(&post.date),
+         ItemContent::Page(_) | ItemContent::Raw(_) => None,
+      };
+      item.serialize_field("date", &date)?;
+      item.end()
+   }
+}
+
+#[derive(Debug)]
+struct FormattedDate {
+   date: Arc<Date>,
+   format: DateFormat,
+}
+
+impl Object for Date {
+   fn repr(self: &Arc<Self>) -> ObjectRepr {
+      ObjectRepr::Plain
+   }
+
+   fn call(
+      self: &Arc<Self>,
+      _state: &State,
+      args: &[Value],
+   ) -> Result<Value, minijinja::Error> {
+      let [format] = args else {
+         return Err(minijinja::Error::new(
+            minijinja::ErrorKind::InvalidOperation,
+            "date formatting expects one DateFormat",
+         ));
+      };
+      let format = DateFormat::deserialize(format.clone()).map_err(|source| {
+         minijinja::Error::new(minijinja::ErrorKind::InvalidOperation, source.to_string())
+      })?;
+      Ok(Value::from_object(FormattedDate {
+         date: self.clone(),
+         format,
+      }))
+   }
+
+   fn call_method(
+      self: &Arc<Self>,
+      _state: &State,
+      name: &str,
+      _args: &[Value],
+   ) -> Result<Value, minijinja::Error> {
+      match name {
+         "to_rfc3339" => Ok(Value::from_object(FormattedDate {
+            date: self.clone(),
+            format: DateFormat::Rfc3339,
+         })),
+         _ => Err(minijinja::Error::new(
+            minijinja::ErrorKind::UnknownMethod,
+            name.to_owned(),
+         )),
+      }
+   }
+
+   fn custom_cmp(self: &Arc<Self>, other: &DynObject) -> Option<Ordering> {
+      Some(self.as_ref().cmp(other.downcast_ref::<Self>()?))
+   }
+
+   fn render(self: &Arc<Self>, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+      self.format(DateFormat::Rfc3339, f)
+   }
+}
+
+impl Object for FormattedDate {
+   fn repr(self: &Arc<Self>) -> ObjectRepr {
+      ObjectRepr::Plain
+   }
+
+   fn render(self: &Arc<Self>, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+      self.date.format(self.format, f)
+   }
+}
+
+impl From<Date> for Value {
+   fn from(value: Date) -> Self {
+      Value::from_object(value)
+   }
+}
+
+impl Serialize for Date {
+   fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+   where
+      S: serde::Serializer,
+   {
+      Value::from_object(self.clone()).serialize(serializer)
+   }
 }
 
 // TODO: generate image when it is not present and don’t fall back to config

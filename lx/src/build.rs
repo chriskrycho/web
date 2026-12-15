@@ -14,6 +14,7 @@ use thiserror::Error;
 use crate::{
    archive::{self, Archive},
    canonicalized::Canonicalized,
+   collection,
    data::{
       config::{self, Config},
       item::cascade::{Cascade, CascadeLoadError},
@@ -197,6 +198,7 @@ pub fn build(
       config,
       built_at: DateTimePrinter::new().timestamp_to_string(&built_at),
       archive: &archive,
+      collections: collection::from_items(&items, &content_dir),
    };
 
    let styles = site_files

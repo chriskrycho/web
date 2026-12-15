@@ -1,5 +1,5 @@
 use indexmap::{IndexMap, IndexSet};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::page::{Post, PostLink};
@@ -41,7 +41,7 @@ impl<'a> Archive<'a> {
    }
 }
 
-#[allow(dead_code)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 pub enum Order {
    OldFirst,
    NewFirst,

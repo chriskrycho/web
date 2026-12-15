@@ -100,4 +100,10 @@ Each step ends with a focused test run, relevant package checks, a diff summary,
 
 ## Addendum
 
-In future work, update `Archive` to follow the same model as `Collection`: it should refer to content by `Id` rather than depending on `Item`/`Post` directly. `Archive` does not need the item itself; it only needs the `Id` that points to the relevant content.
+For the current experiment, taxonomy membership holds read-only references to globally owned items, not copies of their data. This applies to every taxonomy, not only filesystem-derived collections. Ordering is a separate view over membership and may differ by caller. If incrementalization later makes references unsuitable, revisit token-based membership and resolve those IDs against the global item set.
+
+The next taxonomy step must move filesystem path interpretation out of `Collection` and into taxonomy discovery/building, collecting directory-derived memberships as the build proceeds. Design how that discovery data travels to taxonomy construction before implementing it.
+
+In upcoming design work, evaluate separating taxonomy data from items while retaining duplicate paths where useful. Work through the tradeoffs with the user, including type sizes and indirections, before choosing a representation.
+
+If we go back to using `Id` rather than references, also update `Archive` to follow the same model as `Collection`: it should refer to content by `Id` rather than depending on `Item`/`Post` directly. `Archive` does not need the item itself; it only needs the `Id` that points to the relevant content.

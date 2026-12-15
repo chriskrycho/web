@@ -4,21 +4,14 @@
 //! zone *or* (for legacy reasons) as RFC 3339 (same as ISO 8601 for these purposes) with
 //! an explicit offset (`2025-06-23T18:55:00-0600`). [`jiff::ZonedDateTime`] already
 //! stores the instant alongside either the fixed offset or the IANA time zone, so this
-//! module only supplies the config-aware parsing, the RFC 3339 printing, and the wrapper
-//! type that templates see as an object.
+//! module only supplies the config-aware parsing and RFC 3339 printing.
 
-use std::{fmt, ops::Deref, sync::Arc};
+use std::{fmt, ops::Deref};
 
-use jiff::{
-   ZonedDateTime, civil,
-   fmt::temporal::{DateTimeParser, DateTimePrinter},
-   tz::TimeZone,
-};
-use minijinja::{
-   State, Value,
-   value::{Object, ObjectRepr},
-};
-use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
+use jiff::fmt::StdFmtWrite;
+use jiff::fmt::temporal::{DateTimeParser, DateTimePrinter};
+use jiff::{ZonedDateTime, civil, tz::TimeZone};
+use serde::{Deserialize, Deserializer, Serialize, de};
 
 const PARSER: DateTimeParser = DateTimeParser::new();
 const PRINTER: DateTimePrinter = DateTimePrinter::new();
@@ -37,11 +30,30 @@ impl Date {
    pub fn to_rfc3339(&self) -> String {
       PRINTER.timestamp_with_offset_to_string(&self.0.timestamp(), self.0.offset())
    }
+
+   pub fn format(&self, format: DateFormat, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+      match format {
+         DateFormat::Rfc3339 => PRINTER
+            .print_timestamp_with_offset(
+               &self.0.timestamp(),
+               self.0.offset(),
+               StdFmtWrite(f),
+            )
+            .map_err(|_| fmt::Error),
+         DateFormat::Nice => write!(f, "{}", self.0.strftime("%B %-d, %Y")),
+      }
+   }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+pub enum DateFormat {
+   Rfc3339,
+   Nice,
 }
 
 impl fmt::Debug for Date {
    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-      f.write_str(&self.to_rfc3339())
+      self.format(DateFormat::Rfc3339, f)
    }
 }
 
@@ -50,48 +62,6 @@ impl Deref for Date {
 
    fn deref(&self) -> &Self::Target {
       &self.0
-   }
-}
-
-impl Object for Date {
-   fn repr(self: &Arc<Self>) -> ObjectRepr {
-      ObjectRepr::Plain
-   }
-
-   fn call_method(
-      self: &Arc<Self>,
-      _state: &State,
-      name: &str,
-      _args: &[Value],
-   ) -> Result<Value, minijinja::Error> {
-      match name {
-         "to_rfc3339" => Ok(Value::from(self.to_rfc3339())),
-         _ => Err(minijinja::Error::new(
-            minijinja::ErrorKind::UnknownMethod,
-            name.to_owned(),
-         )),
-      }
-   }
-
-   fn render(self: &Arc<Self>, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-      f.write_str(&self.to_rfc3339())
-   }
-}
-
-impl From<Date> for Value {
-   fn from(value: Date) -> Self {
-      Value::from_object(value)
-   }
-}
-
-impl Serialize for Date {
-   /// Round-tripping through [`Value`] makes the date an object in template context,
-   /// while serializers outside MiniJinja see the rendered RFC 3339 string.
-   fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-   where
-      S: Serializer,
-   {
-      Value::from_object(self.clone()).serialize(serializer)
    }
 }
 

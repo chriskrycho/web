@@ -1,0 +1,17 @@
+{% extends 'base.jinja' %}
+
+{% from "views/archive.jinja" import archive %}
+
+{% block main %}
+<header>
+   <h2 class="page-title">
+      {{data.title}}
+   </h2>
+</header>
+
+<section class="content">
+   {{content}}
+</section>
+
+{{ archive(items=collections.newsletter.items | sort_items(Order.NewFirst), config=config) }}
+{% endblock %}
