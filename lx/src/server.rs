@@ -26,7 +26,7 @@ use futures::{
    SinkExt, StreamExt,
    future::{self, Either},
 };
-use log::{debug, error, info, log_enabled, trace, warn};
+use log::{debug, error, info, trace, warn};
 use miette::Diagnostic;
 use notify::RecursiveMode;
 use notify_debouncer_full::DebouncedEvent;

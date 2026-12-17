@@ -58,12 +58,7 @@ fn highlighting_css(
    };
    let light = theme(&settings.light)?;
    let dark = theme(&settings.dark)?;
-   let css = light_dark::Config {
-      light,
-      dark,
-      selector_prefix: "",
-   }
-   .to_css();
+   let css = light_dark::Config { light, dark }.to_css();
    style::convert_css(&css, mode).map_err(Error::from)
 }
 

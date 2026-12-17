@@ -5,13 +5,12 @@ use arborium_theme::{
    theme::{Color as ThemeColor, Modifiers, Style as ThemeStyle, Theme as ArboriumTheme},
 };
 
-pub struct Config<'t, 's> {
+pub struct Config<'t> {
    pub light: &'t arborium::theme::Theme,
    pub dark: &'t arborium::theme::Theme,
-   pub selector_prefix: &'s str,
 }
 
-impl Config<'_, '_> {
+impl Config<'_> {
    /// Transforms two Arborium themes into a single CSS output using `light-dark()`.
    ///
    /// # Returns
@@ -20,17 +19,12 @@ impl Config<'_, '_> {
    pub fn to_css(&self) -> String {
       let mut css = String::new();
       emit_theme_colors(self.light, self.dark, &mut css);
-      emit_tag_styles(self.light, self.dark, self.selector_prefix, &mut css);
+      emit_tag_styles(self.light, self.dark, &mut css);
       css
    }
 }
 
-fn emit_tag_styles(
-   light: &ArboriumTheme,
-   dark: &ArboriumTheme,
-   selector_prefix: &str,
-   css: &mut String,
-) {
+fn emit_tag_styles(light: &ArboriumTheme, dark: &ArboriumTheme, css: &mut String) {
    let light_styles = styles_by_tag(light);
    let dark_styles = styles_by_tag(dark);
    let tags = light_styles
@@ -41,11 +35,7 @@ fn emit_tag_styles(
    for tag in tags {
       let light_style = light_styles.get(tag.as_str());
       let dark_style = dark_styles.get(tag.as_str());
-      let selector = if selector_prefix.is_empty() {
-         format!("a-{tag}")
-      } else {
-         format!("{selector_prefix} a-{tag}")
-      };
+      let selector = format!("a-{tag}");
       let light_modifiers =
          light_style.map_or(Modifiers::default(), |style| style.modifiers);
       let dark_modifiers =
@@ -60,26 +50,26 @@ fn emit_tag_styles(
          declarations.push(format!("color: {color};"));
       }
 
-      emit_boolean_modifier(
+      emit_property_modifier(
          &mut declarations,
          css,
-         BooleanModifier {
+         PropertyModifier {
             selector: &selector,
             property: "font-weight",
-            light_enabled: light_modifiers.bold,
-            dark_enabled: dark_modifiers.bold,
+            for_light_mode: light_modifiers.bold,
+            for_dark_mode: dark_modifiers.bold,
             enabled_value: "bold",
             disabled_value: "normal",
          },
       );
-      emit_boolean_modifier(
+      emit_property_modifier(
          &mut declarations,
          css,
-         BooleanModifier {
+         PropertyModifier {
             selector: &selector,
             property: "font-style",
-            light_enabled: light_modifiers.italic,
-            dark_enabled: dark_modifiers.italic,
+            for_light_mode: light_modifiers.italic,
+            for_dark_mode: dark_modifiers.italic,
             enabled_value: "italic",
             disabled_value: "normal",
          },
@@ -92,13 +82,13 @@ fn emit_tag_styles(
             declarations.push(format!("text-decoration: {decoration};"));
          }
       } else {
-         emit_mode_specific_property(
+         emit_property(
             css,
             ModeSpecificProperty {
                selector: &selector,
                property: "text-decoration",
-               light_value: light_decoration.as_deref().unwrap_or("none"),
-               dark_value: dark_decoration.as_deref().unwrap_or("none"),
+               light: light_decoration.as_deref().unwrap_or("none"),
+               dark: dark_decoration.as_deref().unwrap_or("none"),
             },
          );
       }
@@ -208,40 +198,40 @@ fn text_decoration(modifiers: Modifiers) -> Option<String> {
    (!decorations.is_empty()).then(|| decorations.join(" "))
 }
 
-struct BooleanModifier<'a> {
+struct PropertyModifier<'a> {
    selector: &'a str,
    property: &'a str,
-   light_enabled: bool,
-   dark_enabled: bool,
+   for_light_mode: bool,
+   for_dark_mode: bool,
    enabled_value: &'a str,
    disabled_value: &'a str,
 }
 
-fn emit_boolean_modifier(
+fn emit_property_modifier(
    declarations: &mut Vec<String>,
    css: &mut String,
-   modifier: BooleanModifier<'_>,
+   modifier: PropertyModifier<'_>,
 ) {
    // <TODO/LLM: Mirrors arborium-theme/src/theme.rs::Theme::to_css mapping bold and italic to font properties.>
-   if modifier.light_enabled == modifier.dark_enabled {
-      if modifier.light_enabled {
+   if modifier.for_light_mode == modifier.for_dark_mode {
+      if modifier.for_light_mode {
          declarations.push(format!(
             "{}: {};",
             modifier.property, modifier.enabled_value
          ));
       }
    } else {
-      emit_mode_specific_property(
+      emit_property(
          css,
          ModeSpecificProperty {
             selector: modifier.selector,
             property: modifier.property,
-            light_value: if modifier.light_enabled {
+            light: if modifier.for_light_mode {
                modifier.enabled_value
             } else {
                modifier.disabled_value
             },
-            dark_value: if modifier.dark_enabled {
+            dark: if modifier.for_dark_mode {
                modifier.enabled_value
             } else {
                modifier.disabled_value
@@ -254,15 +244,12 @@ fn emit_boolean_modifier(
 struct ModeSpecificProperty<'a> {
    selector: &'a str,
    property: &'a str,
-   light_value: &'a str,
-   dark_value: &'a str,
+   light: &'a str,
+   dark: &'a str,
 }
 
-fn emit_mode_specific_property(css: &mut String, property: ModeSpecificProperty<'_>) {
-   for (scheme, value) in [
-      ("light", property.light_value),
-      ("dark", property.dark_value),
-   ] {
+fn emit_property(css: &mut String, property: ModeSpecificProperty<'_>) {
+   for (scheme, value) in [("light", property.light), ("dark", property.dark)] {
       css.push_str(&format!("@media (prefers-color-scheme: {scheme}) {{\n"));
       emit_rule(
          css,
@@ -271,10 +258,7 @@ fn emit_mode_specific_property(css: &mut String, property: ModeSpecificProperty<
       );
       css.push_str("}\n");
    }
-   for (class, value) in [
-      ("light", property.light_value),
-      ("dark", property.dark_value),
-   ] {
+   for (class, value) in [("light", property.light), ("dark", property.dark)] {
       emit_rule(
          css,
          &format!(".{class} {}", property.selector),
@@ -306,7 +290,6 @@ mod tests {
       let result = Config {
          light: &arborium::theme::builtin::alabaster(),
          dark: &arborium::theme::builtin::ayu_dark(),
-         selector_prefix: "",
       }
       .to_css();
 
@@ -336,7 +319,6 @@ mod tests {
       let result = Config {
          light: &light,
          dark: &dark,
-         selector_prefix: "",
       }
       .to_css();
 
@@ -357,7 +339,6 @@ mod tests {
       let result = Config {
          light: &light,
          dark: &dark,
-         selector_prefix: "",
       }
       .to_css();
 
@@ -373,7 +354,6 @@ mod tests {
       let result = Config {
          light: &light,
          dark: &dark,
-         selector_prefix: "",
       }
       .to_css();
 
@@ -414,7 +394,6 @@ mod tests {
       let result = Config {
          light: &light,
          dark: &dark,
-         selector_prefix: "",
       }
       .to_css();
 
