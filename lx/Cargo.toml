@@ -48,7 +48,7 @@ arborium = { workspace = true }
 arborium-theme = { workspace = true }
 thiserror = { workspace = true }
 tokio = { version = "1", features = ["full"] }
-tower-http = { version = "0.5", features = ["fs", "default"] }
+tower-http = { version = "0.7", features = ["fs", "default"] }
 uuid = { version = "1", features = ["serde", "v5"] }
 watchexec = "8"
 jiff = { version = "1", default-features = false, features = [
