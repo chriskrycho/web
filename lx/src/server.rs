@@ -28,7 +28,8 @@ use futures::{
 };
 use log::{debug, error, info, trace, warn};
 use miette::Diagnostic;
-use notify_debouncer_full::{DebouncedEvent, notify::RecursiveMode};
+use notify::RecursiveMode;
+use notify_debouncer_full::DebouncedEvent;
 use serde::Serialize;
 use tokio::{
    net::TcpListener,
@@ -581,11 +582,11 @@ pub enum Error {
    #[error("Building watcher")]
    Watcher {
       #[from]
-      source: notify_debouncer_full::notify::Error,
+      source: notify::Error,
    },
 
    #[error("could not debounce changes from the file system")]
-   DebounceErrors(Vec<notify_debouncer_full::notify::Error>),
+   DebounceErrors(Vec<notify::Error>),
 
    #[error(transparent)]
    WebSocket(#[from] WebSocketError),

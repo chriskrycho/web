@@ -1639,7 +1639,7 @@ dependencies = [
  "minijinja",
  "nanohtml2text",
  "normalize-path",
- "notify 9.0.0",
+ "notify",
  "notify-debouncer-full",
  "rayon",
  "regex",
@@ -1817,25 +1817,6 @@ checksum = "6e857aae9abb198222e6111f38464b2c4e2466b5d55f80f5334ced249148d5e1"
 
 [[package]]
 name = "notify"
-version = "8.2.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c41a04a5f59df9322cc657286dd2d79f90816119b22c5f847607c850110205ab"
-dependencies = [
- "bitflags",
- "inotify",
- "kqueue",
- "libc",
- "log",
- "mio",
- "notify-types",
- "objc2-core-foundation",
- "objc2-core-services",
- "walkdir",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "notify"
 version = "9.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5482d5bd11b91a337521980e5d52fe115bdccfb4c217099daaf0abd69159dc4e"
@@ -1856,14 +1837,15 @@ dependencies = [
 
 [[package]]
 name = "notify-debouncer-full"
-version = "0.5.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2d88b1a7538054351c8258338df7c931a590513fb3745e8c15eb9ff4199b8d1"
+checksum = "6b4029a4d8d71c0c466e412c30a0bf3bfb009677f6c4172a76a02d11f8d39047"
 dependencies = [
  "file-id",
  "log",
- "notify 8.2.2",
+ "notify",
  "notify-types",
+ "rustc-hash",
  "walkdir",
 ]
 
@@ -3172,7 +3154,7 @@ dependencies = [
  "libc",
  "miette",
  "normalize-path",
- "notify 9.0.0",
+ "notify",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
