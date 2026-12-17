@@ -1639,7 +1639,7 @@ dependencies = [
  "minijinja",
  "nanohtml2text",
  "normalize-path",
- "notify 8.2.2",
+ "notify 9.0.0",
  "notify-debouncer-full",
  "rayon",
  "regex",
