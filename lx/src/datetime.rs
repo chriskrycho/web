@@ -117,7 +117,7 @@ pub fn parse(source: &str, time_zone: &TimeZone) -> Result<Date, jiff::Error> {
 
 #[cfg(test)]
 mod tests {
-   use minijinja::{Environment, Value, context};
+   use minijinja::{Environment, Value, context, value::Serde};
 
    use super::*;
 
@@ -191,7 +191,7 @@ mod tests {
       }
 
       let date = parse("2025-06-23 18:55", &denver()).unwrap();
-      let wrapper = Value::from_serialize(Wrapper { date });
+      let wrapper = Value::from(Serde(Wrapper { date }));
       let env = Environment::new();
 
       let rendered = env

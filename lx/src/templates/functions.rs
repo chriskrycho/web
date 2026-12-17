@@ -2,7 +2,7 @@ use std::{cmp::Ordering, fmt, sync::Arc};
 
 use minijinja::{
    State, Value,
-   value::{DynObject, Object, ObjectRepr, Rest, ViaDeserialize},
+   value::{DynObject, Object, ObjectRepr, Rest, Serde, ValueOrKwargs},
 };
 use serde::{Deserialize, Serialize, ser::SerializeStruct};
 
@@ -26,8 +26,8 @@ pub(crate) fn add_all(env: &mut minijinja::Environment<'_>) {
       (String::from("Rfc3339"), DateFormat::Rfc3339),
       (String::from("Nice"), DateFormat::Nice),
    ]);
-   env.add_global("Order", Value::from_serialize(order));
-   env.add_global("DateFormat", Value::from_serialize(date_format));
+   env.add_global("Order", Value::from(Serde(order)));
+   env.add_global("DateFormat", Value::from(Serde(date_format)));
    env.add_function("label_for", label_for);
    env.add_function("resolved_title", resolved_title);
    env.add_function("resolved_image", resolved_image);
@@ -50,10 +50,7 @@ fn resolved_title(page_title: Option<String>, site_title: String) -> String {
    }
 }
 
-fn url_for(
-   ViaDeserialize(path): ViaDeserialize<RootedPath>,
-   ViaDeserialize(config): ViaDeserialize<Config>,
-) -> String {
+fn url_for(Serde(path): Serde<RootedPath>, Serde(config): Serde<Config>) -> String {
    path.url(&config)
 }
 
@@ -68,7 +65,7 @@ fn url_for(
 // above trivially is one of the very reasons we should go that way!
 fn sort_items(
    items: Value,
-   ViaDeserialize(order): ViaDeserialize<Order>,
+   Serde(order): Serde<Order>,
 ) -> Result<Value, minijinja::Error> {
    let pairs = items
       .as_object()
@@ -141,7 +138,7 @@ impl Object for Date {
 
    fn call(
       self: &Arc<Self>,
-      _state: &State,
+      _state: &mut State<'_, '_>,
       args: &[Value],
    ) -> Result<Value, minijinja::Error> {
       let [format] = args else {
@@ -161,7 +158,7 @@ impl Object for Date {
 
    fn call_method(
       self: &Arc<Self>,
-      _state: &State,
+      _state: &mut State<'_, '_>,
       name: &str,
       _args: &[Value],
    ) -> Result<Value, minijinja::Error> {
@@ -213,10 +210,7 @@ impl Serialize for Date {
 
 // TODO: generate image when it is not present and don’t fall back to config
 // value; that will make it so there is no need to set it.
-fn resolved_image(
-   from_page: ViaDeserialize<Option<Image>>,
-   from_config: ViaDeserialize<Image>,
-) -> String {
+fn resolved_image(from_page: Serde<Option<Image>>, from_config: Serde<Image>) -> String {
    from_page
       .0
       .map(|image| image.url().to_string())
@@ -241,10 +235,7 @@ struct LabelData {
    tags: Vec<String>,
 }
 
-fn description(
-   ViaDeserialize(page_data): ViaDeserialize<DescriptionData>,
-   content: &str,
-) -> String {
+fn description(Serde(page_data): Serde<DescriptionData>, content: &str) -> String {
    page_data
       .summary
       .map(|summary| summary.plain())
@@ -269,23 +260,21 @@ fn truncate(content: &str) -> String {
    }
 }
 
-fn fancy_debug(name: Option<&str>, args: Rest<Value>) -> String {
+fn fancy_debug(name: Option<&str>, args: Rest<ValueOrKwargs>) -> String {
    let title = name.map(|n| format!("<p>{n}:</p>")).unwrap_or_default();
+   let args = args.into_values();
    let args = if args.is_empty() {
       "{no args!}".to_string()
    } else if args.len() == 1 {
-      format!("{:#?}", args.0[0])
+      format!("{:#?}", args[0])
    } else {
-      format!("{:#?}", &args.0[..])
+      format!("{:#?}", &args[..])
    };
 
    format!("{title}<pre><code>{args}</code></pre>")
 }
 
-fn label_for(
-   ViaDeserialize(page_data): ViaDeserialize<LabelData>,
-   content: &str,
-) -> Label {
+fn label_for(Serde(page_data): Serde<LabelData>, content: &str) -> Label {
    Label::new(page_data, content)
 }
 
@@ -363,7 +352,7 @@ impl Label {
 impl Object for Label {
    fn call_method(
       self: &Arc<Label>,
-      _state: &State,
+      _state: &mut State<'_, '_>,
       name: &str,
       _args: &[Value],
    ) -> Result<Value, minijinja::Error> {
@@ -456,7 +445,7 @@ mod tests {
             .unwrap();
 
       assert_eq!(
-         url_for(ViaDeserialize(path), ViaDeserialize(config())),
+         url_for(Serde(path), Serde(config())),
          "https://example.com/essays/foo"
       );
    }

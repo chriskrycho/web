@@ -927,9 +927,10 @@ mod tests {
       prepare(source, cascade, config)
          .unwrap()
          .process(&mut Highlighter::new(), |text, metadata| {
-            env.render_str(text, metadata).map_err(|source| {
-               Box::new(source) as Box<dyn std::error::Error + Send + Sync>
-            })
+            env.render_str(text, minijinja::value::Serde(metadata))
+               .map_err(|source| {
+                  Box::new(source) as Box<dyn std::error::Error + Send + Sync>
+               })
          })
          .and_then(|processed| {
             Item::from_processed(processed, source, Utf8Path::new("content"))

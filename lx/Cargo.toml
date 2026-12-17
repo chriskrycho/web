@@ -31,7 +31,7 @@ lightningcss = "^1.0.0-alpha.68"
 local-ip-address = "0.6"
 log = { workspace = true }
 lx-md = { path = "./crates/markdown" }
-minijinja = { version = "2", features = ["loader", "macros"] }
+minijinja = { version = "3", features = ["macros", "serde"] }
 miette = { workspace = true }
 nanohtml2text = "0.3.0"
 normalize-path = "0.2"

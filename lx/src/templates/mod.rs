@@ -3,7 +3,7 @@ mod functions;
 
 use camino::{Utf8Path, Utf8PathBuf};
 use log::trace;
-use minijinja::Environment;
+use minijinja::{Environment, value::Serde};
 use serde::Serialize;
 use thiserror::Error;
 
@@ -98,7 +98,7 @@ pub fn render(
          source,
          name: layout.to_string(),
       })?
-      .render(context)
+      .render(Serde(context))
       .map_err(|source| Error::Render {
          source,
          layout: layout.to_string(),
@@ -110,7 +110,7 @@ pub fn render_free(
    env: &Environment,
    ctx: impl Serialize,
 ) -> Result<String, Error> {
-   env.render_str(src.as_ref(), ctx)
+   env.render_str(src.as_ref(), Serde(ctx))
       .map_err(|source| Error::RenderFree { source })
 }
 

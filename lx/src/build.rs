@@ -8,6 +8,7 @@ use jiff::{Timestamp, fmt::temporal::DateTimePrinter};
 use lazy_static::lazy_static;
 use log::{debug, trace};
 use miette::{Diagnostic, Report};
+use minijinja::value::Serde;
 use rayon::{iter::Either, prelude::*};
 use thiserror::Error;
 
@@ -169,7 +170,7 @@ pub fn build(
             .process(&mut highlighter.fork(), |text, metadata| {
                // TODO: smarten the typography!
                let after_jinja = jinja_env
-                  .render_str(text, metadata)
+                  .render_str(text, Serde(metadata))
                   .map_err(|source| Error::rewrite(source, text))?;
                Ok(after_jinja)
             })
