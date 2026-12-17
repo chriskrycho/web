@@ -52,6 +52,7 @@ fn emit_tag_styles(
          dark_style.map_or(Modifiers::default(), |style| style.modifiers);
       let mut declarations = Vec::new();
 
+      // <TODO/LLM: Mirrors arborium-theme/src/theme.rs::Theme::to_css for token foregrounds and modifiers.>
       if let Some(color) = color_pair(
          light_style.and_then(|style| style.fg),
          dark_style.and_then(|style| style.fg),
@@ -59,25 +60,29 @@ fn emit_tag_styles(
          declarations.push(format!("color: {color};"));
       }
 
-      emit_shared_bool(
-         "font-weight",
-         light_modifiers.bold,
-         dark_modifiers.bold,
-         "bold",
-         "normal",
+      emit_boolean_modifier(
          &mut declarations,
          css,
-         &selector,
+         BooleanModifier {
+            selector: &selector,
+            property: "font-weight",
+            light_enabled: light_modifiers.bold,
+            dark_enabled: dark_modifiers.bold,
+            enabled_value: "bold",
+            disabled_value: "normal",
+         },
       );
-      emit_shared_bool(
-         "font-style",
-         light_modifiers.italic,
-         dark_modifiers.italic,
-         "italic",
-         "normal",
+      emit_boolean_modifier(
          &mut declarations,
          css,
-         &selector,
+         BooleanModifier {
+            selector: &selector,
+            property: "font-style",
+            light_enabled: light_modifiers.italic,
+            dark_enabled: dark_modifiers.italic,
+            enabled_value: "italic",
+            disabled_value: "normal",
+         },
       );
 
       let light_decoration = text_decoration(light_modifiers);
@@ -87,12 +92,14 @@ fn emit_tag_styles(
             declarations.push(format!("text-decoration: {decoration};"));
          }
       } else {
-         emit_mode_property(
+         emit_mode_specific_property(
             css,
-            &selector,
-            "text-decoration",
-            light_decoration.as_deref().unwrap_or("none"),
-            dark_decoration.as_deref().unwrap_or("none"),
+            ModeSpecificProperty {
+               selector: &selector,
+               property: "text-decoration",
+               light_value: light_decoration.as_deref().unwrap_or("none"),
+               dark_value: dark_decoration.as_deref().unwrap_or("none"),
+            },
          );
       }
 
@@ -104,6 +111,7 @@ fn emit_tag_styles(
 
 fn styles_by_tag(theme: &ArboriumTheme) -> BTreeMap<String, ThemeStyle> {
    let mut parent_styles = std::collections::HashMap::new();
+   // <TODO/LLM: Mirrors arborium-theme/src/theme.rs::Theme::to_css building its parent-style map.>
    for (index, definition) in HIGHLIGHTS.iter().enumerate() {
       if !definition.tag.is_empty() && !theme.styles[index].is_empty() {
          parent_styles.insert(definition.tag, &theme.styles[index]);
@@ -111,6 +119,7 @@ fn styles_by_tag(theme: &ArboriumTheme) -> BTreeMap<String, ThemeStyle> {
    }
 
    let mut styles = BTreeMap::new();
+   // <TODO/LLM: Mirrors arborium-theme/src/theme.rs::Theme::to_css preferring own style, then parent_tag, once per tag.>
    for (index, definition) in HIGHLIGHTS.iter().enumerate() {
       if definition.tag.is_empty() || styles.contains_key(definition.tag) {
          continue;
@@ -129,6 +138,7 @@ fn styles_by_tag(theme: &ArboriumTheme) -> BTreeMap<String, ThemeStyle> {
 
 fn emit_theme_colors(light: &ArboriumTheme, dark: &ArboriumTheme, css: &mut String) {
    let mut declarations = Vec::new();
+   // <TODO/LLM: Mirrors arborium-theme/src/theme.rs::Theme::to_css emitting foreground as color and --fg.>
    if let Some(color) = color_pair(light.foreground, dark.foreground) {
       declarations.push(format!("color: {color};"));
       declarations.push(format!("--fg: {color};"));
@@ -145,12 +155,14 @@ fn emit_theme_colors(light: &ArboriumTheme, dark: &ArboriumTheme, css: &mut Stri
 }
 
 fn accent_color(theme: &ArboriumTheme) -> Option<ThemeColor> {
+   // <TODO/LLM: Mirrors arborium-theme/src/theme.rs::Theme::to_css falling back function, keyword, then foreground for --accent.>
    style_color(theme, "function")
       .or_else(|| style_color(theme, "keyword"))
       .or(theme.foreground)
 }
 
 fn muted_color(theme: &ArboriumTheme) -> Option<ThemeColor> {
+   // <TODO/LLM: Mirrors arborium-theme/src/theme.rs::Theme::to_css falling back comment to 30% lightened or darkened foreground.>
    style_color(theme, "comment").or_else(|| {
       theme.foreground.map(|foreground| {
          if theme.is_dark {
@@ -163,6 +175,7 @@ fn muted_color(theme: &ArboriumTheme) -> Option<ThemeColor> {
 }
 
 fn style_color(theme: &ArboriumTheme, name: &str) -> Option<ThemeColor> {
+   // <TODO/LLM: Resolves category names through arborium-theme/src/highlights.rs::HIGHLIGHTS.>
    let index = HIGHLIGHTS
       .iter()
       .position(|definition| definition.name == name)?;
@@ -184,6 +197,7 @@ fn color_pair(light: Option<ThemeColor>, dark: Option<ThemeColor>) -> Option<Str
 }
 
 fn text_decoration(modifiers: Modifiers) -> Option<String> {
+   // <TODO/LLM: Mirrors arborium-theme/src/theme.rs::Theme::to_css combining underline and strikethrough.>
    let mut decorations = Vec::new();
    if modifiers.underline {
       decorations.push("underline");
@@ -194,48 +208,77 @@ fn text_decoration(modifiers: Modifiers) -> Option<String> {
    (!decorations.is_empty()).then(|| decorations.join(" "))
 }
 
-fn emit_shared_bool(
-   property: &str,
-   light: bool,
-   dark: bool,
-   enabled: &str,
-   disabled: &str,
+struct BooleanModifier<'a> {
+   selector: &'a str,
+   property: &'a str,
+   light_enabled: bool,
+   dark_enabled: bool,
+   enabled_value: &'a str,
+   disabled_value: &'a str,
+}
+
+fn emit_boolean_modifier(
    declarations: &mut Vec<String>,
    css: &mut String,
-   selector: &str,
+   modifier: BooleanModifier<'_>,
 ) {
-   if light == dark {
-      if light {
-         declarations.push(format!("{property}: {enabled};"));
+   // <TODO/LLM: Mirrors arborium-theme/src/theme.rs::Theme::to_css mapping bold and italic to font properties.>
+   if modifier.light_enabled == modifier.dark_enabled {
+      if modifier.light_enabled {
+         declarations.push(format!(
+            "{}: {};",
+            modifier.property, modifier.enabled_value
+         ));
       }
    } else {
-      emit_mode_property(
+      emit_mode_specific_property(
          css,
-         selector,
-         property,
-         if light { enabled } else { disabled },
-         if dark { enabled } else { disabled },
+         ModeSpecificProperty {
+            selector: modifier.selector,
+            property: modifier.property,
+            light_value: if modifier.light_enabled {
+               modifier.enabled_value
+            } else {
+               modifier.disabled_value
+            },
+            dark_value: if modifier.dark_enabled {
+               modifier.enabled_value
+            } else {
+               modifier.disabled_value
+            },
+         },
       );
    }
 }
 
-fn emit_mode_property(
-   css: &mut String,
-   selector: &str,
-   property: &str,
-   light: &str,
-   dark: &str,
-) {
-   for (scheme, value) in [("light", light), ("dark", dark)] {
+struct ModeSpecificProperty<'a> {
+   selector: &'a str,
+   property: &'a str,
+   light_value: &'a str,
+   dark_value: &'a str,
+}
+
+fn emit_mode_specific_property(css: &mut String, property: ModeSpecificProperty<'_>) {
+   for (scheme, value) in [
+      ("light", property.light_value),
+      ("dark", property.dark_value),
+   ] {
       css.push_str(&format!("@media (prefers-color-scheme: {scheme}) {{\n"));
-      emit_rule(css, selector, &[format!("{property}: {value};")]);
-      css.push_str("}\n");
-   }
-   for (class, value) in [("light", light), ("dark", dark)] {
       emit_rule(
          css,
-         &format!(".{class} {selector}"),
-         &[format!("{property}: {value};")],
+         property.selector,
+         &[format!("{}: {value};", property.property)],
+      );
+      css.push_str("}\n");
+   }
+   for (class, value) in [
+      ("light", property.light_value),
+      ("dark", property.dark_value),
+   ] {
+      emit_rule(
+         css,
+         &format!(".{class} {}", property.selector),
+         &[format!("{}: {value};", property.property)],
       );
    }
 }
