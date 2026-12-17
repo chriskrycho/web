@@ -117,7 +117,7 @@ pub fn parse(source: &str, time_zone: &TimeZone) -> Result<Date, jiff::Error> {
 
 #[cfg(test)]
 mod tests {
-   use minijinja::{Environment, context};
+   use minijinja::{Environment, Value, context};
 
    use super::*;
 
