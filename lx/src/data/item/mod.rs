@@ -83,7 +83,7 @@ impl Metadata {
          source: None,
       })?;
 
-      let work = MusicalWork::resolved(item.work, cascade.work(dir))?;
+      let work = MusicalWork::resolved(item.work, cascade.work_in(dir))?;
 
       let title = work.as_ref().map(|work| work.title.clone()).or(item.title);
 
@@ -102,12 +102,12 @@ impl Metadata {
          link: item.link, // I don’t *think* this makes sense to have in the cascade.
          layout: item
             .layout
-            .or(cascade.layout(dir))
+            .or(cascade.layout_in(dir))
             .or_else(|| config.default_layout.to_owned()),
          summary: item.summary.map(render).transpose()?,
          qualifiers: {
             let from_item = item.qualifiers.unwrap_or_default();
-            let from_cascade = cascade.qualifiers(dir).unwrap_or_default();
+            let from_cascade = cascade.qualifiers_in(dir).unwrap_or_default();
 
             Qualifiers {
                audience: from_item.audience.or(from_cascade.audience),
@@ -143,19 +143,19 @@ impl Metadata {
          )?,
          thanks: item
             .thanks
-            .or(cascade.thanks(dir))
+            .or(cascade.thanks_in(dir))
             .map(render)
             .transpose()?,
          tags: {
             let mut tags = item.tags.unwrap_or_default();
-            tags.extend(cascade.tags(dir));
+            tags.extend(cascade.tags_in(dir));
             tags
          },
          featured: item.featured,
-         image: item.image.or(cascade.image(dir)).map(Image::from),
-         book: item.book.or(cascade.book(dir)).map(Book::from),
-         series: item.series.or(cascade.series(dir)),
-         subscribe: cascade.subscribe(dir),
+         image: item.image.or(cascade.image_in(dir)).map(Image::from),
+         book: item.book.or(cascade.book_in(dir)).map(Book::from),
+         series: item.series.or(cascade.series_in(dir)),
+         subscribe: cascade.subscribe_in(dir),
          work,
       };
 

@@ -21,21 +21,6 @@ pub struct Cascade {
    inner: HashMap<Utf8PathBuf, Ambient>,
 }
 
-#[derive(Debug, Error)]
-pub enum CascadeLoadError {
-   #[error("failed to read file '{file}'")]
-   OpenFile {
-      source: std::io::Error,
-      file: Utf8PathBuf,
-   },
-
-   #[error("could not parse metadata from '{file}'")]
-   ParseMetadata {
-      source: Box<dyn std::error::Error + Send + Sync>,
-      file: Utf8PathBuf,
-   },
-}
-
 impl Cascade {
    pub fn new(paths: &[Utf8PathBuf]) -> Result<Self, CascadeLoadError> {
       let mut cascade = Cascade {
@@ -67,53 +52,51 @@ impl Cascade {
       Ok(cascade)
    }
 
-   pub fn add_at<P: AsRef<Utf8Path>>(&mut self, path: P, value: Ambient) -> &mut Self {
-      trace!("Inserting {:?} at {}", value, path.as_ref());
-      if let Some(existing) = self.inner.insert(path.as_ref().to_owned(), value) {
+   pub fn add_at(&mut self, path: &Utf8Path, value: Ambient) -> &mut Self {
+      trace!("Inserting {:?} at {}", value, path);
+      if let Some(existing) = self.inner.insert(path.to_owned(), value) {
          panic!(
             "Bug: inserting data into `Cascade` for existing key: {key}.\nExisting data: {existing:?}",
-            key = path.as_ref()
+            key = path
          );
       }
       self
    }
 
-   pub fn layout<P: AsRef<Utf8Path>>(&self, p: P) -> Option<String> {
-      self.find_map(p.as_ref(), &|m| m.layout.clone())
+   pub fn layout_in(&self, p: &Utf8Path) -> Option<String> {
+      self.find_map(p, &|m| m.layout.clone())
    }
 
-   pub fn qualifiers<P: AsRef<Utf8Path>>(&self, p: P) -> Option<Qualifiers> {
-      self.find_map(p.as_ref(), &|m| m.qualifiers.clone())
+   pub fn qualifiers_in(&self, p: &Utf8Path) -> Option<Qualifiers> {
+      self.find_map(p, &|m| m.qualifiers.clone())
    }
 
-   pub fn thanks<P: AsRef<Utf8Path>>(&self, p: P) -> Option<String> {
-      self.find_map(p.as_ref(), &|m| m.thanks.clone())
+   pub fn thanks_in(&self, p: &Utf8Path) -> Option<String> {
+      self.find_map(p, &|m| m.thanks.clone())
    }
 
-   pub fn tags<P: AsRef<Utf8Path>>(&self, p: P) -> Vec<String> {
-      self
-         .find_map(p.as_ref(), &|m| m.tags.clone())
-         .unwrap_or_default()
+   pub fn tags_in(&self, p: &Utf8Path) -> Vec<String> {
+      self.find_map(p, &|m| m.tags.clone()).unwrap_or_default()
    }
 
-   pub fn subscribe<P: AsRef<Utf8Path>>(&self, p: P) -> Option<Subscribe> {
-      self.find_map(p.as_ref(), &|m| m.subscribe.clone())
+   pub fn subscribe_in(&self, p: &Utf8Path) -> Option<Subscribe> {
+      self.find_map(p, &|m| m.subscribe.clone())
    }
 
-   pub fn image<P: AsRef<Utf8Path>>(&self, p: P) -> Option<Image> {
-      self.find_map(p.as_ref(), &|m| m.image.clone())
+   pub fn image_in(&self, p: &Utf8Path) -> Option<Image> {
+      self.find_map(p, &|m| m.image.clone())
    }
 
-   pub fn book<P: AsRef<Utf8Path>>(&self, p: P) -> Option<Book> {
-      self.find_map(p.as_ref(), &|m| m.book.clone())
+   pub fn book_in(&self, p: &Utf8Path) -> Option<Book> {
+      self.find_map(p, &|m| m.book.clone())
    }
 
-   pub fn series<P: AsRef<Utf8Path>>(&self, p: P) -> Option<Series> {
-      self.find_map(p.as_ref(), &|m| m.series.clone())
+   pub fn series_in(&self, p: &Utf8Path) -> Option<Series> {
+      self.find_map(p, &|m| m.series.clone())
    }
 
-   pub fn work<P: AsRef<Utf8Path>>(&self, path: P) -> Option<MusicalWork> {
-      self.find_map(path.as_ref(), &|m| m.work.clone())
+   pub fn work_in(&self, p: &Utf8Path) -> Option<MusicalWork> {
+      self.find_map(p, &|m| m.work.clone())
    }
 
    fn find_map<'a, T, F>(&'a self, path: &Utf8Path, f: &F) -> Option<T>
@@ -129,6 +112,21 @@ impl Cascade {
    }
 }
 
+#[derive(Debug, Error)]
+pub enum CascadeLoadError {
+   #[error("failed to read file '{file}'")]
+   OpenFile {
+      source: std::io::Error,
+      file: Utf8PathBuf,
+   },
+
+   #[error("could not parse metadata from '{file}'")]
+   ParseMetadata {
+      source: Box<dyn std::error::Error + Send + Sync>,
+      file: Utf8PathBuf,
+   },
+}
+
 #[cfg(test)]
 mod tests {
    use super::*;
@@ -136,36 +134,41 @@ mod tests {
    #[test]
    fn direct_lookup_finds_entry() {
       let mut cascade = Cascade::new(&[]).unwrap();
+      let path = "basic-path".as_ref();
       cascade.add_at(
-         "basic-path",
+         path,
          Ambient {
             layout: Some("index.hbs".into()),
             ..Default::default()
          },
       );
 
-      assert_eq!(cascade.layout("basic-path"), Some("index.hbs".into()));
+      assert_eq!(cascade.layout_in(path), Some("index.hbs".into()));
    }
 
    #[test]
    fn nested_lookup_finds_entry() {
       let mut cascade = Cascade::new(&[]).unwrap();
       cascade.add_at(
-         "nested",
+         "nested".as_ref(),
          Ambient {
             layout: Some("index.hbs".into()),
             ..Default::default()
          },
       );
 
-      assert_eq!(cascade.layout("nested/path"), Some("index.hbs".into()));
+      assert_eq!(
+         cascade.layout_in("nested/path".as_ref()),
+         Some("index.hbs".into())
+      );
    }
 
    #[test]
    fn direct_nesting_takes_last() {
       let mut cascade = Cascade::new(&[]).unwrap();
+      let target = "nested/path".as_ref();
       cascade.add_at(
-         "nested/path",
+         target,
          Ambient {
             thanks: Some("To cool people".into()),
             ..Default::default()
@@ -173,45 +176,46 @@ mod tests {
       );
 
       cascade.add_at(
-         "nested",
+         "nested".as_ref(),
          Ambient {
             thanks: Some("To lame people".into()),
             ..Default::default()
          },
       );
 
-      assert_eq!(cascade.thanks("nested/path"), Some("To cool people".into()));
+      assert_eq!(cascade.thanks_in(target), Some("To cool people".into()));
    }
 
    #[test]
    fn no_entry_is_none() {
       let cascade = Cascade::new(&[]).unwrap();
-      assert_eq!(cascade.layout("path"), None);
+      assert_eq!(cascade.layout_in("path".as_ref()), None);
    }
 
    #[test]
    fn no_matching_path_is_none() {
       let mut cascade = Cascade::new(&[]).unwrap();
       cascade.add_at(
-         "some/path",
+         "some/path".as_ref(),
          Ambient {
             thanks: Some("to cool people".into()),
             ..Default::default()
          },
       );
-      assert_eq!(cascade.thanks("other/path"), None);
+      assert_eq!(cascade.thanks_in("other/path".as_ref()), None);
    }
 
    #[test]
    fn no_matching_entry_is_none() {
       let mut cascade = Cascade::new(&[]).unwrap();
+      let path = "path".as_ref();
       cascade.add_at(
-         "path",
+         path,
          Ambient {
             thanks: Some("to cool people".into()),
             ..Default::default()
          },
       );
-      assert_eq!(cascade.layout("path"), None);
+      assert_eq!(cascade.layout_in(path), None);
    }
 }
