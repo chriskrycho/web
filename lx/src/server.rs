@@ -429,8 +429,8 @@ enum WebSocketState {
    Closed { reason: Option<String> },
 }
 
-impl std::fmt::Display for WebSocketState {
-   fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Display for WebSocketState {
+   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
       use WebSocketState::*;
       match self {
          Open => write!(f, "WebSocket state: open"),
@@ -445,6 +445,23 @@ impl std::fmt::Display for WebSocketState {
 #[derive(Debug, Clone)]
 struct Change {
    pub paths: Vec<PathBuf>,
+}
+
+impl fmt::Display for Change {
+   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+      f.write_str("paths:")?;
+      match self.paths.len() {
+         0 => f.write_str("No changed paths. That's really weird. 😕")?,
+         1 => writeln!(f, "path: {}", self.paths[0].display())?,
+         _ => {
+            for path in &self.paths {
+               writeln!(f, "\t{}", path.display())?;
+            }
+         }
+      }
+
+      Ok(())
+   }
 }
 
 #[derive(Debug, Clone)]
@@ -519,7 +536,7 @@ async fn watch_in(input: Canonicalized, change_tx: Sender<Change>) -> Result<(),
          .collect::<Vec<_>>();
 
       let change = Change { paths };
-      info!("changed: {:?}", change);
+      info!("changed: {change}");
       if let Err(e) = change_tx.send(change) {
          eprintln!("Error sending out: {e:?}");
       }
