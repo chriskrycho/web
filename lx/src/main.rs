@@ -26,6 +26,7 @@ mod light_dark;
 mod live_reload;
 mod md;
 mod page;
+mod path;
 mod server;
 mod style;
 mod templates;

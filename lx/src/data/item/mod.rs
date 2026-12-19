@@ -3,7 +3,6 @@ pub mod serial;
 
 use std::{collections::HashMap, fmt, path::StripPrefixError};
 
-use camino::{Utf8Path, Utf8PathBuf};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -56,7 +55,6 @@ impl Metadata {
       source: &page::Source,
       cascade: &Cascade,
       config: &Config,
-      root_dir: &Utf8Path,
    ) -> Result<(Self, Option<Date>, OutputPaths), page::Error> {
       // Note: the ordering throughout this method is intentional: it minimizes the
       // number of moves and copies required!
@@ -68,14 +66,9 @@ impl Metadata {
          .map(|raw| parse_date(raw, config))
          .transpose()?;
 
-      let output_paths = OutputPaths::new(item.permalink.as_deref(), source, root_dir)?;
+      let output_paths = OutputPaths::new(item.permalink.as_deref(), source)?;
 
-      let dir = source.path.parent().ok_or_else(|| Error::BadPermalink {
-         reason: format!("Missing parent for file at {}", source.path),
-         source: None,
-      })?;
-
-      let work = MusicalWork::resolved(item.work, cascade.work_in(dir))?;
+      let work = MusicalWork::resolved(item.work, cascade.work_for(&source.path))?;
 
       let title = work.as_ref().map(|work| work.title.clone()).or(item.title);
 
@@ -87,12 +80,12 @@ impl Metadata {
          link: item.link, // I don’t *think* this makes sense to have in the cascade.
          layout: item
             .layout
-            .or(cascade.layout_in(dir))
+            .or(cascade.layout_fo(&source.path))
             .or_else(|| config.default_layout.to_owned()),
          summary: item.summary.map(render).transpose()?,
          qualifiers: {
             let from_item = item.qualifiers.unwrap_or_default();
-            let from_cascade = cascade.qualifiers_in(dir).unwrap_or_default();
+            let from_cascade = cascade.qualifiers_for(&source.path).unwrap_or_default();
 
             Qualifiers {
                audience: from_item.audience.or(from_cascade.audience),
@@ -128,19 +121,22 @@ impl Metadata {
          )?,
          thanks: item
             .thanks
-            .or(cascade.thanks_in(dir))
+            .or(cascade.thanks_for(&source.path))
             .map(render)
             .transpose()?,
          tags: {
             let mut tags = item.tags.unwrap_or_default();
-            tags.extend(cascade.tags_in(dir));
+            tags.extend(cascade.tags_for(&source.path));
             tags
          },
          featured: item.featured,
-         image: item.image.or(cascade.image_in(dir)).map(Image::from),
-         book: item.book.or(cascade.book_in(dir)).map(Book::from),
-         series: item.series.or(cascade.series_in(dir)),
-         subscribe: cascade.subscribe_in(dir),
+         image: item
+            .image
+            .or(cascade.image_for(&source.path))
+            .map(Image::from),
+         book: item.book.or(cascade.book_for(&source.path)).map(Book::from),
+         series: item.series.or(cascade.series_for(&source.path)),
+         subscribe: cascade.subscribe_for(&source.path),
          work,
       };
 
@@ -464,13 +460,6 @@ pub enum Error {
    BadPermalink {
       reason: String,
       source: Option<StripPrefixError>,
-   },
-
-   #[error("invalid combination of root '{root}' and path '{path}'")]
-   BadSlugRoot {
-      source: StripPrefixError,
-      root: Utf8PathBuf,
-      path: Utf8PathBuf,
    },
 
    #[error("invalid date '{raw}'")]

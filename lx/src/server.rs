@@ -1,12 +1,5 @@
 use std::{
-   ffi::OsStr,
-   fmt,
-   future::Future,
-   io,
-   net::SocketAddr,
-   path::{Path, PathBuf},
-   pin::pin,
-   sync::Arc,
+   ffi::OsStr, fmt, future::Future, io, net::SocketAddr, path::Path, pin::pin, sync::Arc,
    time::Duration,
 };
 
@@ -51,6 +44,7 @@ use crate::{
    build::{self, build, config_for},
    canonicalized::Canonicalized,
    diagnostics::{self, Context},
+   path::SitePath,
 };
 
 const ASSETS_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets");
@@ -313,9 +307,9 @@ async fn websocket(socket: WebSocket, rebuild_tx: Sender<Rebuild>) {
                   for_changes: rebuilt_for,
                } => {
                   let rebuild_desc = match &rebuilt_for {
-                     RebuiltFor::Paths(path_bufs) => path_bufs
+                     RebuiltFor::Paths(paths) => paths
                         .iter()
-                        .map(|p| p.to_string_lossy())
+                        .map(|p| p.to_string())
                         .collect::<Vec<_>>()
                         .join("\n\t"),
                      RebuiltFor::All => "(all)".into(),
@@ -444,7 +438,7 @@ impl fmt::Display for WebSocketState {
 
 #[derive(Debug, Clone)]
 struct Change {
-   pub paths: Vec<PathBuf>,
+   pub paths: Vec<SitePath>,
 }
 
 impl fmt::Display for Change {
@@ -452,10 +446,10 @@ impl fmt::Display for Change {
       f.write_str("paths:")?;
       match self.paths.len() {
          0 => f.write_str("No changed paths. That's really weird. 😕")?,
-         1 => writeln!(f, "path: {}", self.paths[0].display())?,
+         1 => writeln!(f, "path: {}", self.paths[0])?,
          _ => {
             for path in &self.paths {
-               writeln!(f, "\t{}", path.display())?;
+               writeln!(f, "\t{}", path)?;
             }
          }
       }
@@ -472,16 +466,16 @@ pub enum Rebuild {
 
 #[derive(Debug, Clone, Serialize)]
 pub enum RebuiltFor {
-   Paths(Vec<PathBuf>),
+   Paths(Vec<SitePath>),
    All,
 }
 
 impl fmt::Display for RebuiltFor {
    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
       let s = match self {
-         RebuiltFor::Paths(path_bufs) => path_bufs
+         RebuiltFor::Paths(paths) => paths
             .iter()
-            .map(|p| p.to_string_lossy())
+            .map(|p| p.to_string())
             .collect::<Vec<_>>()
             .join("\n\t"),
          RebuiltFor::All => "(all)".into(),
@@ -507,17 +501,26 @@ async fn watch_in(input: Canonicalized, change_tx: Sender<Change>) -> Result<(),
       },
    )?;
 
+   let to_site_path = |path| {
+      let path = Utf8PathBuf::try_from(path)?;
+      SitePath::from_absolute(input.as_ref(), &path).map_err(Error::from)
+   };
+
    let paths = input
       .as_ref()
       .read_dir()
       .map_err(|source| Error::Io { source })?
       .filter_map(|p| p.ok().map(|p| p.path()))
-      .filter(|p| !is_public(input.as_ref(), p))
-      .collect::<Vec<PathBuf>>();
+      .map(to_site_path)
+      .collect::<Result<Vec<_>, _>>()?
+      .into_iter()
+      .filter(|path| !path.is_public())
+      .collect::<Vec<_>>();
 
    for path in paths {
-      debug!("Adding {} to watched paths", path.display());
-      debouncer.watch(&path, RecursiveMode::Recursive)?;
+      let absolute = path.to_absolute(input.as_ref());
+      debug!("Adding {path} to watched paths");
+      debouncer.watch(&absolute, RecursiveMode::Recursive)?;
    }
 
    while let Some(result) = rx.recv().await {
@@ -533,7 +536,8 @@ async fn watch_in(input: Canonicalized, change_tx: Sender<Change>) -> Result<(),
                || event.kind.is_remove()
          })
          .flat_map(|DebouncedEvent { event, .. }| event.paths)
-         .collect::<Vec<_>>();
+         .map(to_site_path)
+         .collect::<Result<Vec<_>, _>>()?;
 
       let change = Change { paths };
       info!("changed: {change}");
@@ -543,22 +547,6 @@ async fn watch_in(input: Canonicalized, change_tx: Sender<Change>) -> Result<(),
    }
 
    Ok(())
-}
-
-fn is_public<P1: AsRef<Path>, P2: AsRef<Path>>(root: P1, desc: P2) -> bool {
-   let root = root.as_ref();
-   let desc = desc.as_ref();
-   let out = desc
-      .strip_prefix(root)
-      .expect("Never call this on paths which are not children of the root")
-      .starts_with("public");
-   trace!(
-      "checking whether {} is in {}/public: {}",
-      desc.display(),
-      root.display(),
-      if out { "yes " } else { "no" }
-   );
-   out
 }
 
 #[derive(Debug, thiserror::Error, Diagnostic)]
@@ -574,6 +562,15 @@ pub enum Error {
 
    #[error("I/O error")]
    Io { source: io::Error },
+
+   #[error(transparent)]
+   Path(#[from] crate::path::Error),
+
+   #[error(transparent)]
+   NonUtf8Path {
+      #[from]
+      source: camino::FromPathBufError,
+   },
 
    #[error("Error starting file watcher")]
    WatchStart {

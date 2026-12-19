@@ -4,57 +4,42 @@
 
 use std::collections::HashMap;
 
-use camino::{Utf8Path, Utf8PathBuf};
+use camino::Utf8Path;
 use log::trace;
-use thiserror::Error;
 
-use crate::data::image::serial::Image;
+use crate::{data::image::serial::Image, path::ContentPath};
 
 use super::serial::*;
 
-// NOTE: this is currently quite naïve and in fact *wrong* as a result: what I
-// will actually need is a *tree*, where each point in the tree has two pieces
-// of info: the path to that point, and the Metadata for that point. The path
-// may want to be just the name of that point in the tree. (I *think* I need
-// that, anyway!)
-pub struct Cascade {
-   inner: HashMap<Utf8PathBuf, Ambient>,
+pub(crate) const DATA_FILE: &str = "_data.lx.yaml";
+
+pub struct Cascade<'p> {
+   inner: HashMap<&'p ContentPath, Ambient>,
 }
 
-impl Cascade {
-   pub fn new(paths: &[Utf8PathBuf]) -> Result<Self, CascadeLoadError> {
+impl<'p> Cascade<'p> {
+   pub fn new<F, E>(
+      paths: impl IntoIterator<Item = &'p ContentPath>,
+      mut load: F,
+   ) -> Result<Self, E>
+   where
+      F: FnMut(&ContentPath) -> Result<Ambient, E>,
+   {
       let mut cascade = Cascade {
          inner: HashMap::new(),
       };
 
       for path in paths {
-         let fd = std::fs::File::open(path).map_err(|e| CascadeLoadError::OpenFile {
-            source: e,
-            file: path.clone(),
-         })?;
-
-         let metadata: Ambient = serde_yaml::from_reader(&fd).map_err(|e| {
-            CascadeLoadError::ParseMetadata {
-               source: Box::new(e),
-               file: path.clone(),
-            }
-         })?;
-
-         // Panic instead of returning a `Result` because this means there is
-         // a real bug in the path construction (not something missing on disk).
-         let context_dir = path
-            .parent()
-            .unwrap_or_else(|| panic!("missing parent of path {path}"));
-
-         cascade.add_at(context_dir, metadata);
+         let metadata = load(path)?;
+         cascade.add_at(path, metadata);
       }
 
       Ok(cascade)
    }
 
-   pub fn add_at(&mut self, path: &Utf8Path, value: Ambient) -> &mut Self {
+   pub fn add_at(&mut self, path: &'p ContentPath, value: Ambient) -> &mut Self {
       trace!("Inserting {:?} at {}", value, path);
-      if let Some(existing) = self.inner.insert(path.to_owned(), value) {
+      if let Some(existing) = self.inner.insert(path, value) {
          panic!(
             "Bug: inserting data into `Cascade` for existing key: {key}.\nExisting data: {existing:?}",
             key = path
@@ -63,94 +48,102 @@ impl Cascade {
       self
    }
 
-   pub fn layout_in(&self, p: &Utf8Path) -> Option<String> {
-      self.find_map(p, &|m| m.layout.clone())
+   pub fn layout_fo(&self, p: &ContentPath) -> Option<String> {
+      self.find_map(p.as_ref(), &|m| m.layout.clone())
    }
 
-   pub fn qualifiers_in(&self, p: &Utf8Path) -> Option<Qualifiers> {
-      self.find_map(p, &|m| m.qualifiers.clone())
+   pub fn qualifiers_for(&self, p: &ContentPath) -> Option<Qualifiers> {
+      self.find_map(p.as_ref(), &|m| m.qualifiers.clone())
    }
 
-   pub fn thanks_in(&self, p: &Utf8Path) -> Option<String> {
-      self.find_map(p, &|m| m.thanks.clone())
+   pub fn thanks_for(&self, p: &ContentPath) -> Option<String> {
+      self.find_map(p.as_ref(), &|m| m.thanks.clone())
    }
 
-   pub fn tags_in(&self, p: &Utf8Path) -> Vec<String> {
-      self.find_map(p, &|m| m.tags.clone()).unwrap_or_default()
+   pub fn tags_for(&self, p: &ContentPath) -> Vec<String> {
+      self
+         .find_map(p.as_ref(), &|m| m.tags.clone())
+         .unwrap_or_default()
    }
 
-   pub fn subscribe_in(&self, p: &Utf8Path) -> Option<Subscribe> {
-      self.find_map(p, &|m| m.subscribe.clone())
+   pub fn subscribe_for(&self, p: &ContentPath) -> Option<Subscribe> {
+      self.find_map(p.as_ref(), &|m| m.subscribe.clone())
    }
 
-   pub fn image_in(&self, p: &Utf8Path) -> Option<Image> {
-      self.find_map(p, &|m| m.image.clone())
+   pub fn image_for(&self, p: &ContentPath) -> Option<Image> {
+      self.find_map(p.as_ref(), &|m| m.image.clone())
    }
 
-   pub fn book_in(&self, p: &Utf8Path) -> Option<Book> {
-      self.find_map(p, &|m| m.book.clone())
+   pub fn book_for(&self, p: &ContentPath) -> Option<Book> {
+      self.find_map(p.as_ref(), &|m| m.book.clone())
    }
 
-   pub fn series_in(&self, p: &Utf8Path) -> Option<Series> {
-      self.find_map(p, &|m| m.series.clone())
+   pub fn series_for(&self, p: &ContentPath) -> Option<Series> {
+      self.find_map(p.as_ref(), &|m| m.series.clone())
    }
 
-   pub fn work_in(&self, p: &Utf8Path) -> Option<MusicalWork> {
-      self.find_map(p, &|m| m.work.clone())
+   pub fn work_for(&self, p: &ContentPath) -> Option<MusicalWork> {
+      self.find_map(p.as_ref(), &|m| m.work.clone())
    }
 
    fn find_map<'a, T, F>(&'a self, path: &Utf8Path, f: &F) -> Option<T>
    where
       F: Fn(&'a Ambient) -> Option<T>,
    {
-      let path = path.to_owned();
+      let parent = path.parent()?;
+      let data_file = parent.join(DATA_FILE);
       self
          .inner
-         .get(&path)
+         .get(data_file.as_path())
          .and_then(f)
-         .or(path.parent().and_then(|parent| self.find_map(parent, f)))
+         .or(self.find_map(parent, f))
    }
-}
-
-#[derive(Debug, Error)]
-pub enum CascadeLoadError {
-   #[error("failed to read file '{file}'")]
-   OpenFile {
-      source: std::io::Error,
-      file: Utf8PathBuf,
-   },
-
-   #[error("could not parse metadata from '{file}'")]
-   ParseMetadata {
-      source: Box<dyn std::error::Error + Send + Sync>,
-      file: Utf8PathBuf,
-   },
 }
 
 #[cfg(test)]
 mod tests {
    use super::*;
+   use crate::path::SitePath;
 
-   #[test]
-   fn direct_lookup_finds_entry() {
-      let mut cascade = Cascade::new(&[]).unwrap();
-      let path = "basic-path".as_ref();
-      cascade.add_at(
-         path,
-         Ambient {
-            layout: Some("index.hbs".into()),
-            ..Default::default()
-         },
-      );
+   fn content_path(path: &str) -> ContentPath {
+      let site_path = SitePath::new(Utf8Path::new(path)).unwrap();
+      ContentPath::try_from(&site_path).unwrap()
+   }
 
-      assert_eq!(cascade.layout_in(path), Some("index.hbs".into()));
+   fn empty<'p>() -> Cascade<'p> {
+      Cascade::new(&[], |_| Ok::<_, ()>(Ambient::default())).unwrap()
    }
 
    #[test]
-   fn nested_lookup_finds_entry() {
-      let mut cascade = Cascade::new(&[]).unwrap();
+   fn data_files_are_keyed_by_content_relative_directory() {
+      let paths = [
+         content_path("content/_data.lx.yaml"),
+         content_path("content/nested/_data.lx.yaml"),
+      ];
+      let cascade = Cascade::new(&paths, |path| {
+         Ok::<_, ()>(Ambient {
+            layout: Some(path.to_string()),
+            ..Default::default()
+         })
+      })
+      .unwrap();
+
+      assert_eq!(
+         cascade.layout_fo(&content_path("content/nested/child.md")),
+         Some("nested/_data.lx.yaml".into())
+      );
+      assert_eq!(
+         cascade.layout_fo(&content_path("content/top.md")),
+         Some("_data.lx.yaml".into())
+      );
+   }
+
+   #[test]
+   fn direct_lookup_finds_entry() {
+      let data_file = content_path("content/_data.lx.yaml");
+      let mut cascade = empty();
       cascade.add_at(
-         "nested".as_ref(),
+         &data_file,
          Ambient {
             layout: Some("index.hbs".into()),
             ..Default::default()
@@ -158,17 +151,36 @@ mod tests {
       );
 
       assert_eq!(
-         cascade.layout_in("nested/path".as_ref()),
+         cascade.layout_fo(&content_path("content/page.md")),
+         Some("index.hbs".into())
+      );
+   }
+
+   #[test]
+   fn nested_lookup_finds_entry() {
+      let data_file = content_path("content/nested/_data.lx.yaml");
+      let mut cascade = empty();
+      cascade.add_at(
+         &data_file,
+         Ambient {
+            layout: Some("index.hbs".into()),
+            ..Default::default()
+         },
+      );
+
+      assert_eq!(
+         cascade.layout_fo(&content_path("content/nested/path.md")),
          Some("index.hbs".into())
       );
    }
 
    #[test]
    fn direct_nesting_takes_last() {
-      let mut cascade = Cascade::new(&[]).unwrap();
-      let target = "nested/path".as_ref();
+      let nested_data = content_path("content/nested/_data.lx.yaml");
+      let root_data = content_path("content/_data.lx.yaml");
+      let mut cascade = empty();
       cascade.add_at(
-         target,
+         &nested_data,
          Ambient {
             thanks: Some("To cool people".into()),
             ..Default::default()
@@ -176,46 +188,56 @@ mod tests {
       );
 
       cascade.add_at(
-         "nested".as_ref(),
+         &root_data,
          Ambient {
             thanks: Some("To lame people".into()),
             ..Default::default()
          },
       );
 
-      assert_eq!(cascade.thanks_in(target), Some("To cool people".into()));
+      assert_eq!(
+         cascade.thanks_for(&content_path("content/nested/path.md")),
+         Some("To cool people".into())
+      );
    }
 
    #[test]
    fn no_entry_is_none() {
-      let cascade = Cascade::new(&[]).unwrap();
-      assert_eq!(cascade.layout_in("path".as_ref()), None);
+      let cascade = empty();
+      assert_eq!(cascade.layout_fo(&content_path("content/path.md")), None);
    }
 
    #[test]
    fn no_matching_path_is_none() {
-      let mut cascade = Cascade::new(&[]).unwrap();
+      let data_file = content_path("content/some/path/_data.lx.yaml");
+      let mut cascade = empty();
       cascade.add_at(
-         "some/path".as_ref(),
+         &data_file,
          Ambient {
             thanks: Some("to cool people".into()),
             ..Default::default()
          },
       );
-      assert_eq!(cascade.thanks_in("other/path".as_ref()), None);
+      assert_eq!(
+         cascade.thanks_for(&content_path("content/other/path.md")),
+         None
+      );
    }
 
    #[test]
    fn no_matching_entry_is_none() {
-      let mut cascade = Cascade::new(&[]).unwrap();
-      let path = "path".as_ref();
+      let data_file = content_path("content/path/_data.lx.yaml");
+      let mut cascade = empty();
       cascade.add_at(
-         path,
+         &data_file,
          Ambient {
             thanks: Some("to cool people".into()),
             ..Default::default()
          },
       );
-      assert_eq!(cascade.layout_in(path), None);
+      assert_eq!(
+         cascade.layout_fo(&content_path("content/path/other.md")),
+         None
+      );
    }
 }

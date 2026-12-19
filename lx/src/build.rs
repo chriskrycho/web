@@ -1,11 +1,14 @@
 pub mod vfs;
 
-use std::{error, fmt, fs, io};
+use std::{
+   error, fmt,
+   fs::{self, File},
+   io,
+};
 
 use arborium::Highlighter;
 use camino::{Utf8Path, Utf8PathBuf};
 use jiff::{Timestamp, fmt::temporal::DateTimePrinter};
-use lazy_static::lazy_static;
 use log::{debug, trace};
 use miette::{Diagnostic, Report};
 use minijinja::value::Serde;
@@ -18,10 +21,11 @@ use crate::{
    collection,
    data::{
       config::{self, Config},
-      item::cascade::{Cascade, CascadeLoadError},
+      item::cascade::{Cascade, DATA_FILE},
    },
    light_dark, live_reload,
    page::{self, Item, Kind, RenderInfo, Source},
+   path::{CONTENT_DIR, ContentPath, SitePath},
    style, templates,
 };
 
@@ -123,7 +127,7 @@ pub fn build(
    trace!("all templates: {:?}", site_files.templates);
 
    let jinja_env = templates::load(site_files.templates, |path| {
-      let site_ui_dir = input_dir.join(&*UI_DIR);
+      let site_ui_dir = input_dir.join(UI_DIR);
       if path.starts_with(&site_ui_dir) {
          Ok(path.strip_prefix(&site_ui_dir).unwrap())
       } else {
@@ -138,20 +142,24 @@ pub fn build(
       source,
    })?;
 
-   let sources = load_sources(&site_files.content)?;
+   let sources = load_sources(&site_files.content, input_dir)?;
 
    debug!("loaded {count} pages", count = sources.len());
 
-   let cascade =
-      Cascade::new(&site_files.data).map_err(|source| Error::Cascade { source })?;
-
-   let content_dir = input_dir.join("content");
+   let cascade = Cascade::new(&site_files.data, |path| {
+      let path = path.to_absolute(input_dir);
+      let fd = File::open(&path).map_err(|source| Error::OpenFile {
+         source,
+         file: path.clone(),
+      })?;
+      serde_yaml::from_reader(&fd)
+         .map_err(|source| Error::ParseMetadata { source, file: path })
+   })?;
 
    let (errors, prepared_pages): (Vec<_>, Vec<_>) = sources
       .par_iter()
       .map(|source| {
-         page::prepare(source, &cascade, config, &content_dir)
-            .map(|prepared| (prepared, source))
+         page::prepare(source, &cascade, config).map(|prepared| (prepared, source))
       })
       .partition_map(Either::from);
 
@@ -175,9 +183,7 @@ pub fn build(
                   .map_err(|source| Error::rewrite(source, text))?;
                Ok(after_jinja)
             })
-            .and_then(|processed| {
-               Item::from_processed(processed, source, &content_dir, config)
-            })
+            .and_then(|processed| Item::from_processed(processed, source, config))
       })
       .partition_map(Either::from);
 
@@ -193,7 +199,7 @@ pub fn build(
       config,
       built_at: DateTimePrinter::new().timestamp_to_string(&built_at),
       archive: &archive,
-      collections: collection::from_items(&items, &content_dir),
+      collections: collection::from_items(&items),
    };
 
    let styles = site_files
@@ -216,7 +222,8 @@ pub fn build(
    }
 
    for item in &items {
-      let provenance = Provenance::Content(item.source().path.clone());
+      let provenance =
+         Provenance::Content(item.source().path.to_site_path().as_path().to_owned());
       vfs.insert(&item.output_path, provenance)?;
    }
 
@@ -348,7 +355,7 @@ fn emit(path: &Utf8Path, content: impl AsRef<[u8]>) -> Result<(), Error> {
    Ok(())
 }
 
-fn load_sources<S>(source_files: S) -> Result<Vec<Source>, Error>
+fn load_sources<S>(source_files: S, site_root: &Utf8Path) -> Result<Vec<Source>, Error>
 where
    S: IntoIterator,
    S::Item: AsRef<Utf8Path>,
@@ -357,10 +364,12 @@ where
    let mut errors = Vec::new();
    for path in source_files {
       let path = path.as_ref();
+      let site_path = SitePath::from_absolute(site_root, path)?;
+      let content_path = ContentPath::try_from(&site_path)?;
       match fs::read_to_string(path) {
          Ok(contents) => sources.push(Source {
-            kind: Kind::from_path(path),
-            path: path.to_owned(),
+            kind: Kind::from(&content_path),
+            path: content_path,
             contents: contents.into(),
          }),
          Err(e) => errors.push(ContentError {
@@ -391,10 +400,16 @@ pub enum Error {
       source: minijinja::Error,
    },
 
-   #[error("could not load data cascade")]
-   Cascade {
-      #[from]
-      source: CascadeLoadError,
+   #[error("failed to read file '{file}'")]
+   OpenFile {
+      source: io::Error,
+      file: Utf8PathBuf,
+   },
+
+   #[error("could not parse metadata from '{file}'")]
+   ParseMetadata {
+      source: serde_yaml::Error,
+      file: Utf8PathBuf,
    },
 
    #[error("could not load site config")]
@@ -495,10 +510,13 @@ pub enum Error {
       source: io::Error,
    },
 
-   #[error("Could not convert path '{}' to unicode", path.display())]
+   #[error(transparent)]
+   Path(#[from] crate::path::Error),
+
+   #[error(transparent)]
    NonUtf8Path {
+      #[from]
       source: camino::FromPathBufError,
-      path: std::path::PathBuf,
    },
 
    #[error("could not inject live reload into '{path}'")]
@@ -591,34 +609,36 @@ pub struct ContentError {
    path: Utf8PathBuf,
 }
 
-lazy_static! {
-   static ref UI_DIR: Utf8PathBuf = Utf8PathBuf::from("_ui");
-}
+const UI_DIR: &str = "_ui";
 
 struct SiteFiles {
    config: Utf8PathBuf,
    content: Vec<Utf8PathBuf>,
-   data: Vec<Utf8PathBuf>,
+   data: Vec<ContentPath>,
    templates: Vec<Utf8PathBuf>,
    static_files: Vec<Utf8PathBuf>,
    styles: Vec<Utf8PathBuf>,
 }
 
-const DATA_FILE: &str = "_data.lx.yaml";
-
 impl SiteFiles {
    fn in_dir(in_dir: &Utf8Path) -> Result<SiteFiles, Error> {
-      let content_dir = in_dir.join("content");
+      let content_dir = in_dir.join(CONTENT_DIR);
       trace!("content_dir: {content_dir}");
 
-      let data = resolved_paths_for(&format!("{content_dir}/**/{DATA_FILE}"))?;
+      let data = resolved_paths_for(&format!("{content_dir}/**/{DATA_FILE}"))?
+         .into_iter()
+         .map(|path| {
+            let site_path = SitePath::from_absolute(in_dir, &path)?;
+            Ok(ContentPath::try_from(&site_path)?)
+         })
+         .collect::<Result<Vec<_>, Error>>()?;
       let content = content_files(&content_dir)?;
 
       let site_files = SiteFiles {
          config: in_dir.join("config.lx.yaml"),
          content,
          data,
-         templates: resolved_paths_for(&format!("{in_dir}/{}/**/*.jinja", *UI_DIR))?,
+         templates: resolved_paths_for(&format!("{in_dir}/{UI_DIR}/**/*.jinja"))?,
          static_files: resolved_paths_for(&format!("{in_dir}/_static/**/*"))?,
          styles: resolved_paths_for(&format!("{in_dir}/_styles/**/*.css"))?,
       };
@@ -641,7 +661,7 @@ impl fmt::Display for SiteFiles {
    }
 }
 
-fn display_paths(paths: &[Utf8PathBuf]) -> String {
+fn display_paths<T: fmt::Display>(paths: &[T]) -> String {
    if paths.is_empty() {
       return String::from(" (none)");
    }
@@ -649,7 +669,7 @@ fn display_paths(paths: &[Utf8PathBuf]) -> String {
    let sep = String::from("\n      ");
    let path_strings = paths
       .iter()
-      .map(|path| path.to_string())
+      .map(ToString::to_string)
       .collect::<Vec<_>>()
       .join(&sep);
 
@@ -673,12 +693,7 @@ fn content_files(content_dir: &Utf8Path) -> Result<Vec<Utf8PathBuf>, Error> {
          .file_type()
          .is_some_and(|file_type| file_type.is_file())
       {
-         let path = Utf8PathBuf::try_from(entry.into_path()).map_err(|source| {
-            Error::NonUtf8Path {
-               path: source.as_path().to_owned(),
-               source,
-            }
-         })?;
+         let path = Utf8PathBuf::try_from(entry.into_path())?;
 
          if path.file_name() != Some(DATA_FILE) {
             files.push(path);
@@ -703,13 +718,10 @@ fn resolved_paths_for(glob_src: &str) -> Result<Vec<Utf8PathBuf>, Error> {
          source,
       })?
       .try_fold(Vec::new(), |mut good, result| match result {
-         Ok(path) => match Utf8PathBuf::try_from(path.clone()) {
-            Ok(utf8_path) => {
-               good.push(utf8_path);
-               Ok(good)
-            }
-            Err(source) => Err(Error::NonUtf8Path { source, path }),
-         },
+         Ok(path) => {
+            good.push(Utf8PathBuf::try_from(path)?);
+            Ok(good)
+         }
          Err(source) => Err(Error::Glob { source }),
       })
       .map(|paths| paths.into_iter().filter(|path| path.is_file()).collect())
@@ -848,7 +860,7 @@ mod tests {
    #[test]
    fn build_requires_content_in_the_content_directory() {
       let site = Site::new();
-      site.mkdir("content");
+      site.mkdir(CONTENT_DIR);
 
       assert!(matches!(
          site.try_build(),

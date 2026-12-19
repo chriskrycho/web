@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap};
 
-use camino::{Utf8Path, Utf8PathBuf};
+use camino::Utf8PathBuf;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -18,23 +18,11 @@ use crate::page::{Item, ItemContent};
 // Additionally, the implementation here implicitly treats the top-level
 // `BTreeMap` as the definition of a “collection”, which is *sort of* correct,
 // but ultimately that should be a real type, I think.
-pub fn from_items<'a>(
-   items: &'a [Item<'a>],
-   content_dir: &Utf8Path,
-) -> BTreeMap<String, Collection<'a>> {
+pub fn from_items<'a>(items: &'a [Item<'a>]) -> BTreeMap<String, Collection<'a>> {
    let mut collections = BTreeMap::<String, Collection<'a>>::new();
 
    for item in items {
-      // TODO: When reworking this, make sure that the path handling is done in a way that
-      // is a bit more robust and less _ad hoc_. A lot of this information is already
-      // checked elsewhere; find a way to include that!
-      let Ok(relative_source) = item.source().path.strip_prefix(content_dir) else {
-         continue;
-      };
-
-      let Some(parent) = relative_source.parent() else {
-         continue;
-      };
+      let parent = item.source().path.parent();
 
       // TODO: an open question here whether `Raw` items should be included in collections
       // or not. My intuition (which an LLM matched in its generated output) was that the
