@@ -1462,13 +1462,13 @@ mod tests {
       let mut env = Environment::new();
       env.add_template(
          "wrapper.jinja",
-         "{{ content }}|{{ build_date }}|{{ archive | length }}|{{ item.url }}|{{ url }}",
+         "{{ content }}|{{ build_date }}|{{ archive | length }}|{{ item.url }}",
       )
       .unwrap();
 
       assert_eq!(
          items[0].render(&env, &info).unwrap(),
-         "<p>body</p>\n|2024-01-01T00:00:00+00:00|2|https://example.com/a/|https://example.com/a/"
+         "<p>body</p>\n|2024-01-01T00:00:00+00:00|2|https://example.com/a/"
       );
    }
 
