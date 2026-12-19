@@ -547,7 +547,7 @@ async fn watch_in(input: Canonicalized, change_tx: Sender<Change>) -> Result<(),
          .collect::<Result<Vec<_>, _>>()?;
 
       let change = Change { paths };
-      info!("changed: {change}");
+      debug!("changed: {change}");
       if let Err(e) = change_tx.send(change) {
          eprintln!("Error sending out: {e:?}");
       }
