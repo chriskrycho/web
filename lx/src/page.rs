@@ -13,7 +13,7 @@ use json_feed::Author;
 use lx_md::{self, RenderError, ToRender};
 use miette::Diagnostic;
 use minijinja::Environment;
-use serde::{Deserialize, Serialize, ser::SerializeStruct};
+use serde::{Deserialize, Serialize};
 use slug::slugify;
 use std::{cmp::Ordering, error, sync::Arc};
 use std::{fmt, hash::Hash, os::unix::prelude::OsStrExt};
