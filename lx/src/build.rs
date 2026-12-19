@@ -145,10 +145,13 @@ pub fn build(
    let cascade =
       Cascade::new(&site_files.data).map_err(|source| Error::Cascade { source })?;
 
+   let content_dir = input_dir.join("content");
+
    let (errors, prepared_pages): (Vec<_>, Vec<_>) = sources
       .par_iter()
       .map(|source| {
-         page::prepare(source, &cascade, config).map(|prepared| (prepared, source))
+         page::prepare(source, &cascade, config, &content_dir)
+            .map(|prepared| (prepared, source))
       })
       .partition_map(Either::from);
 
@@ -157,8 +160,6 @@ pub fn build(
    }
 
    debug!("prepared {count} pages", count = prepared_pages.len());
-
-   let content_dir = input_dir.join("content");
 
    let highlighter = Highlighter::new();
 
@@ -218,7 +219,7 @@ pub fn build(
 
    for item in &items {
       let provenance = Provenance::Content(item.source().path.clone());
-      vfs.insert(&item.output_path(), provenance)?;
+      vfs.insert(item.output_path(), provenance)?;
    }
 
    for css_file in &styles {

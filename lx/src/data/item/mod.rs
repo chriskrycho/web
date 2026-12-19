@@ -5,14 +5,13 @@ use std::{collections::HashMap, fmt, path::StripPrefixError};
 
 use camino::{Utf8Path, Utf8PathBuf};
 use serde::{Deserialize, Serialize};
-use slug::slugify;
 use thiserror::Error;
 
 use super::{config::Config, image::Image};
 use crate::{
    archive::Archive,
    datetime::{self, Date},
-   page::{self, Item, ItemContent, Kind},
+   page::{self, Item, ItemContent, OutputPaths},
 };
 
 use self::cascade::Cascade;
@@ -29,8 +28,8 @@ pub struct Metadata {
    /// The title of the item.
    pub title: Option<String>,
 
-   /// The path to this piece of content.
-   pub slug: Slug,
+   /// The paths where this piece of content is output.
+   pub output_paths: OutputPaths,
 
    /// Which layout should be used to render this? Optional because it’s possible for the
    /// answer to be “none”: in the case of a standalone, non-`.lx.<something>` template,
@@ -60,7 +59,8 @@ impl Metadata {
       source: &page::Source,
       cascade: &Cascade,
       config: &Config,
-   ) -> Result<(Self, Option<Date>), Error> {
+      root_dir: &Utf8Path,
+   ) -> Result<(Self, Option<Date>), page::Error> {
       // Note: the ordering throughout this method is intentional: it minimizes the
       // number of moves and copies required!
 
@@ -70,13 +70,6 @@ impl Metadata {
          .started
          .map(|raw| parse_date(raw, config))
          .transpose()?;
-
-      let permalink = item.permalink.map(|permalink| {
-         permalink
-            .trim_start_matches('/')
-            .trim_end_matches('/')
-            .to_string()
-      });
 
       let dir = source.path.parent().ok_or_else(|| Error::BadPermalink {
          reason: format!("Missing parent for file at {}", source.path),
@@ -91,13 +84,7 @@ impl Metadata {
 
       let metadata = Metadata {
          title,
-         slug: {
-            let slug_path = match &source.kind {
-               Kind::Templated(path) => path,
-               Kind::Markdown | Kind::Raw => &source.path,
-            };
-            Slug::new(permalink.as_deref(), slug_path)?
-         },
+         output_paths: OutputPaths::new(item.permalink.as_deref(), source, root_dir)?,
          subtitle: item.subtitle.map(render).transpose()?,
          link: item.link, // I don’t *think* this makes sense to have in the cascade.
          layout: item
@@ -193,56 +180,6 @@ impl Rendered {
 pub struct Update {
    pub at: Date,
    pub changes: Option<String>,
-}
-
-#[derive(Debug, Serialize, Deserialize, Hash, PartialEq, Eq)]
-pub enum Slug {
-   Permalink(String),
-   FromPath(Utf8PathBuf),
-}
-
-impl Slug {
-   /// Attempt to build a slug given:
-   ///
-   /// - the item permalink, if any
-   /// - the path to the item
-   ///
-   /// # Errors
-   ///
-   /// This function will return an error if .
-   fn new(permalink: Option<&str>, source: &Utf8Path) -> Result<Slug, Error> {
-      match permalink {
-         Some(s) => Ok(Slug::Permalink(s.to_owned())),
-
-         None => {
-            let start = source.parent().ok_or_else(|| Error::BadPermalink {
-               reason: format!("missing parent on '{source}'?!?"),
-               source: None,
-            })?;
-
-            let prefix = source.file_prefix().ok_or_else(|| Error::BadPermalink {
-               reason: format!("missing file stem on '{source}'?!?"),
-               source: None,
-            })?;
-
-            let extension = source
-               .file_name()
-               .map(|name| &name[prefix.len()..])
-               .unwrap_or_default();
-
-            let marker = if prefix.starts_with('.') { "." } else { "" };
-            let stem = prefix.strip_prefix('.').unwrap_or(prefix);
-
-            let slug = marker.to_owned() + &slugify(stem) + extension;
-
-            Ok(Slug::FromPath(start.join(slug)))
-         }
-      }
-   }
-
-   pub fn from_path(source: &Utf8Path) -> Result<Slug, Error> {
-      Slug::new(None, source)
-   }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -534,6 +471,13 @@ pub enum Error {
       source: Option<StripPrefixError>,
    },
 
+   #[error("invalid combination of root '{root}' and path '{path}'")]
+   BadSlugRoot {
+      source: StripPrefixError,
+      root: Utf8PathBuf,
+      path: Utf8PathBuf,
+   },
+
    #[error("invalid date '{raw}'")]
    InvalidDate { raw: String, source: jiff::Error },
 
@@ -628,63 +572,6 @@ const DISCUSSES: &str = "<b>Heads up:</b> this post directly discusses";
 #[cfg(test)]
 mod tests {
    use super::*;
-
-   #[test]
-   fn slug_from_explicit_permalink() {
-      let permalink = "Hello There";
-      let source = Utf8PathBuf::default();
-
-      assert_eq!(
-         Slug::new(Some(permalink), &source).unwrap(),
-         Slug::Permalink(String::from(permalink)),
-         "The provided permalink is always respected"
-      );
-   }
-
-   #[test]
-   fn slug_from_simple_relative_path_with_simple_title() {
-      let source = Utf8PathBuf::from("a/b/c/q.md");
-      let expected = Utf8PathBuf::from("a/b/c/q.md");
-
-      assert_eq!(Slug::new(None, &source).unwrap(), Slug::FromPath(expected));
-   }
-
-   #[test]
-   fn slug_from_simple_relative_path_with_complicated_title() {
-      let source = Utf8PathBuf::from("a/b/c/Q R S.adoc");
-      let expected = Utf8PathBuf::from("a/b/c/q-r-s.adoc");
-
-      assert_eq!(Slug::new(None, &source).unwrap(), Slug::FromPath(expected));
-   }
-
-   #[test]
-   fn slug_from_complex_relative_path_with_simple_title() {
-      let source = Utf8PathBuf::from("a/B C/d/q.rs");
-      let expected = Utf8PathBuf::from("a/B C/d/q.rs");
-
-      assert_eq!(Slug::new(None, &source).unwrap(), Slug::FromPath(expected));
-   }
-
-   #[test]
-   fn slug_preserves_a_leading_dot() {
-      let source = Utf8PathBuf::from("a/b/c/.hidden.file");
-      let expected = Utf8PathBuf::from("a/b/c/.hidden.file");
-
-      assert_eq!(Slug::new(None, &source).unwrap(), Slug::FromPath(expected));
-
-      let source = Utf8PathBuf::from("a/b/c/.Hidden File.md");
-      let expected = Utf8PathBuf::from("a/b/c/.hidden-file.md");
-
-      assert_eq!(Slug::new(None, &source).unwrap(), Slug::FromPath(expected));
-   }
-
-   #[test]
-   fn slug_from_complex_relative_path_with_complex_title() {
-      let source = Utf8PathBuf::from("a/B C/d/Q R S.lx.neato");
-      let expected = Utf8PathBuf::from("a/B C/d/q-r-s.lx.neato");
-
-      assert_eq!(Slug::new(None, &source).unwrap(), Slug::FromPath(expected));
-   }
 
    #[test]
    fn nice_list_formatting() {

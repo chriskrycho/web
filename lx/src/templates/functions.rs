@@ -14,7 +14,7 @@ use crate::data::{
 use crate::{
    archive::Order,
    datetime::{Date, DateFormat},
-   page::{Item, ItemContent, RootedPath},
+   page::{Item, ItemContent, OutputPaths},
 };
 
 pub(crate) fn add_all(env: &mut minijinja::Environment<'_>) {
@@ -50,8 +50,8 @@ fn resolved_title(page_title: Option<String>, site_title: String) -> String {
    }
 }
 
-fn url_for(Serde(path): Serde<RootedPath>, Serde(config): Serde<Config>) -> String {
-   path.url(&config)
+fn url_for(Serde(path): Serde<OutputPaths>, Serde(config): Serde<Config>) -> String {
+   path.full_url(&config)
 }
 
 // TODO: I should be able to assume collections are already sorted! There is
@@ -115,7 +115,7 @@ impl Serialize for Item<'_> {
    {
       let mut item = serializer.serialize_struct("Item", 3)?;
       item.serialize_field("title", &self.title())?;
-      item.serialize_field("path", &self.url_path())?;
+      item.serialize_field("path", self.output_paths())?;
       let date = match &self.content {
          ItemContent::Post(post) => Some(&post.date),
          ItemContent::Page(_) | ItemContent::Raw(_) => None,
@@ -429,7 +429,7 @@ mod tests {
    use camino::Utf8Path;
 
    use super::*;
-   use crate::data::item::Slug;
+   use crate::page::{Kind, Source};
 
    fn config() -> Config {
       serde_yaml::from_str(
@@ -440,13 +440,17 @@ mod tests {
 
    #[test]
    fn url_for_joins_the_config_url_and_path() {
+      let source = Source {
+         path: "content/ignored.md".into(),
+         contents: "".into(),
+         kind: Kind::Markdown,
+      };
       let path =
-         RootedPath::new(&Slug::Permalink("essays/foo".into()), Utf8Path::new("/"))
-            .unwrap();
+         OutputPaths::new(Some("essays/foo"), &source, Utf8Path::new("content")).unwrap();
 
       assert_eq!(
          url_for(Serde(path), Serde(config())),
-         "https://example.com/essays/foo"
+         "https://example.com/essays/foo/"
       );
    }
 }

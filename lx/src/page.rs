@@ -2,7 +2,7 @@ use crate::{
    archive::Archive,
    data::{
       config::Config,
-      item::{self, Metadata, Slug, cascade::Cascade, serial},
+      item::{self, Metadata, cascade::Cascade, serial},
    },
    datetime::Date,
    templates,
@@ -14,7 +14,8 @@ use lx_md::{self, RenderError, ToRender};
 use miette::Diagnostic;
 use minijinja::Environment;
 use serde::{Deserialize, Serialize};
-use std::{cmp::Ordering, error, sync::Arc};
+use slug::slugify;
+use std::{borrow::Cow, cmp::Ordering, error, sync::Arc};
 use std::{fmt, hash::Hash, os::unix::prelude::OsStrExt};
 use thiserror::Error;
 use uuid::Uuid;
@@ -23,8 +24,9 @@ pub fn prepare<'e>(
    source: &'e Source,
    cascade: &Cascade,
    config: &Config,
+   root_dir: &Utf8Path,
 ) -> Result<Prepared<'e>, Failure> {
-   prepare_inner(source, cascade, config).map_err(|error| Failure {
+   prepare_inner(source, cascade, config, root_dir).map_err(|error| Failure {
       path: source.path.clone(),
       source: error,
    })
@@ -34,47 +36,26 @@ fn prepare_inner<'e>(
    source: &'e Source,
    cascade: &Cascade,
    config: &Config,
+   root_dir: &Utf8Path,
 ) -> Result<Prepared<'e>, Error> {
    match &source.kind {
-      Kind::Markdown => {
-         let page = prepare_markdown(source, cascade, config)?;
-         reject_htm_output(&page.data.slug)?;
-         Ok(Prepared::page(page))
-      }
+      Kind::Markdown => Ok(Prepared::page(prepare_markdown(
+         source, cascade, config, root_dir,
+      )?)),
 
-      Kind::Templated(_) => {
-         let page = prepare_template(source, cascade, config)?;
-         reject_htm_output(&page.data.slug)?;
-         Ok(Prepared::page(page))
-      }
+      Kind::Templated(_) => Ok(Prepared::page(prepare_template(
+         source, cascade, config, root_dir,
+      )?)),
 
       Kind::Raw => Ok(Prepared::Raw(source)),
    }
-}
-
-fn reject_htm_output(slug: &Slug) -> Result<(), Error> {
-   let path = match slug {
-      Slug::Permalink(path) => Utf8Path::new(path),
-      Slug::FromPath(path) => path.as_path(),
-   };
-
-   if path
-      .extension()
-      .is_some_and(|ext| ext.eq_ignore_ascii_case("htm"))
-   {
-      return Err(Error::UnsupportedHtmlExtension {
-         path: path.to_owned(),
-         suggestion: path.with_extension("html"),
-      });
-   }
-
-   Ok(())
 }
 
 fn prepare_markdown<'e>(
    source: &'e Source,
    cascade: &Cascade,
    config: &Config,
+   root_dir: &Utf8Path,
 ) -> Result<PreparedPage<'e>, Error> {
    let prepared = lx_md::prepare(&source.contents)?;
 
@@ -87,7 +68,8 @@ fn prepare_markdown<'e>(
       metadata.offset,
    )?;
 
-   let (data, date) = Metadata::resolved(item_metadata, source, cascade, config)?;
+   let (data, date) =
+      Metadata::resolved(item_metadata, source, cascade, config, root_dir)?;
 
    if data.title.is_none() {
       return Err(item::Error::MissingRequiredField { name: "title" }.into());
@@ -105,6 +87,7 @@ fn prepare_template<'e>(
    source: &'e Source,
    cascade: &Cascade,
    config: &Config,
+   root_dir: &Utf8Path,
 ) -> Result<PreparedPage<'e>, Error> {
    let front_matter = PreparedTemplate::parse(&source.contents)?;
 
@@ -115,7 +98,8 @@ fn prepare_template<'e>(
       None => serial::Item::default(),
    };
 
-   let (data, date) = Metadata::resolved(item_metadata, source, cascade, config)?;
+   let (data, date) =
+      Metadata::resolved(item_metadata, source, cascade, config, root_dir)?;
 
    Ok(PreparedPage {
       source,
@@ -375,7 +359,7 @@ impl fmt::Display for Id {
 
 pub struct Item<'s> {
    source: &'s Source,
-   path: RootedPath,
+   output_paths: OutputPaths,
    pub content: ItemContent,
 }
 
@@ -415,31 +399,20 @@ impl<'s> Item<'s> {
       source: &'s Source,
       in_dir: &Utf8Path,
    ) -> Result<Item<'s>, Failure> {
-      Self::from_processed_inner(rendered, source, in_dir).map_err(|error| Failure {
-         path: source.path.clone(),
-         source: error,
-      })
-   }
-
-   fn from_processed_inner(
-      rendered: Processed,
-      source: &'s Source,
-      in_dir: &Utf8Path,
-   ) -> Result<Item<'s>, Error> {
       // TODO: use explicit ID if supplied.
       let id = Id(Uuid::new_v5(
          &Uuid::NAMESPACE_OID,
          source.path.as_os_str().as_bytes(),
       ));
 
-      let (item_content, path) = match rendered {
+      let (item_content, output_paths) = match rendered {
          Processed::Item(item) => {
             let ProcessedItem {
                content,
                date,
                data,
             } = *item;
-            let path = RootedPath::new(&data.slug, in_dir)?;
+            let output_paths = data.output_paths.clone();
             let page = Page { id, content, data };
 
             let item_content = match date {
@@ -447,40 +420,39 @@ impl<'s> Item<'s> {
                None => ItemContent::Page(page),
             };
 
-            (item_content, path)
+            (item_content, output_paths)
          }
          Processed::Raw { content } => {
-            let slug = Slug::from_path(&source.path)?;
-            let path = RootedPath::new(&slug, in_dir)?;
-            let item_content = ItemContent::Raw(content);
-            (item_content, path)
+            let output_paths =
+               OutputPaths::new(None, source, in_dir).map_err(|error| Failure {
+                  path: source.path.clone(),
+                  source: error,
+               })?;
+            (ItemContent::Raw(content), output_paths)
          }
       };
 
       Ok(Item {
-         source,
-         path,
+         source: source,
+         output_paths,
          content: item_content,
       })
    }
 
    pub fn render(&self, env: &Environment, info: &RenderInfo) -> Result<String, Failure> {
-      {
-         let this = &self;
-         match &this.content {
-            ItemContent::Page(page) | ItemContent::Post(Post { page, .. }) => {
-               match &page.data.layout {
-                  Some(layout) => Context::new(this, info).render(env, layout),
-                  None => Context::new(this, info).render_free(env, &page.content),
-               }
-               .map_err(|source| Error::RenderTemplate {
-                  path: this.path.as_ref().to_owned(),
-                  source,
-               })
+      match &self.content {
+         ItemContent::Page(page) | ItemContent::Post(Post { page, .. }) => {
+            match &page.data.layout {
+               Some(layout) => Context::new(self, info).render(env, layout),
+               None => Context::new(self, info).render_free(env, &page.content),
             }
-
-            ItemContent::Raw(body) => Ok(body.clone()),
+            .map_err(|source| Error::RenderTemplate {
+               path: self.source.path.to_owned(),
+               source,
+            })
          }
+
+         ItemContent::Raw(body) => Ok(body.clone()),
       }
       .map_err(|error| Failure {
          path: self.source.path.clone(),
@@ -488,50 +460,13 @@ impl<'s> Item<'s> {
       })
    }
 
-   pub fn path(&self) -> &RootedPath {
-      &self.path
-   }
-
-   pub fn url_path(&self) -> RootedPath {
-      let output_path = self.output_path();
-      if output_path.file_name() == Some("index.html") {
-         let directory = output_path
-            .parent()
-            .map(|path| path.as_str().trim_matches('/'))
-            .unwrap_or_default();
-         let path = if directory.is_empty() {
-            String::new()
-         } else {
-            format!("{directory}/")
-         };
-         RootedPath(Utf8PathBuf::from(path))
-      } else {
-         RootedPath(output_path)
-      }
+   pub fn output_paths(&self) -> &OutputPaths {
+      &self.output_paths
    }
 
    /// The path the item writes to, relative to the output root.
-   pub fn output_path(&self) -> Utf8PathBuf {
-      let path = self.path.as_ref();
-
-      match self.data().map(|data| &data.slug) {
-         Some(Slug::Permalink(_)) if path.extension().is_none() => {
-            path.join("index.html")
-         }
-
-         Some(Slug::Permalink(_)) => path.to_owned(),
-
-         _ => match &self.source.kind {
-            // For Markdown source files, I emit `foo.md` at `foo/index.html` so that the
-            // input is always in predictable nice location that does *not* include `.html`
-            // as its suffix, by dint of how both the dev server and the production servers
-            // I use work.
-            Kind::Markdown => path.with_extension("").join("index.html"),
-
-            // For everything else, their (slugified) path is already ready to go.
-            Kind::Templated(_) | Kind::Raw => path.to_owned(),
-         },
-      }
+   pub fn output_path(&self) -> &Utf8Path {
+      &self.output_paths.file
    }
 
    pub fn produces_html(&self) -> bool {
@@ -578,7 +513,6 @@ enum Context<'a, 's> {
 struct PageContext<'a, 's> {
    content: &'s str,
    data: &'s Metadata,
-   path: &'s RootedPath,
    source: &'s Source,
    config: &'s Config,
    build_date: &'s str,
@@ -591,7 +525,6 @@ struct PostContext<'a, 's> {
    content: &'s str,
    date: &'s Date,
    data: &'s Metadata,
-   path: &'s RootedPath,
    source: &'s Source,
    config: &'s Config,
    build_date: &'s str,
@@ -602,7 +535,6 @@ struct PostContext<'a, 's> {
 #[derive(Serialize)]
 struct RawContext<'s> {
    content: &'s str,
-   path: &'s RootedPath,
    source: &'s Source,
    config: &'s Config,
    build_date: &'s str,
@@ -615,7 +547,6 @@ impl<'a, 's> Context<'a, 's> {
          ItemContent::Page(page) => Context::Page(PageContext {
             content: page.content.as_ref(),
             data: &page.data,
-            path: item.path(),
             source: item.source(),
             config: render_info.config,
             build_date: &render_info.built_at,
@@ -626,7 +557,6 @@ impl<'a, 's> Context<'a, 's> {
             content: post.page.content.as_ref(),
             date: &post.date,
             data: &post.page.data,
-            path: item.path(),
             source: item.source(),
             config: render_info.config,
             build_date: &render_info.built_at,
@@ -635,7 +565,6 @@ impl<'a, 's> Context<'a, 's> {
          }),
          ItemContent::Raw(content) => Context::Raw(RawContext {
             content: content.as_ref(),
-            path: item.path(),
             source: item.source(),
             config: render_info.config,
             build_date: &render_info.built_at,
@@ -698,7 +627,7 @@ impl Ord for Post {
 #[derive(Debug, Serialize, Hash, PartialEq, Eq)]
 pub struct PostLink<'a> {
    anchor_title: String,
-   slug: &'a Slug,
+   path: &'a OutputPaths,
 }
 
 impl<'a> From<&'a Post> for PostLink<'a> {
@@ -708,7 +637,7 @@ impl<'a> From<&'a Post> for PostLink<'a> {
             Some(url) => format!("link to {url}"),
             None => String::from("post permalink"),
          },
-         slug: &value.page.data.slug,
+         path: &value.page.data.output_paths,
       }
    }
 }
@@ -768,46 +697,174 @@ pub enum Error {
       source: templates::Error,
    },
 
-   #[error("Invalid combination of root '{root}' and slug '{slug}'")]
-   BadSlugRoot {
-      source: std::path::StripPrefixError,
-      root: Utf8PathBuf,
-      slug: Utf8PathBuf,
-   },
-
    #[error("error rendering Jinja template")]
    Postprocess {
       source: Box<dyn error::Error + Send + Sync>,
    },
 }
 
-#[derive(Debug, Deserialize, Serialize)]
-pub struct RootedPath(Utf8PathBuf);
+/// Relative output “rooted” in the content directory. Provides a single home
+/// for all logic about where item output goes. When writing item output, there
+/// is no need to recompute, because everything here has been “parsed” at
+/// construction time.
+#[derive(Debug, Deserialize, Serialize, Clone, Hash, PartialEq, Eq)]
+pub struct OutputPaths {
+   url: String,
+   file: Utf8PathBuf,
+}
 
-impl RootedPath {
-   pub fn new(slug: &Slug, root_dir: &Utf8Path) -> Result<RootedPath, Error> {
-      match slug {
-         Slug::Permalink(str) => Ok(RootedPath(Utf8PathBuf::from(str))),
-         Slug::FromPath(path_buf) => path_buf
-            .strip_prefix(root_dir)
-            .map(|path| RootedPath(path.to_owned()))
-            .map_err(|source| Error::BadSlugRoot {
-               source,
-               root: root_dir.to_owned(),
-               slug: path_buf.to_owned(),
-            }),
+impl OutputPaths {
+   pub fn new(
+      permalink: Option<&str>,
+      source: &Source,
+      root_dir: &Utf8Path,
+   ) -> Result<OutputPaths, Error> {
+      /// The path for a file relative to the root_dir, which is what I need to be able
+      /// to determine the correct output location on disk.
+      ///
+      /// _N.b._: This represents the path for the route, not for the input.
+      struct RoutePath {
+         /// Relative path from the root.
+         from_root: Utf8PathBuf,
+         /// Will the *output* be a directory-style path/route, or
+         is_directory: bool,
       }
+
+      let route_path = match permalink {
+         // If I specify a permalink in the metadata, that defines the output locations.
+         Some(permalink) => {
+            // TODO: make permalink handling parse the specified permalink during
+            //   metadata parsing so that I can skip the `.trim_*_matches` bits here.
+            let relative =
+               Utf8PathBuf::from(permalink.trim_start_matches('/').trim_end_matches('/'));
+            let is_directory = relative.extension().is_none();
+            RoutePath {
+               from_root: relative,
+               is_directory,
+            }
+         }
+
+         // Otherwise, build the output locations depending on the input type, using the
+         // source path.
+         None => {
+            let source_path = match &source.kind {
+               Kind::Templated(path) => path,
+               Kind::Markdown | Kind::Raw => &source.path,
+            };
+
+            let relative_source_path =
+               source_path.strip_prefix(root_dir).map_err(|source| {
+                  item::Error::BadSlugRoot {
+                     source,
+                     root: root_dir.to_owned(),
+                     path: source_path.to_owned(),
+                  }
+               })?;
+
+            let source_parent = relative_source_path.parent().ok_or_else(|| {
+               item::Error::BadPermalink {
+                  reason: format!("missing parent on '{source_path}'?!?"),
+                  source: None,
+               }
+            })?;
+
+            // Get the path prefix rather than using `.extension` to handle `.lx.<ext>`
+            // correctly, because the effective extension for *me* includes `.lx`.
+            let prefix = relative_source_path.file_prefix().ok_or_else(|| {
+               item::Error::BadPermalink {
+                  reason: format!("missing file prefix on '{source_path}'?!?"),
+                  source: None,
+               }
+            })?;
+
+            let extension = relative_source_path
+               .file_name()
+               .map(|name| &name[prefix.len()..])
+               .unwrap_or_default();
+
+            let leading = if prefix.starts_with('.') { "." } else { "" };
+            let stem = prefix.strip_prefix('.').unwrap_or(prefix);
+            let slug = format!("{leading}{name}{extension}", name = slugify(stem));
+
+            let relative = source_parent.join(slug);
+
+            // For content (Markdown), the output is always mapped `foo/bar/baz.md` ->
+            // `foo/bar/baz`, and there will be a corresponding `index.html` emitted.
+            let is_directory = source.kind == Kind::Markdown;
+            let from_root = if is_directory {
+               relative.with_extension("")
+            } else {
+               relative
+            };
+
+            RoutePath {
+               from_root,
+               is_directory,
+            }
+         }
+      };
+
+      /// A known resolution of the “route” for a given item given the [`RoutePath`]
+      /// computed above.
+      enum Route {
+         /// `foo/bar`, always ultimately built as `foo/bar/index.html`
+         Directory(Utf8PathBuf),
+         /// `foo/bar/baz.extension`
+         File(Utf8PathBuf),
+      }
+
+      let route = if route_path.is_directory {
+         Route::Directory(route_path.from_root)
+      } else if route_path.from_root.file_name() == Some("index.html") {
+         Route::Directory(
+            route_path
+               .from_root
+               .parent()
+               .unwrap_or(Utf8Path::new(""))
+               .to_owned(),
+         )
+      } else {
+         let file = route_path.from_root;
+         if source.kind != Kind::Raw
+            && file
+               .extension()
+               .is_some_and(|ext| ext.eq_ignore_ascii_case("htm"))
+         {
+            return Err(Error::UnsupportedHtmlExtension {
+               path: file.clone(),
+               suggestion: file.with_extension("html"),
+            });
+         }
+         Route::File(file)
+      };
+
+      let output_paths = match route {
+         Route::Directory(dir) => OutputPaths {
+            file: dir.join("index.html"),
+            url: {
+               let mut url = dir.into_string();
+               if !url.ends_with('/') {
+                  url.push('/');
+               }
+               url
+            },
+         },
+         Route::File(file) => OutputPaths {
+            url: file.to_string(),
+            file,
+         },
+      };
+
+      Ok(output_paths)
    }
 
    /// Given a config, generate the (canonicalized) URL for the rooted path
-   pub fn url(&self, config: &Config) -> String {
-      String::from(config.url.trim_end_matches('/')) + "/" + self.0.as_str()
-   }
-}
-
-impl AsRef<Utf8Path> for RootedPath {
-   fn as_ref(&self) -> &Utf8Path {
-      &self.0
+   pub fn full_url(&self, config: &Config) -> String {
+      format!(
+         "{}/{}",
+         config.url.trim_end_matches('/'),
+         self.url.as_str().trim_start_matches('/')
+      )
    }
 }
 
@@ -816,14 +873,14 @@ pub struct PostAndConfig<'p, 'c>(pub &'p Post, pub PostInfo<'p>, pub &'c Config)
 
 pub struct PostInfo<'a> {
    pub source: &'a Source,
-   pub path: &'a RootedPath,
+   pub path: &'a OutputPaths,
 }
 
 impl From<PostAndConfig<'_, '_>> for json_feed::FeedItem {
    fn from(PostAndConfig(post, info, config): PostAndConfig) -> Self {
       json_feed::FeedItem {
          id: post.page.id.to_string(),
-         url: Some(info.path.url(config)),
+         url: Some(info.path.full_url(config)),
          external_url: None, // TODO: support for page.link etc.
          title: post.page.data.title.clone(),
          content_text: None, // TODO: use this for microblogging?
@@ -909,7 +966,7 @@ mod tests {
    }
 
    fn item_with<'e>(source: &'e Source, cascade: &Cascade, config: &Config) -> Item<'e> {
-      prepare(source, cascade, config)
+      prepare(source, cascade, config, Utf8Path::new("content"))
          .unwrap()
          .process(&mut Highlighter::new(), |text, _| Ok(text.to_owned()))
          .and_then(|processed| {
@@ -924,7 +981,7 @@ mod tests {
       config: &Config,
       env: &Environment,
    ) -> Item<'e> {
-      prepare(source, cascade, config)
+      prepare(source, cascade, config, Utf8Path::new("content"))
          .unwrap()
          .process(&mut Highlighter::new(), |text, metadata| {
             env.render_str(text, minijinja::value::Serde(metadata))
@@ -1029,14 +1086,11 @@ mod tests {
    }
 
    #[test]
-   fn templated_metadata_slugs_from_its_output_path() {
+   fn templated_metadata_output_paths_from_its_output_path() {
       let source = source("content/feed.lx.xml", "body");
       let item = item(&source, &cascade());
 
-      assert_eq!(
-         item.data().unwrap().slug,
-         Slug::FromPath(Utf8PathBuf::from("content/feed.xml"))
-      );
+      assert_eq!(item.data().unwrap().output_paths.file, "feed.xml");
    }
 
    #[test]
@@ -1045,10 +1099,108 @@ mod tests {
          "content/journal/Hello World.md",
          "---\ntitle: Hello\npermalink: /hello/\n---\nbody",
       );
-      assert_eq!(item(&markdown, &cascade()).path().as_ref(), "hello");
+      assert_eq!(item(&markdown, &cascade()).output_paths().url, "hello/");
 
       let templated = source("content/feed.lx.xml", "---\npermalink: /feed\n---\nbody");
-      assert_eq!(item(&templated, &cascade()).path().as_ref(), "feed");
+      assert_eq!(item(&templated, &cascade()).output_paths().url, "feed/");
+   }
+
+   #[test]
+   fn output_paths_parse_file_and_url_once() {
+      let paths = |permalink: Option<&str>, path: &str, kind: Kind| {
+         let source = Source {
+            path: path.into(),
+            contents: "".into(),
+            kind,
+         };
+         OutputPaths::new(permalink, &source, Utf8Path::new("content")).unwrap()
+      };
+
+      let markdown = paths(None, "content/journal/Hello World.md", Kind::Markdown);
+      assert_eq!(markdown.file, "journal/hello-world/index.html");
+      assert_eq!(markdown.url, "journal/hello-world/");
+
+      let templated = paths(
+         None,
+         "content/feed.lx.xml",
+         Kind::Templated("content/feed.xml".into()),
+      );
+      assert_eq!(templated.file, "feed.xml");
+      assert_eq!(templated.url, "feed.xml");
+
+      let raw = paths(None, "content/data.json", Kind::Raw);
+      assert_eq!(raw.file, "data.json");
+      assert_eq!(raw.url, "data.json");
+   }
+
+   #[test]
+   fn output_paths_respect_permalinks() {
+      let paths = |permalink: &str| {
+         let source = Source {
+            path: "content/journal/Hello World.md".into(),
+            contents: "".into(),
+            kind: Kind::Markdown,
+         };
+         OutputPaths::new(Some(permalink), &source, Utf8Path::new("content")).unwrap()
+      };
+
+      let directory = paths("/hello/");
+      assert_eq!(directory.file, "hello/index.html");
+      assert_eq!(directory.url, "hello/");
+
+      let file = paths("404.html");
+      assert_eq!(file.file, "404.html");
+      assert_eq!(file.url, "404.html");
+
+      let root = paths("/");
+      assert_eq!(root.file, "index.html");
+      assert_eq!(root.url, "/");
+   }
+
+   #[test]
+   fn output_paths_reject_htm_outputs_for_rendered_content() {
+      let source = |path: &str, kind: Kind| Source {
+         path: path.into(),
+         contents: "".into(),
+         kind,
+      };
+
+      let markdown = OutputPaths::new(
+         Some("404.htm"),
+         &source("content/ignored.md", Kind::Markdown),
+         Utf8Path::new("content"),
+      );
+      assert!(matches!(
+         markdown,
+         Err(Error::UnsupportedHtmlExtension {
+            path,
+            suggestion,
+         }) if path == "404.htm" && suggestion == "404.html"
+      ));
+
+      let templated = OutputPaths::new(
+         None,
+         &source(
+            "content/feed.lx.HTM",
+            Kind::Templated("content/feed.HTM".into()),
+         ),
+         Utf8Path::new("content"),
+      );
+      assert!(matches!(
+         templated,
+         Err(Error::UnsupportedHtmlExtension {
+            path,
+            suggestion,
+         }) if path == "feed.HTM" && suggestion == "feed.html"
+      ));
+
+      let raw = OutputPaths::new(
+         None,
+         &source("content/page.htm", Kind::Raw),
+         Utf8Path::new("content"),
+      )
+      .unwrap();
+      assert_eq!(raw.file, "page.htm");
    }
 
    #[cfg(test)]
@@ -1143,7 +1295,7 @@ mod tests {
    fn rejects_templated_outputs_ending_in_htm() {
       let lower = source("content/feed.lx.htm", "body");
       assert!(matches!(
-         prepare(&lower, &cascade(), &config()),
+         prepare(&lower, &cascade(), &config(), Utf8Path::new("content")),
          Err(Failure {
             source: Error::UnsupportedHtmlExtension { .. },
             ..
@@ -1152,7 +1304,7 @@ mod tests {
 
       let upper = source("content/feed.lx.HTM", "body");
       assert!(matches!(
-         prepare(&upper, &cascade(), &config()),
+         prepare(&upper, &cascade(), &config(), Utf8Path::new("content")),
          Err(Failure {
             source: Error::UnsupportedHtmlExtension { .. },
             ..
@@ -1160,12 +1312,12 @@ mod tests {
       ));
 
       let html = source("content/page.lx.html", "body");
-      assert!(prepare(&html, &cascade(), &config()).is_ok());
+      assert!(prepare(&html, &cascade(), &config(), Utf8Path::new("content")).is_ok());
 
       let permalink =
          source("content/feed.lx.xml", "---\npermalink: feed.htm\n---\nbody");
       assert!(matches!(
-         prepare(&permalink, &cascade(), &config()),
+         prepare(&permalink, &cascade(), &config(), Utf8Path::new("content")),
          Err(Failure {
             source: Error::UnsupportedHtmlExtension { .. },
             ..
@@ -1181,7 +1333,7 @@ mod tests {
       );
 
       assert!(matches!(
-         prepare(&page, &cascade(), &config()),
+         prepare(&page, &cascade(), &config(), Utf8Path::new("content")),
          Err(Failure {
             source: Error::UnsupportedHtmlExtension { .. },
             ..
@@ -1258,7 +1410,7 @@ mod tests {
       ];
       let mut cascade = cascade();
       cascade.add_at(
-         "content",
+         "content".as_ref(),
          serial::Ambient {
             layout: Some("wrapper.jinja".into()),
             ..Default::default()
@@ -1601,7 +1753,7 @@ mod tests {
       let source = source("content/bad.lx", "---\nnot: valid: yaml\n---\nbody");
 
       assert!(matches!(
-         prepare(&source, &cascade(), &config()),
+         prepare(&source, &cascade(), &config(), Utf8Path::new("content")),
          Err(Failure {
             source: Error::MetadataParsing { .. },
             ..
@@ -1614,7 +1766,7 @@ mod tests {
       let source = source("content/unclosed.lx", "---\nlayout: base.jinja\nbody");
 
       assert!(matches!(
-         prepare(&source, &cascade(), &config()),
+         prepare(&source, &cascade(), &config(), Utf8Path::new("content")),
          Err(Failure {
             source: Error::UnclosedFrontMatter,
             ..
@@ -1627,7 +1779,7 @@ mod tests {
       let source = source("content/sequence.lx", "---\n- one\n- two\n---\nbody");
 
       assert!(matches!(
-         prepare(&source, &cascade(), &config()),
+         prepare(&source, &cascade(), &config(), Utf8Path::new("content")),
          Err(Failure {
             source: Error::MetadataParsing { .. },
             ..
