@@ -28,9 +28,6 @@ pub struct Metadata {
    /// The title of the item.
    pub title: Option<String>,
 
-   /// The paths where this piece of content is output.
-   pub output_paths: OutputPaths,
-
    /// Which layout should be used to render this? Optional because it’s possible for the
    /// answer to be “none”: in the case of a standalone, non-`.lx.<something>` template,
    /// I will render it but *not* supply a layout for it; it will just be its own layout.
@@ -60,7 +57,7 @@ impl Metadata {
       cascade: &Cascade,
       config: &Config,
       root_dir: &Utf8Path,
-   ) -> Result<(Self, Option<Date>), page::Error> {
+   ) -> Result<(Self, Option<Date>, OutputPaths), page::Error> {
       // Note: the ordering throughout this method is intentional: it minimizes the
       // number of moves and copies required!
 
@@ -70,6 +67,8 @@ impl Metadata {
          .started
          .map(|raw| parse_date(raw, config))
          .transpose()?;
+
+      let output_paths = OutputPaths::new(item.permalink.as_deref(), source, root_dir)?;
 
       let dir = source.path.parent().ok_or_else(|| Error::BadPermalink {
          reason: format!("Missing parent for file at {}", source.path),
@@ -84,7 +83,6 @@ impl Metadata {
 
       let metadata = Metadata {
          title,
-         output_paths: OutputPaths::new(item.permalink.as_deref(), source, root_dir)?,
          subtitle: item.subtitle.map(render).transpose()?,
          link: item.link, // I don’t *think* this makes sense to have in the cascade.
          layout: item
@@ -146,7 +144,7 @@ impl Metadata {
          work,
       };
 
-      Ok((metadata, date))
+      Ok((metadata, date, output_paths))
    }
 }
 
@@ -224,19 +222,16 @@ impl Book {
       &'a self,
       items: I,
    ) -> Result<BookView<'a>, Box<dyn std::error::Error>> {
-      let posts = items.into_iter().filter_map(|item| match &item.content {
-         ItemContent::Post(post) => Some(post),
-         _ => None,
-      });
-      let matching_posts = posts.filter(|post| {
-         post
+      let matching_items = items.into_iter().filter(|item| match &item.content {
+         ItemContent::Post(post) => post
             .page
             .data
             .book
             .as_ref()
-            .is_some_and(|book| book == self)
+            .is_some_and(|book| book == self),
+         _ => false,
       });
-      let archive = Archive::new(matching_posts)?;
+      let archive = Archive::new(matching_items)?;
 
       Ok(BookView {
          book: self,

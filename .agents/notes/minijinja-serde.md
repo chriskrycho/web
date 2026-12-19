@@ -110,7 +110,6 @@ The functions currently deserialize their arguments on every call:
 
 | Function | Current deserialization | Possible non-Serde form |
 |---|---|---|
-| `url_for` | `RootedPath`, full `Config` | `&str`/`RootedPath` view + `&ConfigView` |
 | `resolved_image` | `Option<Image>`, `Image` | `Option<&ImageView>` + `&ImageView` |
 | `description`, `label_for` | subset structs | `&MetadataView`/`Arc<MetadataView>` |
 | `sort_items` | `Order` | `&str` or typed enum object |

@@ -43,7 +43,6 @@ The v6 feed remains green in this slice, but it is intentionally a placeholder f
 - Render an explicit template body as Jinja before applying its resolved layout. Primary Markdown uses its existing Markdown body processor and Jinja text-node rewriting before applying its resolved layout.
 - Expose `config`, `data`, `path`, `source`, `build.date`, `pages`, `posts`, and `archive` to every explicit template.
 - Expose `content` additionally when rendering a layout.
-- Represent `path` as a relative `RootedPath`, allowing normal path serialization and `url_for(path, config)`.
 - Capture one UTC timestamp per build and expose it as RFC 3339 `build.date`.
 - Order `pages` by output path. Order `posts` newest-first, with output path as the tie-breaker. Build `archive` from the completed Markdown items.
 
@@ -73,7 +72,7 @@ Each step ends with a focused test run, relevant package checks, a diff summary,
 2. Add tests for primary Markdown, extension-chain discovery, and explicit templated output derivation; implement classification and output-path logic without treating Markdown as non-templated.
 3. Add tests for fenced, absent, empty, malformed, and unclosed front matter; implement source loading, metadata parsing, and layout extraction.
 4. Add tests for a standalone body template with no layout; add source-aware string rendering and the shared template render helper.
-5. Add tests for local and cascade-inherited layouts, fixed build time, collection ordering, and `url_for(path, config)`; implement the shared layout resolver, explicit-template context, and post-page rendering pass.
+5. Add tests for local and cascade-inherited layouts, fixed build time, collection ordering; implement the shared layout resolver, explicit-template context, and post-page rendering pass.
 6. Add tests for ignored, hidden, `_data.lx.yaml`, and ordinary raw content; implement the `ignore` walk and verbatim-copy stage. (Note: binary files are intentionally treated as an error.)
 7. Add tests for duplicate and ancestor/descendant output collisions across Markdown, templates, raw files, static files, and CSS; implement the output registry and validation before writes.
 8. Add tests for HTML live reload in Serve mode, non-injection for non-HTML outputs, and the `.htm` hard error; implement output-type handling.

@@ -6,15 +6,17 @@ use minijinja::{
 };
 use serde::{Deserialize, Serialize, ser::SerializeStruct};
 
-use crate::data::{
-   config::Config,
-   image::Image,
-   item::{Book, MusicalWork, Rendered},
-};
 use crate::{
    archive::Order,
    datetime::{Date, DateFormat},
-   page::{Item, ItemContent, OutputPaths},
+   page::ItemContent,
+};
+use crate::{
+   data::{
+      image::Image,
+      item::{Book, MusicalWork, Rendered},
+   },
+   page::Item,
 };
 
 pub(crate) fn add_all(env: &mut minijinja::Environment<'_>) {
@@ -32,7 +34,6 @@ pub(crate) fn add_all(env: &mut minijinja::Environment<'_>) {
    env.add_function("resolved_title", resolved_title);
    env.add_function("resolved_image", resolved_image);
    env.add_function("description", description);
-   env.add_function("url_for", url_for);
    env.add_function("fdbg", fancy_debug);
    env.add_filter("sort_items", sort_items);
 }
@@ -48,10 +49,6 @@ fn resolved_title(page_title: Option<String>, site_title: String) -> String {
       }
       None => site_title.clone(),
    }
-}
-
-fn url_for(Serde(path): Serde<OutputPaths>, Serde(config): Serde<Config>) -> String {
-   path.full_url(&config)
 }
 
 // TODO: I should be able to assume collections are already sorted! There is
@@ -80,7 +77,7 @@ fn sort_items(
       .map(|(_, item)| {
          let date = item.get_attr("date")?;
          let date = if date.is_none() { None } else { Some(date) };
-         let path = item.get_attr("path")?.to_string();
+         let path = item.get_attr("url")?.to_string();
          Ok((date, path, item))
       })
       .collect::<Result<Vec<_>, minijinja::Error>>()?;
@@ -115,12 +112,12 @@ impl Serialize for Item<'_> {
    {
       let mut item = serializer.serialize_struct("Item", 3)?;
       item.serialize_field("title", &self.title())?;
-      item.serialize_field("path", self.output_paths())?;
       let date = match &self.content {
          ItemContent::Post(post) => Some(&post.date),
          ItemContent::Page(_) | ItemContent::Raw(_) => None,
       };
       item.serialize_field("date", &date)?;
+      item.serialize_field("url", &self.url)?;
       item.end()
    }
 }
@@ -421,36 +418,5 @@ impl fmt::Display for ApproximateLength {
       };
 
       write!(f, "About {formatted} words")
-   }
-}
-
-#[cfg(test)]
-mod tests {
-   use camino::Utf8Path;
-
-   use super::*;
-   use crate::page::{Kind, Source};
-
-   fn config() -> Config {
-      serde_yaml::from_str(
-         "url: https://example.com\nrepo: https://example.com/repo\ntitle: Example\ndescription: Example\nauthor:\n  name: Example\n  email: hello@example.com\n  links: {}\noutput: public\ntime_zone: America/Denver\nimage:\n  url: https://example.com/image.png\n",
-      )
-      .unwrap()
-   }
-
-   #[test]
-   fn url_for_joins_the_config_url_and_path() {
-      let source = Source {
-         path: "content/ignored.md".into(),
-         contents: "".into(),
-         kind: Kind::Markdown,
-      };
-      let path =
-         OutputPaths::new(Some("essays/foo"), &source, Utf8Path::new("content")).unwrap();
-
-      assert_eq!(
-         url_for(Serde(path), Serde(config())),
-         "https://example.com/essays/foo/"
-      );
    }
 }

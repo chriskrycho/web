@@ -13,9 +13,9 @@ use json_feed::Author;
 use lx_md::{self, RenderError, ToRender};
 use miette::Diagnostic;
 use minijinja::Environment;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, ser::SerializeStruct};
 use slug::slugify;
-use std::{borrow::Cow, cmp::Ordering, error, sync::Arc};
+use std::{cmp::Ordering, error, sync::Arc};
 use std::{fmt, hash::Hash, os::unix::prelude::OsStrExt};
 use thiserror::Error;
 use uuid::Uuid;
@@ -68,7 +68,7 @@ fn prepare_markdown<'e>(
       metadata.offset,
    )?;
 
-   let (data, date) =
+   let (data, date, output_paths) =
       Metadata::resolved(item_metadata, source, cascade, config, root_dir)?;
 
    if data.title.is_none() {
@@ -79,6 +79,7 @@ fn prepare_markdown<'e>(
       source,
       data,
       date,
+      output_paths,
       body: Body::Markdown(prepared.to_render),
    })
 }
@@ -98,13 +99,14 @@ fn prepare_template<'e>(
       None => serial::Item::default(),
    };
 
-   let (data, date) =
+   let (data, date, output_paths) =
       Metadata::resolved(item_metadata, source, cascade, config, root_dir)?;
 
    Ok(PreparedPage {
       source,
       data,
       date,
+      output_paths,
       body: Body::Template(front_matter.body),
    })
 }
@@ -203,6 +205,7 @@ impl<'e> Prepared<'e> {
                source: _,
                data,
                date,
+               output_paths,
                body,
             } = *page;
 
@@ -226,7 +229,7 @@ impl<'e> Prepared<'e> {
                   })?,
             };
 
-            Ok(Processed::item(content, date, data))
+            Ok(Processed::item(content, date, data, output_paths))
          }
 
          Prepared::Raw(source) => Ok(Processed::Raw {
@@ -245,6 +248,8 @@ pub struct PreparedPage<'e> {
    /// The date and time of the item, if any.
    date: Option<Date>,
 
+   output_paths: OutputPaths,
+
    body: Body<'e>,
 }
 
@@ -254,11 +259,17 @@ pub enum Processed {
 }
 
 impl Processed {
-   fn item(content: Content, date: Option<Date>, data: Metadata) -> Processed {
+   fn item(
+      content: Content,
+      date: Option<Date>,
+      data: Metadata,
+      output_paths: OutputPaths,
+   ) -> Processed {
       Processed::Item(Box::new(ProcessedItem {
          content,
          date,
          data,
+         output_paths,
       }))
    }
 }
@@ -267,6 +278,7 @@ pub struct ProcessedItem {
    content: Content,
    date: Option<Date>,
    data: Metadata,
+   output_paths: OutputPaths,
 }
 
 #[derive(Debug)]
@@ -357,12 +369,15 @@ impl fmt::Display for Id {
    }
 }
 
+#[derive(Debug)]
 pub struct Item<'s> {
    source: &'s Source,
-   output_paths: OutputPaths,
+   pub url: String,
+   pub output_path: Utf8PathBuf,
    pub content: ItemContent,
 }
 
+#[derive(Debug)]
 pub enum ItemContent {
    Page(Page),
    Post(Post),
@@ -398,6 +413,7 @@ impl<'s> Item<'s> {
       rendered: Processed,
       source: &'s Source,
       in_dir: &Utf8Path,
+      config: &Config,
    ) -> Result<Item<'s>, Failure> {
       // TODO: use explicit ID if supplied.
       let id = Id(Uuid::new_v5(
@@ -411,8 +427,9 @@ impl<'s> Item<'s> {
                content,
                date,
                data,
+               output_paths,
             } = *item;
-            let output_paths = data.output_paths.clone();
+
             let page = Page { id, content, data };
 
             let item_content = match date {
@@ -433,8 +450,9 @@ impl<'s> Item<'s> {
       };
 
       Ok(Item {
-         source: source,
-         output_paths,
+         source,
+         url: output_paths.full_url(config),
+         output_path: output_paths.file,
          content: item_content,
       })
    }
@@ -458,15 +476,6 @@ impl<'s> Item<'s> {
          path: self.source.path.clone(),
          source: error,
       })
-   }
-
-   pub fn output_paths(&self) -> &OutputPaths {
-      &self.output_paths
-   }
-
-   /// The path the item writes to, relative to the output root.
-   pub fn output_path(&self) -> &Utf8Path {
-      &self.output_paths.file
    }
 
    pub fn produces_html(&self) -> bool {
@@ -513,6 +522,7 @@ enum Context<'a, 's> {
 struct PageContext<'a, 's> {
    content: &'s str,
    data: &'s Metadata,
+   item: &'s Item<'s>,
    source: &'s Source,
    config: &'s Config,
    build_date: &'s str,
@@ -525,6 +535,7 @@ struct PostContext<'a, 's> {
    content: &'s str,
    date: &'s Date,
    data: &'s Metadata,
+   item: &'s Item<'s>,
    source: &'s Source,
    config: &'s Config,
    build_date: &'s str,
@@ -535,6 +546,7 @@ struct PostContext<'a, 's> {
 #[derive(Serialize)]
 struct RawContext<'s> {
    content: &'s str,
+   item: &'s Item<'s>,
    source: &'s Source,
    config: &'s Config,
    build_date: &'s str,
@@ -547,6 +559,7 @@ impl<'a, 's> Context<'a, 's> {
          ItemContent::Page(page) => Context::Page(PageContext {
             content: page.content.as_ref(),
             data: &page.data,
+            item,
             source: item.source(),
             config: render_info.config,
             build_date: &render_info.built_at,
@@ -557,6 +570,7 @@ impl<'a, 's> Context<'a, 's> {
             content: post.page.content.as_ref(),
             date: &post.date,
             data: &post.page.data,
+            item,
             source: item.source(),
             config: render_info.config,
             build_date: &render_info.built_at,
@@ -565,6 +579,7 @@ impl<'a, 's> Context<'a, 's> {
          }),
          ItemContent::Raw(content) => Context::Raw(RawContext {
             content: content.as_ref(),
+            item,
             source: item.source(),
             config: render_info.config,
             build_date: &render_info.built_at,
@@ -624,20 +639,35 @@ impl Ord for Post {
    }
 }
 
-#[derive(Debug, Serialize, Hash, PartialEq, Eq)]
+#[derive(Debug, Serialize)]
 pub struct PostLink<'a> {
    anchor_title: String,
-   path: &'a OutputPaths,
+   item: &'a Item<'a>,
 }
 
-impl<'a> From<&'a Post> for PostLink<'a> {
-   fn from(value: &'a Post) -> PostLink<'a> {
+impl PartialEq for PostLink<'_> {
+   fn eq(&self, other: &Self) -> bool {
+      self.anchor_title == other.anchor_title && self.item.url == other.item.url
+   }
+}
+
+impl Eq for PostLink<'_> {}
+
+impl Hash for PostLink<'_> {
+   fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+      self.anchor_title.hash(state);
+      self.item.url.hash(state);
+   }
+}
+
+impl<'a> From<&'a Item<'a>> for PostLink<'a> {
+   fn from(item: &'a Item<'a>) -> PostLink<'a> {
       PostLink {
-         anchor_title: match &value.page.data.link {
+         anchor_title: match item.data().and_then(|data| data.link.as_deref()) {
             Some(url) => format!("link to {url}"),
             None => String::from("post permalink"),
          },
-         path: &value.page.data.output_paths,
+         item,
       }
    }
 }
@@ -872,15 +902,14 @@ impl OutputPaths {
 pub struct PostAndConfig<'p, 'c>(pub &'p Post, pub PostInfo<'p>, pub &'c Config);
 
 pub struct PostInfo<'a> {
-   pub source: &'a Source,
-   pub path: &'a OutputPaths,
+   pub item: &'a Item<'a>,
 }
 
 impl From<PostAndConfig<'_, '_>> for json_feed::FeedItem {
-   fn from(PostAndConfig(post, info, config): PostAndConfig) -> Self {
+   fn from(PostAndConfig(post, info, _config): PostAndConfig) -> Self {
       json_feed::FeedItem {
          id: post.page.id.to_string(),
-         url: Some(info.path.full_url(config)),
+         url: Some(info.item.url.clone()),
          external_url: None, // TODO: support for page.link etc.
          title: post.page.data.title.clone(),
          content_text: None, // TODO: use this for microblogging?
@@ -970,7 +999,7 @@ mod tests {
          .unwrap()
          .process(&mut Highlighter::new(), |text, _| Ok(text.to_owned()))
          .and_then(|processed| {
-            Item::from_processed(processed, source, Utf8Path::new("content"))
+            Item::from_processed(processed, source, Utf8Path::new("content"), config)
          })
          .unwrap()
    }
@@ -990,7 +1019,7 @@ mod tests {
                })
          })
          .and_then(|processed| {
-            Item::from_processed(processed, source, Utf8Path::new("content"))
+            Item::from_processed(processed, source, Utf8Path::new("content"), config)
          })
          .unwrap()
    }
@@ -1017,7 +1046,7 @@ mod tests {
    }
 
    fn output_path(source: &Source, cascade: &Cascade) -> String {
-      item(source, cascade).output_path().to_string()
+      item(source, cascade).output_path.to_string()
    }
 
    fn render_info<'a>(config: &'a Config, archive: &'a Archive<'a>) -> RenderInfo<'a> {
@@ -1090,7 +1119,8 @@ mod tests {
       let source = source("content/feed.lx.xml", "body");
       let item = item(&source, &cascade());
 
-      assert_eq!(item.data().unwrap().output_paths.file, "feed.xml");
+      assert_eq!(item.output_path, "feed.xml");
+      assert_eq!(item.url, "https://example.com/feed.xml");
    }
 
    #[test]
@@ -1099,10 +1129,16 @@ mod tests {
          "content/journal/Hello World.md",
          "---\ntitle: Hello\npermalink: /hello/\n---\nbody",
       );
-      assert_eq!(item(&markdown, &cascade()).output_paths().url, "hello/");
+      assert_eq!(
+         item(&markdown, &cascade()).url,
+         "https://example.com/hello/"
+      );
 
       let templated = source("content/feed.lx.xml", "---\npermalink: /feed\n---\nbody");
-      assert_eq!(item(&templated, &cascade()).output_paths().url, "feed/");
+      assert_eq!(
+         item(&templated, &cascade()).url,
+         "https://example.com/feed/"
+      );
    }
 
    #[test]
@@ -1418,28 +1454,21 @@ mod tests {
       );
 
       let items: Vec<_> = sources.iter().map(|s| item(s, &cascade)).collect();
-      let posts: Vec<_> = items
-         .iter()
-         .filter_map(|item| match &item.content {
-            ItemContent::Post(post) => Some(post),
-            ItemContent::Page(_) | ItemContent::Raw(_) => None,
-         })
-         .collect();
-
-      let archive = Archive::new(posts).unwrap();
+      let archive = Archive::new(items.iter()).unwrap();
       let config = config();
       let info = render_info(&config, &archive);
+      assert_eq!(items[0].url, "https://example.com/a/");
 
       let mut env = Environment::new();
       env.add_template(
          "wrapper.jinja",
-         "{{ content }}|{{ build_date }}|{{ archive | length }}",
+         "{{ content }}|{{ build_date }}|{{ archive | length }}|{{ item.url }}|{{ url }}",
       )
       .unwrap();
 
       assert_eq!(
          items[0].render(&env, &info).unwrap(),
-         "<p>body</p>\n|2024-01-01T00:00:00+00:00|2"
+         "<p>body</p>\n|2024-01-01T00:00:00+00:00|2|https://example.com/a/|https://example.com/a/"
       );
    }
 

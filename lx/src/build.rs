@@ -175,7 +175,9 @@ pub fn build(
                   .map_err(|source| Error::rewrite(source, text))?;
                Ok(after_jinja)
             })
-            .and_then(|processed| Item::from_processed(processed, source, &content_dir))
+            .and_then(|processed| {
+               Item::from_processed(processed, source, &content_dir, config)
+            })
       })
       .partition_map(Either::from);
 
@@ -186,11 +188,7 @@ pub fn build(
    // TODO: build taxonomies.
    // TODO: Identify the taxonomical system I want to use for the site(s)!
    let built_at = Timestamp::now();
-   let posts = items.iter().filter_map(|item| match &item.content {
-      page::ItemContent::Post(post) => Some(post),
-      page::ItemContent::Page(_) | page::ItemContent::Raw(_) => None,
-   });
-   let archive = Archive::new(posts).map_err(Error::from)?;
+   let archive = Archive::new(items.iter()).map_err(Error::from)?;
    let render_info = RenderInfo {
       config,
       built_at: DateTimePrinter::new().timestamp_to_string(&built_at),
@@ -219,7 +217,7 @@ pub fn build(
 
    for item in &items {
       let provenance = Provenance::Content(item.source().path.clone());
-      vfs.insert(item.output_path(), provenance)?;
+      vfs.insert(&item.output_path, provenance)?;
    }
 
    for css_file in &styles {
@@ -255,7 +253,7 @@ pub fn build(
 
    // TODO: this can and probably should use async?
    for item in &items {
-      let path = config.output.join(item.output_path());
+      let path = config.output.join(&item.output_path);
 
       trace!(
          "writing page {} to {}",

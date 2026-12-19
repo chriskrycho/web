@@ -2,7 +2,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::page::{Post, PostLink};
+use crate::page::{Item, ItemContent, PostLink};
 
 /// A data structure that maps each post to Y -> M -> D -> posts, preserving the order of
 /// the posts.
@@ -11,10 +11,16 @@ pub struct Archive<'p>(IndexMap<Year, MonthMap<'p>>);
 
 impl<'a> Archive<'a> {
    /// Reference all pages in an unordered fashion.
-   pub fn new(posts: impl IntoIterator<Item = &'a Post>) -> Result<Archive<'a>, Error> {
+   pub fn new(
+      items: impl IntoIterator<Item = &'a Item<'a>>,
+   ) -> Result<Archive<'a>, Error> {
       let mut year_map = IndexMap::<Year, MonthMap<'a>>::new();
 
-      for post in posts {
+      for item in items {
+         let ItemContent::Post(post) = &item.content else {
+            continue;
+         };
+
          // Archive years are positive CE year numbers: ISO year 0 (1 BCE) is archived
          // as 1, and BCE year `y` is archived as `1 - y`.
          let year = match post.date.year() {
@@ -34,7 +40,7 @@ impl<'a> Archive<'a> {
 
          let month_map = year_map.entry(year).or_default();
          let day_map = month_map.entry(month).or_default();
-         day_map.entry(day).or_default().insert(PostLink::from(post));
+         day_map.entry(day).or_default().insert(PostLink::from(item));
       }
 
       Ok(Archive(year_map))

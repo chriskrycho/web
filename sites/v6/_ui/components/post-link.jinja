@@ -7,7 +7,7 @@
 {%- endset %}
 
 {# TODO: require config passed to the archive call? #}
-<a href='{{url_for(path, config)}}' class='item-permalink' title='{{anchor_title}}'>
+<a href='{{ item.url }}' class='item-permalink' title='{{anchor_title}}'>
 {%- if item.data.title -%}
    <span class='item-title__text'>{{-item.data.title | safe-}}</span>
    {%- if item.data.link -%}

@@ -1,9 +1,8 @@
-{% macro head(content, data, source, config) %}
+{% macro head(content, data, source, config, url) %}
 {% from "views/twitter-label.jinja" import twitter_label %}
 
 {% set image = resolved_image(data.image, config.image) %}
 {% set desc = description(data, content) %}
-{% set url = url_for(path, config) %}
 
 <head>
    <meta charset="UTF-8" />

@@ -61,8 +61,7 @@ impl<'a> TryFrom<Feed<'a>> for JSONFeed {
             json_feed::FeedItem::from(PostAndConfig(
                post.post,
                PostInfo {
-                  source: post.info.source,
-                  path: post.info.path,
+                  item: post.info.item,
                },
                feed.site_config,
             ))
