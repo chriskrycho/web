@@ -27,7 +27,7 @@ ignore = { workspace = true }
 indexmap = { version = "2.11.1", features = ["rayon", "serde"] }
 json-feed = { path = "./crates/json-feed" }
 lazy_static = { workspace = true }
-lightningcss = "^1.0.0-alpha.68"
+lightningcss = "^1.0.0-alpha.72"
 local-ip-address = "0.6"
 log = { workspace = true }
 lx-md = { path = "./crates/markdown" }
