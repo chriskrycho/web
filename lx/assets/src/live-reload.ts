@@ -7,18 +7,32 @@
    nothing here is global.
  */
 
-const Level = {
-   Off: 0,
-   Error: 1,
-   Warn: 2,
-   Info: 3,
-   Debug: 4,
-   Trace: 5,
-} as const;
+declare global {
+   interface JSON {
+      parse(
+         text: string,
+         reviver?: (this: any, key: string, value: any) => unknown,
+      ): unknown;
+   }
+}
 
-type Level = (typeof Level)[keyof typeof Level];
+const enum Level {
+   Off = 0,
+   Error = 1,
+   Warn = 2,
+   Info = 3,
+   Debug = 4,
+   Trace = 5,
+}
 
-const LEVEL_VALUES: Array<number> = Object.values(Level);
+const LEVEL_VALUES: Array<Level> = [
+   Level.Off,
+   Level.Error,
+   Level.Warn,
+   Level.Info,
+   Level.Debug,
+   Level.Trace,
+];
 
 const LS_KEY = 'lx:logLevel';
 
@@ -35,12 +49,10 @@ function connect() {
       trace(event);
    });
 
-   events.addEventListener('error', (event) => {
-      error('error:', event);
-   });
+   events.addEventListener('error', error);
 
    events.addEventListener('message', (message) => {
-      console.log('got message', message);
+      debug('got message', message);
       // TODO:
       //
       // 1. Update the Serde config to send this as `type: 'Reload', values: ...`.
@@ -50,10 +62,15 @@ function connect() {
          payload = JSON.parse(message.data);
          debug('Parsed JSON payload of EventSource message', payload);
       } catch (e) {
-         error('Error deserializing EventSource message', e);
+         error('Deserializing EventSource message', e);
       }
 
-      if (payload.Reload) {
+      if (
+         typeof payload === 'object' &&
+         !!payload &&
+         'Reload' in payload &&
+         payload.Reload
+      ) {
          debug('Specified reload paths were:', message.data.Reload);
          location.reload();
       }
@@ -71,23 +88,23 @@ export function resetLogLevel() {
 }
 
 export function error(...messages: Array<unknown>) {
-   if (logLevel() >= Level.Error) console.error('[Error]', ...messages);
+   if (logLevel() >= Level.Error) console.error('[error]', ...messages);
 }
 
 export function warn(...messages: Array<unknown>) {
-   if (logLevel() >= Level.Warn) console.warn('[Warning]', ...messages);
+   if (logLevel() >= Level.Warn) console.warn('[warning]', ...messages);
 }
 
 export function info(...messages: Array<unknown>) {
-   if (logLevel() >= Level.Info) console.info('[Info]', ...messages);
+   if (logLevel() >= Level.Info) console.info('[info]', ...messages);
 }
 
 export function debug(...messages: Array<unknown>) {
-   if (logLevel() >= Level.Debug) console.info('[Debug]', ...messages);
+   if (logLevel() >= Level.Debug) console.info('[debug]', ...messages);
 }
 
 export function trace(...messages: Array<unknown>) {
-   if (logLevel() >= Level.Debug) console.info('[Trace]', ...messages);
+   if (logLevel() >= Level.Debug) console.info('[trace]', ...messages);
 }
 
 export function logLevel(): Level {
@@ -98,7 +115,7 @@ export function logLevel(): Level {
 
    const parsed = Number(stored);
    if (!isLogLevel(parsed)) {
-      console.error('Ignoring, and purging, invalid log level from storage', parsed);
+      error('Ignoring, and purging, invalid log level from storage', parsed);
       resetLogLevel();
       return Level.Info;
    }
