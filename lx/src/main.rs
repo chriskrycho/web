@@ -85,7 +85,7 @@ fn run() -> Result<(), Error> {
             return Err(Error::MissingSourceDirectory(directory));
          }
 
-         serve(&directory, port).map_err(|error| *error)?;
+         serve(directory, port).map_err(|error| *error)?;
          Ok(())
       }
 

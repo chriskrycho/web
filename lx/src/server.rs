@@ -51,7 +51,7 @@ const ASSETS_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets");
 
 /// Serve the site, blocking on the result (i.e., blocking forever until it is
 /// killed by some kind of signal or failure).
-pub fn serve(site_dir: &Utf8Path, port: Option<u16>) -> Result<(), Box<Error>> {
+pub fn serve(site_dir: Utf8PathBuf, port: Option<u16>) -> Result<(), Box<Error>> {
    // Instead of making `main` be `async` (regardless of whether it needs it, as
    // many operations do *not*), make *this* function handle it. An alternative
    // would be to do this same basic wrapping in `main` but only for this.
