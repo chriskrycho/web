@@ -1,5 +1,6 @@
 use camino::{Utf8Path, Utf8PathBuf};
 use jiff::tz::TimeZone;
+use log::debug;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::image::Image;
@@ -18,6 +19,8 @@ where
 {
    serializer.serialize_str(time_zone.iana_name().unwrap_or("UTC"))
 }
+
+pub const CONFIG_FILE: &str = "config.lx.yaml";
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Config {
@@ -44,15 +47,15 @@ pub struct Config {
    pub syntax_highlighting: Option<SyntaxHighlighting>,
 }
 
-#[derive(Serialize, Deserialize, Debug, PartialEq, Eq, Clone)]
-pub struct SyntaxHighlighting {
-   pub light: String,
-   pub dark: String,
-}
-
 impl Config {
-   pub fn from_file(path: &Utf8Path) -> Result<Config, Error> {
-      let serial_cfg = serial::Config::from_file(path)?;
+   pub fn in_dir<D: AsRef<Utf8Path>>(dir: D) -> Result<Config, Error> {
+      let dir = dir.as_ref();
+      debug!("source path: {dir}");
+
+      let path = dir.join(CONFIG_FILE);
+      debug!("config path: {path}");
+
+      let serial_cfg = serial::Config::from_file(&path)?;
       Ok(Config {
          url: serial_cfg.url,
          repo: serial_cfg.repo,
@@ -68,6 +71,12 @@ impl Config {
          syntax_highlighting: serial_cfg.syntax_highlighting,
       })
    }
+}
+
+#[derive(Serialize, Deserialize, Debug, PartialEq, Eq, Clone)]
+pub struct SyntaxHighlighting {
+   pub light: String,
+   pub dark: String,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -203,7 +212,6 @@ pub mod serial {
 mod tests {
    use std::{
       fs,
-      path::PathBuf,
       sync::atomic::{AtomicUsize, Ordering},
    };
 
@@ -211,19 +219,22 @@ mod tests {
 
    static NEXT_CONFIG: AtomicUsize = AtomicUsize::new(0);
 
-   fn config_file(contents: &str) -> PathBuf {
+   /// Write a test config to the tmp FS and return the path to its containing
+   /// directory.
+   fn test_config(contents: &str) -> Utf8PathBuf {
       let id = NEXT_CONFIG.fetch_add(1, Ordering::Relaxed);
       let directory =
          std::env::temp_dir().join(format!("lx-config-test-{}-{id}", std::process::id()));
       fs::create_dir_all(&directory).unwrap();
-      let path = directory.join("config.lx.yaml");
+      let path = directory.join(CONFIG_FILE);
       fs::write(&path, contents).unwrap();
-      path
+      let dir = path.parent().unwrap().to_owned();
+      Utf8PathBuf::from_path_buf(dir).unwrap()
    }
 
    #[test]
    fn loads_syntax_highlighting_theme_names_from_site_config() {
-      let path = config_file(
+      let config_dir = test_config(
          r#"
 url: https://example.com/
 repo: https://example.com/repo
@@ -242,8 +253,7 @@ syntax_highlighting:
 "#,
       );
 
-      let path = Utf8PathBuf::from_path_buf(path).unwrap();
-      let config = Config::from_file(&path).unwrap();
+      let config = Config::in_dir(&config_dir).unwrap();
 
       assert_eq!(
          config.syntax_highlighting,
@@ -252,12 +262,12 @@ syntax_highlighting:
             dark: "Catppuccin Mocha".to_owned(),
          })
       );
-      fs::remove_dir_all(path.parent().unwrap()).unwrap();
+      fs::remove_dir_all(config_dir).unwrap();
    }
 
    #[test]
    fn rejects_unknown_syntax_highlighting_theme_names() {
-      let path = config_file(
+      let config_dir = test_config(
          r#"
 url: https://example.com/
 repo: https://example.com/repo
@@ -275,14 +285,12 @@ syntax_highlighting:
   dark: Catppuccin Mocha
 "#,
       );
-      let path = Utf8PathBuf::from_path_buf(path).unwrap();
-
-      let error = Config::from_file(&path).unwrap_err();
+      let error = Config::in_dir(&config_dir).unwrap_err();
 
       assert_eq!(
          error.to_string(),
          "invalid syntax highlighting theme name: Not a theme"
       );
-      fs::remove_dir_all(path.parent().unwrap()).unwrap();
+      fs::remove_dir_all(config_dir).unwrap();
    }
 }

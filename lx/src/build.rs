@@ -36,16 +36,8 @@ pub fn build_in(directory: Canonicalized) -> Result<(), Error> {
 }
 
 pub fn build_from_config(directory: &Canonicalized, mode: Mode) -> Result<(), Error> {
-   let config = config_for(directory)?;
+   let config = Config::in_dir(directory)?;
    build(directory, &config, mode, None)
-}
-
-pub fn config_for(source_dir: &Canonicalized) -> Result<Config, Error> {
-   let config_path = source_dir.as_ref().join("config.lx.yaml");
-   debug!("source path: {source_dir}");
-   debug!("config path: {config_path}");
-   let config = Config::from_file(&config_path)?;
-   Ok(config)
 }
 
 fn highlighting_css(
@@ -71,7 +63,7 @@ pub fn styles_for_site(
    directory: &Canonicalized,
    mode: style::OutputMode,
 ) -> Result<String, Error> {
-   let config = config_for(directory)?;
+   let config = Config::in_dir(directory)?;
    let stylesheet = directory.as_ref().join("_styles/style.css");
    if !stylesheet.is_file() {
       return Err(Error::NoRootStylesheet {
@@ -1081,7 +1073,7 @@ mod tests {
 
       fn build_in(&self, mode: Mode) -> Result<(), Error> {
          let directory = Canonicalized::try_from(self.root.clone()).unwrap();
-         let config = config_for(&directory).unwrap();
+         let config = Config::in_dir(&directory).unwrap();
          build(&directory, &config, mode, None)
       }
 

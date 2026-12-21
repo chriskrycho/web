@@ -2,6 +2,8 @@ use std::io;
 
 use camino::{Utf8Path, Utf8PathBuf};
 
+/// New type for capturing that we have canonicalized a given path, which in
+/// turn makes it possible to work without checking those paths again later.
 #[derive(Debug, Clone)]
 pub struct Canonicalized {
    path: Utf8PathBuf,
@@ -26,17 +28,6 @@ impl TryFrom<Utf8PathBuf> for Canonicalized {
       value
          .canonicalize_utf8()
          .map_err(|source| InvalidDir::new(&value, source))
-         .map(|path| Canonicalized { path })
-   }
-}
-
-impl TryFrom<&Utf8Path> for Canonicalized {
-   type Error = InvalidDir;
-
-   fn try_from(value: &Utf8Path) -> Result<Self, Self::Error> {
-      value
-         .canonicalize_utf8()
-         .map_err(|source| InvalidDir::new(value, source))
          .map(|path| Canonicalized { path })
    }
 }

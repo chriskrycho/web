@@ -41,8 +41,9 @@ use watchexec::error::CriticalError;
 
 // Initially, just rebuild everything. This can get smarter later!
 use crate::{
-   build::{self, build, config_for},
+   build::{self, build},
    canonicalized::Canonicalized,
+   data::config::{self, Config},
    diagnostics::{self, Context},
    path::SitePath,
 };
@@ -51,7 +52,7 @@ const ASSETS_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets");
 
 /// Serve the site, blocking on the result (i.e., blocking forever until it is
 /// killed by some kind of signal or failure).
-pub fn serve(site_dir: &Utf8Path, port: Option<u16>) -> Result<(), Box<Error>> {
+pub fn serve(site_dir: Utf8PathBuf, port: Option<u16>) -> Result<(), Box<Error>> {
    // Instead of making `main` be `async` (regardless of whether it needs it, as
    // many operations do *not*), make *this* function handle it. An alternative
    // would be to do this same basic wrapping in `main` but only for this.
@@ -66,7 +67,7 @@ pub fn serve(site_dir: &Utf8Path, port: Option<u16>) -> Result<(), Box<Error>> {
    trace!("Building in {site_dir:?}");
 
    // TODO: watch this separately?
-   let config = config_for(&site_dir).map_err(Error::from)?;
+   let config = Config::in_dir(&site_dir).map_err(Error::from)?;
    trace!("Computed config: {config:?}");
 
    // TODO: consider how to loop on rebuild and changes and *not serve* until there has
@@ -559,6 +560,12 @@ pub enum Error {
 
    #[error(transparent)]
    Canonicalize(#[from] crate::canonicalized::InvalidDir),
+
+   #[error("could not load site config")]
+   Config {
+      #[from]
+      source: config::Error,
+   },
 
    #[error("I/O error")]
    Io { source: io::Error },
