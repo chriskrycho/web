@@ -5,7 +5,13 @@ use log::trace;
 use serde::Serialize;
 use thiserror::Error;
 
+pub(crate) const CONFIG_FILE: &str = "config.lx.yaml";
+pub(crate) const DATA_FILE: &str = "_data.lx.yaml";
+
 pub(crate) const CONTENT_DIR: &str = "content";
+pub(crate) const UI_DIR: &str = "_ui";
+pub(crate) const STATIC_DIR: &str = "_static";
+pub(crate) const STYLES_DIR: &str = "_styles";
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
@@ -46,6 +52,16 @@ impl SitePath {
 
    pub fn as_path(&self) -> &Utf8Path {
       &self.0
+   }
+
+   pub(crate) fn config() -> Self {
+      SitePath(Utf8PathBuf::from(CONFIG_FILE))
+   }
+
+   pub(crate) fn root_stylesheet() -> Self {
+      let mut path = Utf8PathBuf::from(STYLES_DIR);
+      path.push("style.css");
+      SitePath(path)
    }
 
    pub fn to_absolute(&self, site_root: &Utf8Path) -> Utf8PathBuf {

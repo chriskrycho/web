@@ -1,7 +1,7 @@
 use crate::{
    archive::Archive,
    data::{
-      config::Config,
+      config::ConfigData,
       item::{self, Metadata, cascade::Cascade, serial},
    },
    datetime::Date,
@@ -24,7 +24,7 @@ use uuid::Uuid;
 pub fn prepare<'e>(
    source: &'e Source,
    cascade: &Cascade,
-   config: &Config,
+   config: &ConfigData,
 ) -> Result<Prepared<'e>, Failure> {
    prepare_inner(source, cascade, config).map_err(|error| Failure {
       path: source.failure_path(),
@@ -35,7 +35,7 @@ pub fn prepare<'e>(
 fn prepare_inner<'e>(
    source: &'e Source,
    cascade: &Cascade,
-   config: &Config,
+   config: &ConfigData,
 ) -> Result<Prepared<'e>, Error> {
    match &source.kind {
       Kind::Markdown => Ok(Prepared::page(prepare_markdown(source, cascade, config)?)),
@@ -51,7 +51,7 @@ fn prepare_inner<'e>(
 fn prepare_markdown<'e>(
    source: &'e Source,
    cascade: &Cascade,
-   config: &Config,
+   config: &ConfigData,
 ) -> Result<PreparedPage<'e>, Error> {
    let prepared = lx_md::prepare(&source.contents)?;
 
@@ -83,7 +83,7 @@ fn prepare_markdown<'e>(
 fn prepare_template<'e>(
    source: &'e Source,
    cascade: &Cascade,
-   config: &Config,
+   config: &ConfigData,
 ) -> Result<PreparedPage<'e>, Error> {
    let front_matter = PreparedTemplate::parse(&source.contents)?;
 
@@ -416,7 +416,7 @@ impl<'s> Item<'s> {
    pub fn from_processed(
       rendered: Processed,
       source: &'s Source,
-      config: &Config,
+      config: &ConfigData,
    ) -> Result<Item<'s>, Failure> {
       // TODO: use explicit ID if supplied.
       let source_path: &Utf8Path = source.path.as_ref();
@@ -511,7 +511,7 @@ impl<'s> Item<'s> {
 }
 
 pub struct RenderInfo<'a> {
-   pub config: &'a Config,
+   pub config: &'a ConfigData,
    pub built_at: String,
    pub archive: &'a Archive<'a>,
    pub collections: std::collections::BTreeMap<String, crate::collection::Collection<'a>>,
@@ -529,7 +529,7 @@ struct PageContext<'a, 's> {
    data: &'s Metadata,
    item: &'s Item<'s>,
    source: &'s Source,
-   config: &'s Config,
+   config: &'s ConfigData,
    build_date: &'s str,
    archive: &'s Archive<'a>,
    collections: &'s std::collections::BTreeMap<String, crate::collection::Collection<'a>>,
@@ -542,7 +542,7 @@ struct PostContext<'a, 's> {
    data: &'s Metadata,
    item: &'s Item<'s>,
    source: &'s Source,
-   config: &'s Config,
+   config: &'s ConfigData,
    build_date: &'s str,
    archive: &'s Archive<'a>,
    collections: &'s std::collections::BTreeMap<String, crate::collection::Collection<'a>>,
@@ -553,7 +553,7 @@ struct RawContext<'s> {
    content: &'s str,
    item: &'s Item<'s>,
    source: &'s Source,
-   config: &'s Config,
+   config: &'s ConfigData,
    build_date: &'s str,
    collections: &'s std::collections::BTreeMap<String, crate::collection::Collection<'s>>,
 }
@@ -878,7 +878,7 @@ impl OutputPaths {
    }
 
    /// Given a config, generate the (canonicalized) URL for the rooted path
-   pub fn full_url(&self, config: &Config) -> String {
+   pub fn full_url(&self, config: &ConfigData) -> String {
       format!(
          "{}/{}",
          config.url.trim_end_matches('/'),
@@ -888,7 +888,7 @@ impl OutputPaths {
 }
 
 /// Convenience to allow `From` for `FeedItem`.
-pub struct PostAndConfig<'p, 'c>(pub &'p Post, pub PostInfo<'p>, pub &'c Config);
+pub struct PostAndConfig<'p, 'c>(pub &'p Post, pub PostInfo<'p>, pub &'c ConfigData);
 
 pub struct PostInfo<'a> {
    pub item: &'a Item<'a>,
@@ -961,7 +961,7 @@ mod tests {
       Cascade::new(&[], |_| Ok::<_, ()>(serial::Ambient::default())).unwrap()
    }
 
-   fn config() -> Config {
+   fn config() -> ConfigData {
       serde_yaml::from_str(indoc! {r#"
          url: https://example.com
          repo: https://example.com/repo
@@ -990,7 +990,11 @@ mod tests {
       item_with(source, cascade, &config())
    }
 
-   fn item_with<'e>(source: &'e Source, cascade: &Cascade, config: &Config) -> Item<'e> {
+   fn item_with<'e>(
+      source: &'e Source,
+      cascade: &Cascade,
+      config: &ConfigData,
+   ) -> Item<'e> {
       prepare(source, cascade, config)
          .unwrap()
          .process(&mut Highlighter::new(), |text, _| Ok(text.to_owned()))
@@ -1001,7 +1005,7 @@ mod tests {
    fn item_with_jinja<'e>(
       source: &'e Source,
       cascade: &Cascade,
-      config: &Config,
+      config: &ConfigData,
       env: &Environment,
    ) -> Item<'e> {
       prepare(source, cascade, config)
@@ -1016,7 +1020,7 @@ mod tests {
          .unwrap()
    }
 
-   fn config_with_default_layout(layout: &str) -> Config {
+   fn config_with_default_layout(layout: &str) -> ConfigData {
       let mut config = config();
       config.default_layout = Some(String::from(layout));
       config
@@ -1042,7 +1046,10 @@ mod tests {
       item(source, cascade).output_path.to_string()
    }
 
-   fn render_info<'a>(config: &'a Config, archive: &'a Archive<'a>) -> RenderInfo<'a> {
+   fn render_info<'a>(
+      config: &'a ConfigData,
+      archive: &'a Archive<'a>,
+   ) -> RenderInfo<'a> {
       RenderInfo {
          config,
          built_at: "2024-01-01T00:00:00+00:00".into(),

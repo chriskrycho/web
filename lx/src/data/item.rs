@@ -6,7 +6,7 @@ use std::{collections::HashMap, fmt, path::StripPrefixError};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use super::{config::Config, image::Image};
+use super::{config::ConfigData, image::Image};
 use crate::{
    archive::Archive,
    datetime::{self, Date},
@@ -16,7 +16,7 @@ use crate::{
 use self::cascade::Cascade;
 
 /// Parse a date as written in content, resolving local dates in the configured time zone.
-fn parse_date(raw: String, config: &Config) -> Result<Date, Error> {
+fn parse_date(raw: String, config: &ConfigData) -> Result<Date, Error> {
    datetime::parse(&raw, &config.time_zone)
       .map_err(|source| Error::InvalidDate { raw, source })
 }
@@ -54,7 +54,7 @@ impl Metadata {
       item: serial::Item,
       source: &page::Source,
       cascade: &Cascade,
-      config: &Config,
+      config: &ConfigData,
    ) -> Result<(Self, Option<Date>, OutputPaths), page::Error> {
       // Note: the ordering throughout this method is intentional: it minimizes the
       // number of moves and copies required!

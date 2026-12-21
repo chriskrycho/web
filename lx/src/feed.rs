@@ -6,7 +6,7 @@ use json_feed::{AuthorOptions, JSONFeed};
 use thiserror::Error;
 
 use crate::page::{Post, PostInfo};
-use crate::{data::config::Config, page::PostAndConfig};
+use crate::{data::config::ConfigData, page::PostAndConfig};
 
 /// Required resources for a `Feed`.
 pub struct Feed<'a> {
@@ -15,7 +15,7 @@ pub struct Feed<'a> {
 
    /// Feeds also need read access to the site config to be able to render the
    /// full set of data specified for Atom, JSON, or RSS.
-   site_config: &'a Config,
+   site_config: &'a ConfigData,
 
    /// The set of items to render in the feed. A read-only slice because I will
    /// never actually need to *write* to these. I just need the parsed metadata
@@ -31,7 +31,7 @@ pub struct FeedPost<'a> {
 impl<'a> Feed<'a> {
    pub fn _new(
       title: String,
-      site_config: &'a Config,
+      site_config: &'a ConfigData,
       items: &'a [FeedPost<'a>],
    ) -> Feed<'a> {
       Feed {

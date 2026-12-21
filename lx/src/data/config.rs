@@ -4,6 +4,7 @@ use log::debug;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::image::Image;
+use crate::path::SitePath;
 
 fn deserialize_time_zone<'de, D>(deserializer: D) -> Result<TimeZone, D::Error>
 where
@@ -20,10 +21,55 @@ where
    serializer.serialize_str(time_zone.iana_name().unwrap_or("UTC"))
 }
 
-pub const CONFIG_FILE: &str = "config.lx.yaml";
+#[derive(Debug)]
+pub struct Config {
+   at: SitePath,
+   data: ConfigData,
+}
+
+impl Config {
+   pub fn at(&self) -> &SitePath {
+      &self.at
+   }
+
+   pub fn data(&self) -> &ConfigData {
+      &self.data
+   }
+}
+
+impl Config {
+   pub fn in_dir<D: AsRef<Utf8Path>>(dir: D) -> Result<Config, Error> {
+      let dir = dir.as_ref();
+      debug!("source path: {dir}");
+
+      let path = SitePath::config();
+      let absolute_path = path.to_absolute(dir);
+      debug!("config path: {absolute_path}");
+
+      let serial_cfg = serial::Config::from_file(&absolute_path)?;
+      let config = ConfigData {
+         url: serial_cfg.url,
+         repo: serial_cfg.repo,
+         title: serial_cfg.title.to_string(),
+         subtitle: serial_cfg.subtitle,
+         description: serial_cfg.description,
+         author: serial_cfg.author,
+         output: serial_cfg.output,
+         time_zone: serial_cfg.time_zone,
+         image: Image::from(serial_cfg.image),
+         default_layout: serial_cfg.default_layout,
+         nav: serial_cfg.nav,
+         syntax_highlighting: serial_cfg.syntax_highlighting,
+      };
+      Ok(Config {
+         at: path,
+         data: config,
+      })
+   }
+}
 
 #[derive(Serialize, Deserialize, Debug)]
-pub struct Config {
+pub struct ConfigData {
    pub url: String,
    pub repo: String,
    pub title: String,
@@ -45,32 +91,6 @@ pub struct Config {
    #[serde(default)]
    pub nav: Vec<NavItem>,
    pub syntax_highlighting: Option<SyntaxHighlighting>,
-}
-
-impl Config {
-   pub fn in_dir<D: AsRef<Utf8Path>>(dir: D) -> Result<Config, Error> {
-      let dir = dir.as_ref();
-      debug!("source path: {dir}");
-
-      let path = dir.join(CONFIG_FILE);
-      debug!("config path: {path}");
-
-      let serial_cfg = serial::Config::from_file(&path)?;
-      Ok(Config {
-         url: serial_cfg.url,
-         repo: serial_cfg.repo,
-         title: serial_cfg.title.to_string(),
-         subtitle: serial_cfg.subtitle,
-         description: serial_cfg.description,
-         author: serial_cfg.author,
-         output: serial_cfg.output,
-         time_zone: serial_cfg.time_zone,
-         image: Image::from(serial_cfg.image),
-         default_layout: serial_cfg.default_layout,
-         nav: serial_cfg.nav,
-         syntax_highlighting: serial_cfg.syntax_highlighting,
-      })
-   }
 }
 
 #[derive(Serialize, Deserialize, Debug, PartialEq, Eq, Clone)]
@@ -216,6 +236,7 @@ mod tests {
    };
 
    use super::*;
+   use crate::path::CONFIG_FILE;
 
    static NEXT_CONFIG: AtomicUsize = AtomicUsize::new(0);
 
@@ -255,8 +276,9 @@ syntax_highlighting:
 
       let config = Config::in_dir(&config_dir).unwrap();
 
+      assert_eq!(config.at().as_path(), Utf8Path::new(CONFIG_FILE));
       assert_eq!(
-         config.syntax_highlighting,
+         config.data().syntax_highlighting,
          Some(SyntaxHighlighting {
             light: "Alabaster".to_owned(),
             dark: "Catppuccin Mocha".to_owned(),

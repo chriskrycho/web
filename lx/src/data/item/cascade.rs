@@ -7,11 +7,12 @@ use std::collections::HashMap;
 use camino::Utf8Path;
 use log::trace;
 
-use crate::{data::image::serial::Image, path::ContentPath};
+use crate::{
+   data::image::serial::Image,
+   path::{ContentPath, DATA_FILE},
+};
 
 use super::serial::*;
-
-pub(crate) const DATA_FILE: &str = "_data.lx.yaml";
 
 pub struct Cascade<'p> {
    inner: HashMap<&'p ContentPath, Ambient>,

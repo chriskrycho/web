@@ -85,7 +85,13 @@ pub fn serve(site_dir: Utf8PathBuf, port: Option<u16>) -> Result<(), Box<Error>>
    let (change_tx, _) = broadcast::channel(8);
    let (rebuild_tx, _) = broadcast::channel(8);
 
-   let serve_handle = rt.spawn(serve_in(config.output.clone(), port, rebuild_tx.clone()));
+   // The clone/ownership dance for the output path here is necessary because Tokio has
+   // annoying, silly bounds.
+   let serve_handle = rt.spawn(serve_in(
+      config.data().output.clone(),
+      port,
+      rebuild_tx.clone(),
+   ));
    let watch_handle = rt.spawn(watch_in(site_dir.clone(), change_tx.clone()));
    let rebuild_handle =
       rt.spawn(rebuild(Arc::new(site_dir), change_tx, rebuild_tx.clone()));

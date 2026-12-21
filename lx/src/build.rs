@@ -20,12 +20,14 @@ use crate::{
    canonicalized::Canonicalized,
    collection,
    data::{
-      config::{self, Config},
-      item::cascade::{Cascade, DATA_FILE},
+      config::{self, Config, ConfigData},
+      item::cascade::Cascade,
    },
    light_dark, live_reload,
    page::{self, Item, Kind, RenderInfo, Source},
-   path::{CONTENT_DIR, ContentPath, SitePath},
+   path::{
+      CONTENT_DIR, ContentPath, DATA_FILE, STATIC_DIR, STYLES_DIR, SitePath, UI_DIR,
+   },
    style, templates,
 };
 
@@ -63,8 +65,8 @@ pub fn styles_for_site(
    directory: &Canonicalized,
    mode: style::OutputMode,
 ) -> Result<String, Error> {
-   let config = Config::in_dir(directory)?;
-   let stylesheet = directory.as_ref().join("_styles/style.css");
+   let cfg = Config::in_dir(directory)?;
+   let stylesheet = SitePath::root_stylesheet().to_absolute(directory.as_ref());
    if !stylesheet.is_file() {
       return Err(Error::NoRootStylesheet {
          directory: directory.as_ref().to_owned(),
@@ -72,7 +74,7 @@ pub fn styles_for_site(
    }
 
    let mut css = style::convert(&stylesheet, mode)?;
-   if let Some(settings) = &config.syntax_highlighting {
+   if let Some(settings) = &cfg.data().syntax_highlighting {
       css.push('\n');
       css.push_str(&highlighting_css(settings, mode)?);
    }
@@ -84,7 +86,7 @@ fn is_root_style(directory: &Utf8Path, path: &Utf8Path) -> bool {
       .file_name()
       .expect("all CSS files have file names")
       .starts_with('_')
-      && path.parent() == Some(directory.join("_styles").as_path())
+      && path.parent() == Some(directory.join(STYLES_DIR).as_path())
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -105,12 +107,13 @@ pub fn build(
    let mut local_only_vfs = Vfs::new();
    let vfs = reusable_vcs.unwrap_or(&mut local_only_vfs);
 
-   clear_output_dir(config, mode)?;
+   clear_output_dir(config.data(), mode)?;
 
    let input_dir = directory.as_ref();
    let site_files = SiteFiles::in_dir(input_dir)?;
    trace!("Site files: {site_files}");
    let highlighting_css = config
+      .data()
       .syntax_highlighting
       .as_ref()
       .map(|settings| highlighting_css(settings, style::OutputMode::Dev))
@@ -129,8 +132,8 @@ pub fn build(
       }
    })?;
 
-   fs::create_dir_all(&config.output).map_err(|source| Error::CreateDir {
-      path: config.output.clone(),
+   fs::create_dir_all(&config.data().output).map_err(|source| Error::CreateDir {
+      path: config.data().output.clone(),
       source,
    })?;
 
@@ -151,7 +154,7 @@ pub fn build(
    let (errors, prepared_pages): (Vec<_>, Vec<_>) = sources
       .par_iter()
       .map(|source| {
-         page::prepare(source, &cascade, config).map(|prepared| (prepared, source))
+         page::prepare(source, &cascade, config.data()).map(|prepared| (prepared, source))
       })
       .partition_map(Either::from);
 
@@ -175,7 +178,7 @@ pub fn build(
                   .map_err(|source| Error::rewrite(source, text))?;
                Ok(after_jinja)
             })
-            .and_then(|processed| Item::from_processed(processed, source, config))
+            .and_then(|processed| Item::from_processed(processed, source, config.data()))
       })
       .partition_map(Either::from);
 
@@ -188,7 +191,7 @@ pub fn build(
    let built_at = Timestamp::now();
    let archive = Archive::new(items.iter()).map_err(Error::from)?;
    let render_info = RenderInfo {
-      config,
+      config: config.data(),
       built_at: DateTimePrinter::new().timestamp_to_string(&built_at),
       archive: &archive,
       collections: collection::from_items(&items),
@@ -204,7 +207,7 @@ pub fn build(
 
    for static_file in &site_files.static_files {
       let relative_path = static_file
-         .strip_prefix(input_dir.join("_static"))
+         .strip_prefix(input_dir.join(STATIC_DIR))
          .map_err(|_| Error::StripPrefix {
             prefix: input_dir.to_owned(),
             path: static_file.clone(),
@@ -221,7 +224,7 @@ pub fn build(
 
    for css_file in &styles {
       let relative_path = css_file
-         .strip_prefix(input_dir.join("_styles"))
+         .strip_prefix(input_dir.join(STYLES_DIR))
          .map_err(|_| Error::StripPrefix {
             prefix: input_dir.to_owned(),
             path: css_file.clone(),
@@ -234,25 +237,25 @@ pub fn build(
    if highlighting_css.is_some() {
       vfs.insert(
          Utf8Path::new("highlighting.css"),
-         Provenance::GeneratedStyle(input_dir.join("config.lx.yaml")),
+         Provenance::GeneratedStyle(config.at().to_absolute(input_dir)),
       )?;
    }
 
    debug!("Copying {} static files", site_files.static_files.len());
    for static_file in site_files.static_files.iter() {
       let relative_path = static_file
-         .strip_prefix(input_dir.join("_static"))
+         .strip_prefix(input_dir.join(STATIC_DIR))
          .map_err(|_| Error::StripPrefix {
             prefix: input_dir.to_owned(),
             path: static_file.clone(),
          })?;
-      let path = config.output.join(relative_path);
+      let path = config.data().output.join(relative_path);
       copy(static_file, &path)?;
    }
 
    // TODO: this can and probably should use async?
    for item in &items {
-      let path = config.output.join(&item.output_path);
+      let path = config.data().output.join(&item.output_path);
 
       trace!(
          "writing page {} to {}",
@@ -287,24 +290,28 @@ pub fn build(
       let converted = style::convert(&css_file, style::OutputMode::Dev)?;
       let relative_path =
          css_file
-            .strip_prefix(input_dir.join("_styles"))
+            .strip_prefix(input_dir.join(STYLES_DIR))
             .map_err(|_| Error::StripPrefix {
                prefix: input_dir.to_owned(),
                path: css_file.clone(),
             })?;
 
-      let path = config.output.join(relative_path).with_extension("css");
+      let path = config
+         .data()
+         .output
+         .join(relative_path)
+         .with_extension("css");
       emit(&path, &converted)?;
    }
 
    if let Some(css) = highlighting_css {
-      emit(&config.output.join("highlighting.css"), css)?;
+      emit(&config.data().output.join("highlighting.css"), css)?;
    }
 
    Ok(())
 }
 
-fn clear_output_dir(config: &Config, _mode: Mode) -> Result<(), Error> {
+fn clear_output_dir(config: &ConfigData, _mode: Mode) -> Result<(), Error> {
    // TODO: only do this if in `Mode::Build`; in `Mode::Serve`, clear in-memory cache
    //   instead.
    debug!("Removing output directory {}", config.output);
@@ -601,10 +608,7 @@ pub struct ContentError {
    path: Utf8PathBuf,
 }
 
-const UI_DIR: &str = "_ui";
-
 struct SiteFiles {
-   config: Utf8PathBuf,
    content: Vec<Utf8PathBuf>,
    data: Vec<ContentPath>,
    templates: Vec<Utf8PathBuf>,
@@ -627,12 +631,11 @@ impl SiteFiles {
       let content = content_files(&content_dir)?;
 
       let site_files = SiteFiles {
-         config: in_dir.join("config.lx.yaml"),
          content,
          data,
          templates: resolved_paths_for(&format!("{in_dir}/{UI_DIR}/**/*.jinja"))?,
-         static_files: resolved_paths_for(&format!("{in_dir}/_static/**/*"))?,
-         styles: resolved_paths_for(&format!("{in_dir}/_styles/**/*.css"))?,
+         static_files: resolved_paths_for(&format!("{in_dir}/{STATIC_DIR}/**/*"))?,
+         styles: resolved_paths_for(&format!("{in_dir}/{STYLES_DIR}/**/*.css"))?,
       };
 
       Ok(site_files)
@@ -644,7 +647,6 @@ impl fmt::Display for SiteFiles {
       // Yes, I could do these alignments with format strings; maybe at some
       // point I will switch to that.
       writeln!(f)?;
-      writeln!(f, "  config files:{}", self.config)?;
       writeln!(f, "  content files:{}", display_paths(&self.content))?;
       writeln!(f, "  data files:{}", display_paths(&self.data))?;
       writeln!(f, "  style files:{}", display_paths(&self.styles))?;
