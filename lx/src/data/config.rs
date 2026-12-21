@@ -35,6 +35,10 @@ impl Config {
    pub fn data(&self) -> &ConfigData {
       &self.data
    }
+
+   pub fn set_url(&mut self, new_url: impl Into<String>) {
+      self.data.url = new_url.into();
+   }
 }
 
 impl Config {

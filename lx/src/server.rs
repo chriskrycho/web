@@ -70,9 +70,12 @@ pub fn serve(site_dir: Utf8PathBuf, port: Option<u16>) -> Result<(), Box<Error>>
    let config = Config::in_dir(&site_dir).map_err(Error::from)?;
    trace!("Computed config: {config:?}");
 
+   // Pull this off for reference in `serve_in` so `config` can be moved into `build`.
+   let serve_dir = config.data().output.clone();
+
    // TODO: consider how to loop on rebuild and changes and *not serve* until there has
    // been a successful build.
-   let first_build = build(&site_dir, &config, build::Mode::Serve, None);
+   let first_build = build(&site_dir, config, build::Mode::Serve, None);
    if let Err(e) = first_build {
       eprintln!("Initial build failed: {e:?}");
    }
@@ -87,11 +90,7 @@ pub fn serve(site_dir: Utf8PathBuf, port: Option<u16>) -> Result<(), Box<Error>>
 
    // The clone/ownership dance for the output path here is necessary because Tokio has
    // annoying, silly bounds.
-   let serve_handle = rt.spawn(serve_in(
-      config.data().output.clone(),
-      port,
-      rebuild_tx.clone(),
-   ));
+   let serve_handle = rt.spawn(serve_in(serve_dir, port, rebuild_tx.clone()));
    let watch_handle = rt.spawn(watch_in(site_dir.clone(), change_tx.clone()));
    let rebuild_handle =
       rt.spawn(rebuild(Arc::new(site_dir), change_tx, rebuild_tx.clone()));

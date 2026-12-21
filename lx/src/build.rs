@@ -39,7 +39,7 @@ pub fn build_in(directory: Canonicalized) -> Result<(), Error> {
 
 pub fn build_from_config(directory: &Canonicalized, mode: Mode) -> Result<(), Error> {
    let config = Config::in_dir(directory)?;
-   build(directory, &config, mode, None)
+   build(directory, config, mode, None)
 }
 
 fn highlighting_css(
@@ -98,7 +98,7 @@ pub enum Mode {
 // TODO: further split this apart.
 pub fn build(
    directory: &Canonicalized,
-   config: &Config,
+   config: Config,
    mode: Mode,
    reusable_vcs: Option<&mut Vfs>,
 ) -> Result<(), Error> {
@@ -108,6 +108,11 @@ pub fn build(
    let vfs = reusable_vcs.unwrap_or(&mut local_only_vfs);
 
    clear_output_dir(config.data(), mode)?;
+
+   let mut config = config;
+   if mode == Mode::Serve {
+      config.set_url("");
+   }
 
    let input_dir = directory.as_ref();
    let site_files = SiteFiles::in_dir(input_dir)?;
@@ -987,6 +992,22 @@ mod tests {
    }
 
    #[test]
+   fn serve_builds_use_root_relative_urls() {
+      let site = Site::new();
+      site.write("_ui/base.jinja", "<body>{{ item.url }}|{{ config.url }}</body>");
+      site.write("content/a.md", "---\ntitle: A\n---\nbody");
+
+      site.build();
+      let built = fs::read_to_string(site.root.join("public/a/index.html")).unwrap();
+      assert_eq!(built, "<body>https://example.com/a/|https://example.com</body>");
+
+      site.serve();
+      let served = fs::read_to_string(site.root.join("public/a/index.html")).unwrap();
+      assert!(served.contains("<body>/a/|"));
+      assert!(!served.contains("https://example.com"));
+   }
+
+   #[test]
    fn live_reload_applies_only_to_html_outputs() {
       let site = Site::new();
 
@@ -1076,7 +1097,7 @@ mod tests {
       fn build_in(&self, mode: Mode) -> Result<(), Error> {
          let directory = Canonicalized::try_from(self.root.clone()).unwrap();
          let config = Config::in_dir(&directory).unwrap();
-         build(&directory, &config, mode, None)
+         build(&directory, config, mode, None)
       }
 
       fn outputs(&self) -> Vec<String> {
