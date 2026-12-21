@@ -994,12 +994,18 @@ mod tests {
    #[test]
    fn serve_builds_use_root_relative_urls() {
       let site = Site::new();
-      site.write("_ui/base.jinja", "<body>{{ item.url }}|{{ config.url }}</body>");
+      site.write(
+         "_ui/base.jinja",
+         "<body>{{ item.url }}|{{ config.url }}</body>",
+      );
       site.write("content/a.md", "---\ntitle: A\n---\nbody");
 
       site.build();
       let built = fs::read_to_string(site.root.join("public/a/index.html")).unwrap();
-      assert_eq!(built, "<body>https://example.com/a/|https://example.com</body>");
+      assert_eq!(
+         built,
+         "<body>https://example.com/a/|https://example.com</body>"
+      );
 
       site.serve();
       let served = fs::read_to_string(site.root.join("public/a/index.html")).unwrap();

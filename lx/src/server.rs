@@ -1,45 +1,25 @@
 use std::{
-   ffi::OsStr, fmt, future::Future, io, net::SocketAddr, path::Path, pin::pin, sync::Arc,
-   time::Duration,
+   fmt,
+   fs::File,
+   io::{self, Write},
+   net::{SocketAddr, TcpListener},
+   path::PathBuf,
+   sync::{
+      Arc, LazyLock, Mutex,
+      mpsc::{self, RecvTimeoutError},
+   },
+   thread,
+   time::{Duration, Instant},
 };
 
-use axum::{
-   Router,
-   extract::{
-      Request, State, WebSocketUpgrade,
-      ws::{Message, WebSocket},
-   },
-   http::{HeaderValue, header},
-   middleware::{self, Next},
-   response::Response,
-   routing::{self},
-};
-use camino::{Utf8Path, Utf8PathBuf};
-use futures::{
-   SinkExt, StreamExt,
-   future::{self, Either},
-};
+use camino::{Utf8Component, Utf8Path, Utf8PathBuf};
 use log::{debug, error, info, trace, warn};
 use miette::Diagnostic;
-use notify::RecursiveMode;
-use notify_debouncer_full::DebouncedEvent;
+use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher as _};
 use serde::Serialize;
-use tokio::{
-   net::TcpListener,
-   runtime::Runtime,
-   sync::{
-      broadcast::{
-         self, Sender,
-         error::{RecvError, SendError},
-      },
-      mpsc,
-   },
-   task::{self, JoinError},
-};
-use tower_http::services::{ServeDir, ServeFile};
-use watchexec::error::CriticalError;
+use tiny_http::{Header, Method, Request, Response, ResponseBox};
+use url::Url;
 
-// Initially, just rebuild everything. This can get smarter later!
 use crate::{
    build::{self, build},
    canonicalized::Canonicalized,
@@ -49,29 +29,19 @@ use crate::{
 };
 
 const ASSETS_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets");
+const DEBOUNCE: Duration = Duration::from_millis(250);
 
-/// Serve the site, blocking on the result (i.e., blocking forever until it is
-/// killed by some kind of signal or failure).
+static ROOT_URL: LazyLock<Url> =
+   LazyLock::new(|| Url::parse("http://localhost").expect("valid base URL"));
+
 pub fn serve(site_dir: Utf8PathBuf, port: Option<u16>) -> Result<(), Box<Error>> {
-   // Instead of making `main` be `async` (regardless of whether it needs it, as
-   // many operations do *not*), make *this* function handle it. An alternative
-   // would be to do this same basic wrapping in `main` but only for this.
-   let rt = Runtime::new().map_err(|e| Error::Io { source: e })?;
-
-   // 1. Run an initial build.
-   // 2. Create a watcher on the *input* directory, *not* the output directory.
-   // 3. When the watcher signals a change, use that to trigger a new *build*, not a
-   //    reload.
-   // 4. When the build finishes, use *that* to trigger a reload.
    let site_dir = Canonicalized::try_from(site_dir).map_err(Error::from)?;
    trace!("Building in {site_dir:?}");
 
-   // TODO: watch this separately?
    let config = Config::in_dir(&site_dir).map_err(Error::from)?;
    trace!("Computed config: {config:?}");
 
-   // Pull this off for reference in `serve_in` so `config` can be moved into `build`.
-   let serve_dir = config.data().output.clone();
+   let output = config.data().output.clone();
 
    // TODO: consider how to loop on rebuild and changes and *not serve* until there has
    // been a successful build.
@@ -80,366 +50,355 @@ pub fn serve(site_dir: Utf8PathBuf, port: Option<u16>) -> Result<(), Box<Error>>
       eprintln!("Initial build failed: {e:?}");
    }
 
-   // I only need the tx side, since I am going to take advantage of the fact that
-   // `broadcast::Sender` implements `Clone` to pass it around and get easy and convenient
-   // access to local receivers with `tx.subscribe()`. I would *prefer* simply to pass an
-   // owned receiver in each case, but Tokio has stupid bounds that make this not work
-   // because they always want to share everything across threads.
-   let (change_tx, _) = broadcast::channel(8);
-   let (rebuild_tx, _) = broadcast::channel(8);
+   let port = port.unwrap_or(24747);
+   let addr = SocketAddr::from(([0, 0, 0, 0], port));
+   let server = Server::bind(output.clone(), Utf8PathBuf::from(ASSETS_DIR), addr)
+      .map_err(Box::new)?;
 
-   // The clone/ownership dance for the output path here is necessary because Tokio has
-   // annoying, silly bounds.
-   let serve_handle = rt.spawn(serve_in(serve_dir, port, rebuild_tx.clone()));
-   let watch_handle = rt.spawn(watch_in(site_dir.clone(), change_tx.clone()));
-   let rebuild_handle =
-      rt.spawn(rebuild(Arc::new(site_dir), change_tx, rebuild_tx.clone()));
+   let bound_port = server.addr().port();
+   let local_ip = local_ip_address::local_ip().expect("can always get my own IP address");
+   info!(
+      "→ Serving\n\tlocal: http://127.0.0.1:{bound_port}\n\tnetwork: http://{local_ip}:{bound_port}\n\tfrom {output}",
+   );
 
-   match rt.block_on(race_all([serve_handle, watch_handle, rebuild_handle])) {
-      Ok(Ok(_)) => {
-         trace!("block_on -> race_all exited with Ok(Ok()))");
-         Ok(())
-      }
-      Ok(Err(reason)) => {
-         trace!("block_on -> race_all exited with Ok(Err({reason:?})))");
-         Err(reason)?
-      }
-      Err(join_error) => {
-         trace!("block_on -> race_all exited with Err({join_error:?})");
-         Err(Error::from(join_error))?
-      }
-   }
-}
+   let site_dir = Arc::new(site_dir);
+   let (change_tx, change_rx) = mpsc::channel::<Change>();
+   let (watcher, events) = build_watcher(site_dir.as_ref()).map_err(Box::new)?;
 
-async fn rebuild(
-   site_dir: Arc<Canonicalized>,
-   change: Sender<Change>,
-   rebuild_tx: Sender<Rebuild>,
-) -> Result<(), Error> {
-   let mut change = change.subscribe();
-   loop {
-      let rebuilt_for = match change.recv().await {
-         // If the channel closed, do not keep listening for further changes.
-         Err(RecvError::Closed) => break,
+   let dir_to_watch = Arc::clone(&site_dir);
+   thread::spawn(move || {
+      let _watcher = watcher;
+      watch_in(dir_to_watch.as_ref(), events, change_tx);
+   });
 
-         // If there were *specific* changes sent, rebuild for those. (Presently this does
-         // nothing, but in the future I may update it to do more granular rebuilds.)
-         Ok(Change { paths }) => RebuiltFor::Paths(paths),
+   let dir_to_rebuild = Arc::clone(&site_dir);
+   let rebuild_bus = server.rebuild_bus();
+   thread::spawn(move || {
+      rebuild(dir_to_rebuild, change_rx, rebuild_bus);
+   });
 
-         // If the channel explicitly notifies that it lagged, that means some number of
-         // changes were *missed*, which in turn means the file system saw changes that
-         // did not make it here. Go ahead and rebuild, but acknowledging that there is no
-         // way to do so granularly.
-         Err(RecvError::Lagged(skipped)) => {
-            error!("FS change notification: lost {skipped} messages");
-            RebuiltFor::All
-         }
-      };
-
-      // Skip the path iteration and allocation if it's not useful!
-      trace!("rebuilding because of change to file(s):\n\t{rebuilt_for}");
-
-      let site_dir = Arc::clone(&site_dir);
-
-      let rebuild_task = task::spawn_blocking(move || {
-         build::build_from_config(&site_dir, build::Mode::Serve)
-      });
-
-      let rebuild = match rebuild_task.await {
-         Ok(build_result) => match build_result.map_err(Error::from) {
-            Ok(()) => {
-               info!("rebuild completed");
-               Rebuild::Success {
-                  for_changes: rebuilt_for,
-               }
-            }
-            Err(err) => {
-               let report = miette::Report::new(err);
-               let cause = diagnostics::render_reports(
-                  std::slice::from_ref(&report),
-                  Context::Json,
-               );
-               warn!(
-                  "rebuild failed:\n{}",
-                  diagnostics::render_reports(
-                     std::slice::from_ref(&report),
-                     diagnostics::Context::tty()
-                  )
-               );
-               Rebuild::Failure { cause }
-            }
-         },
-         Err(join_err) => {
-            warn!("rebuild task panicked: {join_err:#?}");
-            Rebuild::Failure {
-               cause: format!("rebuild task panicked: {join_err}"),
-            }
-         }
-      };
-
-      trace!("sending rebuild notification: {rebuild:?}");
-      match rebuild_tx.send(rebuild) {
-         Ok(recv_count) => {
-            trace!("sent rebuild notification to {recv_count} open receivers");
-         }
-         Err(_rebuild) => {
-            trace!("no open receiver, so rebuild notification ignored");
-         }
-      }
-   }
-
+   server.run().map_err(Box::new)?;
    Ok(())
 }
 
-async fn serve_in(
-   path: Utf8PathBuf,
-   port: Option<u16>,
-   state: Sender<Rebuild>,
-) -> Result<(), Error> {
-   let router = router_for(&path, state, ASSETS_DIR);
+/// Event bus, effectively, for rebuild notifications.
+///
+/// Subscription pushes a sender onto the bus so that each notice can be pushed
+/// to the corresponding receiver (using normal `mpsc` mechanics).
+#[derive(Clone, Default)]
+pub struct RebuildBus {
+   /// One sender for each consumer, which locks and pushes itself onto the list
+   /// of subscribers.
+   senders: Arc<Mutex<Vec<mpsc::Sender<Rebuild>>>>,
+}
 
-   let port = port.unwrap_or(24747);
-   let addr = SocketAddr::from(([0, 0, 0, 0], port));
-   let listener = TcpListener::bind(addr)
-      .await
-      .map_err(|e| Error::BadAddress {
+pub struct Sent {
+   pub successfully: usize,
+   pub unsuccessfully_because: Vec<mpsc::SendError<Rebuild>>,
+}
+
+impl RebuildBus {
+   fn subscribe(&self) -> mpsc::Receiver<Rebuild> {
+      let (tx, rx) = mpsc::channel();
+      self
+         .senders
+         .lock()
+         .expect("rebuild sender lock poisoned")
+         .push(tx);
+      rx
+   }
+
+   pub fn send(&self, rebuild: Rebuild) -> Sent {
+      let mut senders = self.senders.lock().expect("rebuild sender lock poisoned");
+      let mut errors = Vec::new();
+      senders.retain(|sender| match sender.send(rebuild.clone()) {
+         Ok(()) => true,
+         Err(error) => {
+            errors.push(error);
+            false
+         }
+      });
+      Sent {
+         successfully: senders.len(),
+         unsuccessfully_because: errors,
+      }
+   }
+}
+
+pub struct Server {
+   server: tiny_http::Server,
+   addr: SocketAddr,
+   output: Utf8PathBuf,
+   assets_dir: Utf8PathBuf,
+   rebuild_bus: RebuildBus,
+}
+
+impl Server {
+   pub fn bind(
+      output: Utf8PathBuf,
+      assets_dir: Utf8PathBuf,
+      addr: SocketAddr,
+   ) -> Result<Self, Error> {
+      let listener = TcpListener::bind(addr).map_err(|source| Error::BadAddress {
          value: addr,
-         source: e,
+         source,
       })?;
+      let server =
+         tiny_http::Server::from_listener(listener, None).map_err(|source| {
+            Error::ServeStart {
+               source: io::Error::other(source),
+            }
+         })?;
+      let addr = server.server_addr().to_ip().unwrap_or(addr);
 
-   let local_ip = local_ip_address::local_ip().expect("can always get my own IP address");
+      Ok(Server {
+         server,
+         addr,
+         output,
+         assets_dir,
+         rebuild_bus: RebuildBus::default(),
+      })
+   }
 
-   info!(
-      "→ Serving\n\tlocal: http://127.0.0.1:{port}\n\tnetwork: http://{local_ip}:{port}\n\tfrom {path}",
-   );
+   pub fn addr(&self) -> SocketAddr {
+      self.addr
+   }
 
-   axum::serve(listener, router)
-      .await
-      .map_err(|source| Error::ServeStart { source })
-}
+   pub fn rebuild_bus(&self) -> RebuildBus {
+      self.rebuild_bus.clone()
+   }
 
-fn router_for(
-   path: &Utf8Path,
-   state: Sender<Rebuild>,
-   asset_dir: impl AsRef<Path>,
-) -> Router {
-   let serve_dir = ServeDir::new(path).append_index_html_on_directories(true);
-   Router::new()
-      .route_service("/", ServeFile::new(path.join("index.html")))
-      .route_service("/*asset", serve_dir)
-      .merge(assets(asset_dir))
-      .route("/live-reload", routing::get(websocket_upgrade))
-      .with_state(state)
-}
+   pub fn run(&self) -> Result<(), Error> {
+      for request in self.server.incoming_requests() {
+         if let Err(error) = self.handle(request) {
+            warn!("error handling request: {error}");
+         }
+      }
+      Ok(())
+   }
 
-fn assets<S, P>(in_dir: P) -> Router<S>
-where
-   S: Clone + Send + Sync + 'static,
-   P: AsRef<Path>,
-{
-   let assets_dir = in_dir.as_ref();
+   #[allow(dead_code)]
+   pub fn shutdown(&self) {
+      self.server.unblock();
+   }
 
-   // We want to resolve `assets/src` specifically, and then resolve anything else within
-   // `assets/*` to `assets/dist`, so that source maps work.
-   Router::<S>::new()
-      .nest_service(
-         "/assets/src",
-         ServeDir::new(assets_dir.join("src")).append_index_html_on_directories(false),
-      )
-      .nest_service(
-         "/assets",
-         ServeDir::new(assets_dir.join("dist")).append_index_html_on_directories(false),
-      )
-      .layer(middleware::from_fn(async |req: Request, next: Next| {
-         // Check whether this is a source map or a TypeScript file *before* executing the
-         // next part of the middleware chain, because `next.run` moves `request`. We need
-         // to handle the TS files because MIME type can guess “transport stream” instead
-         // of TS. This is a naïve way to do the check (just the file extension!) but it
-         // will get the job done.
-         let content_type_override = match Path::new(req.uri().path())
-            .extension()
-            .and_then(OsStr::to_str)
-         {
+   /// Handle requests using tiny_http's pattern, which is annoying but does the
+   /// job well enough and is lightweight.
+   ///
+   /// What I mean by “annoying”: the approach is `request.respond(...)` and
+   /// either logging or returning errors or successes for logging purposes
+   /// separately, instead of having the return type itself be handled by a top-
+   /// level router or such.
+   fn handle(&self, request: Request) -> Result<(), Error> {
+      if !matches!(request.method(), Method::Get | Method::Head) {
+         let response = Response::from_string("Method Not Allowed").with_status_code(405);
+         request.respond(response)?;
+         return Ok(());
+      }
+
+      // Keep `url` around so we can skip allocating a new string per request,
+      // rather than cloning its path and dropping it.
+      let url = match ROOT_URL.join(request.url()) {
+         Ok(url) => url,
+         Err(err) => {
+            request.respond(Response::empty(400))?;
+            return Err(Error::from(err));
+         }
+      };
+      let path = url.path();
+
+      if path == "/live-reload" {
+         event_stream(request, &self.rebuild_bus);
+         return Ok(());
+      }
+
+      // Special-case handling for source maps.
+      if let Some(after) = path.strip_prefix("/assets/src")
+         && (after.is_empty() || after.starts_with('/'))
+      {
+         let root = self.assets_dir.join("src");
+         return self.asset(request, &root, after.trim_start_matches('/'));
+      }
+
+      if let Some(after) = path.strip_prefix("/assets")
+         && (after.is_empty() || after.starts_with('/'))
+      {
+         let root = self.assets_dir.join("dist");
+         return self.asset(request, &root, after.trim_start_matches('/'));
+      }
+
+      let relative = path.trim_start_matches('/');
+      let response = if is_safe_relative(relative) {
+         let mut target = self.output.join(relative);
+         if target.is_dir() {
+            target.push("index.html");
+         }
+         response_for(&target, None, ServeKind::Output)
+      } else {
+         Response::empty(404).boxed()
+      };
+
+      request.respond(response)?;
+      Ok(())
+   }
+
+   fn asset(
+      &self,
+      request: Request,
+      root: &Utf8Path,
+      relative: &str,
+   ) -> Result<(), Error> {
+      let response = if relative.is_empty() || !is_safe_relative(relative) {
+         response_for(Utf8Path::new(""), None, ServeKind::Asset)
+      } else {
+         let target = root.join(relative);
+         let content_type_override = match target.extension() {
             Some("map") => Some("application/json"),
             Some("ts" | "tsx" | "mts" | "cts") => Some("text/plain; charset=utf-8"),
             _ => None,
          };
+         response_for(&target, content_type_override, ServeKind::Asset)
+      };
 
-         let mut response = next.run(req).await;
-
-         response
-            .headers_mut()
-            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-
-         response.headers_mut().insert(
-            header::X_CONTENT_TYPE_OPTIONS,
-            HeaderValue::from_static("nosniff"),
-         );
-
-         if response.status().is_success()
-            && let Some(content_type) = content_type_override
-         {
-            response
-               .headers_mut()
-               .insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
-         }
-
-         response
-      }))
+      request.respond(response)?;
+      Ok(())
+   }
 }
 
-async fn websocket_upgrade(
-   extractor: WebSocketUpgrade,
-   State(state): State<Sender<Rebuild>>,
-) -> Response {
-   debug!("binding websocket upgrade");
-   extractor.on_upgrade(|socket| {
-      debug!("upgrading the websocket");
-      websocket(socket, state)
+enum ServeKind {
+   Asset,
+   Output,
+}
+
+fn response_for(
+   path: &Utf8Path,
+   content_type_override: Option<&'static str>,
+   kind: ServeKind,
+) -> ResponseBox {
+   let mut response = if path.is_file() {
+      match File::open(path) {
+         Ok(file) => {
+            let content_type = content_type_override.unwrap_or_else(|| {
+               path
+                  .extension()
+                  .map(content_type_for)
+                  .unwrap_or("application/octet-stream")
+            });
+            Response::from_file(file)
+               .boxed()
+               .with_header(header("Content-Type", content_type))
+         }
+         Err(_) => Response::empty(404).boxed(),
+      }
+   } else {
+      Response::empty(404).boxed()
+   };
+
+   if matches!(kind, ServeKind::Asset) {
+      response = response
+         .with_header(header("Cache-Control", "no-store"))
+         .with_header(header("X-Content-Type-Options", "nosniff"));
+   }
+
+   response
+}
+
+fn header(name: &str, value: &str) -> Header {
+   Header::from_bytes(name.as_bytes(), value.as_bytes()).expect("valid HTTP header")
+}
+
+fn content_type_for(extension: &str) -> &'static str {
+   match extension {
+      "html" | "htm" => "text/html",
+      "css" => "text/css",
+      "js" | "mjs" => "text/javascript",
+      "json" => "application/json",
+      "svg" => "image/svg+xml",
+      "xml" => "text/xml",
+      "txt" => "text/plain",
+      "png" => "image/png",
+      "jpg" | "jpeg" => "image/jpeg",
+      "gif" => "image/gif",
+      "webp" => "image/webp",
+      "ico" => "image/x-icon",
+      "avif" => "image/avif",
+      "woff" => "font/woff",
+      "woff2" => "font/woff2",
+      "ttf" => "font/ttf",
+      "otf" => "font/otf",
+      "wasm" => "application/wasm",
+      "pdf" => "application/pdf",
+      "ts" | "tsx" | "mts" | "cts" => "text/plain",
+      "map" => "application/json",
+      _ => "application/octet-stream",
+   }
+}
+
+fn is_safe_relative(path: &str) -> bool {
+   Utf8Path::new(path).components().all(|component| {
+      matches!(component, Utf8Component::Normal(_) | Utf8Component::CurDir)
    })
 }
 
-async fn websocket(socket: WebSocket, rebuild_tx: Sender<Rebuild>) {
-   let (mut ws_tx, mut ws_rx) = socket.split();
+fn event_stream(request: Request, rebuilds: &RebuildBus) {
+   debug!("binding live-reload event stream");
+   let rebuild_rx = rebuilds.subscribe();
+   trace!("event stream subscribed to new receiver");
+   let mut writer = request.into_writer();
 
-   let mut rebuild_rx = rebuild_tx.subscribe();
-   trace!("websocket subscribed to new receiver");
+   thread::spawn(move || {
+      if writer
+         .write_all(
+            b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\n\r\n",
+         )
+         .and_then(|()| writer.flush())
+         .is_err()
+      {
+         return;
+      }
 
-   let reload = pin!(async {
       loop {
-         match rebuild_rx.recv().await {
-            Ok(rebuild) => match rebuild {
-               Rebuild::Success {
-                  for_changes: rebuilt_for,
-               } => {
-                  let rebuild_desc = match &rebuilt_for {
-                     RebuiltFor::Paths(paths) => paths
-                        .iter()
-                        .map(|p| p.to_string())
-                        .collect::<Vec<_>>()
-                        .join("\n\t"),
-                     RebuiltFor::All => "(all)".into(),
-                  };
-
-                  debug!(
-                     "sending WebSocket reload message with paths:\n\t{rebuild_desc}"
-                  );
-
-                  let payload =
-                     serde_json::to_string(&ChangePayload::Reload { rebuilt_for })
-                        .unwrap_or_else(|e| panic!("Could not serialize payload: {e}"));
-
-                  match ws_tx.send(Message::Text(payload)).await {
-                     Ok(_) => debug!("Successfully sent {rebuild_desc}"),
-                     Err(reason) => {
-                        error!(
-                           "Could not send WebSocket message:\n{}",
-                           diagnostics::render(
-                              miette::Report::msg(reason),
-                              Context::tty()
-                           )
-                        )
-                     }
-                  }
-               }
-               Rebuild::Failure { cause } => {
-                  todo!(
-                     "send message about errors to client.\
-                        Make it easy to notice and debug on either side!\
-                        cause: {cause}"
-                  )
-               }
-            },
+         let rebuild = match rebuild_rx.recv() {
+            Ok(rebuild) => rebuild,
             Err(_) => {
                debug!("sender closed");
                break;
             }
-         }
-      }
-   });
+         };
 
-   let close = pin!(async {
-      while let Some(message) = ws_rx.next().await {
-         match handle(message) {
-            Ok(state) => debug!("{state}"),
+         match rebuild {
+            Rebuild::Success {
+               for_changes: rebuilt_for,
+            } => {
+               debug!("sending SSE reload message with paths:\n\t{rebuilt_for}");
 
-            Err(error) => {
-               debug!("WebSocket error:\n{error}");
-               break;
+               let payload =
+                  serde_json::to_string(&ChangePayload::Reload { rebuilt_for })
+                     .unwrap_or_else(|e| panic!("Could not serialize payload: {e}"));
+               let event = format!("data: {payload}\n\n");
+
+               match writer
+                  .write_all(event.as_bytes())
+                  .and_then(|()| writer.flush())
+               {
+                  Ok(()) => debug!("Successfully sent {payload}"),
+                  Err(reason) => {
+                     error!("Could not write SSE message: {reason}");
+                     break;
+                  }
+               }
+            }
+            Rebuild::Failure { cause } => {
+               warn!("rebuild failure not sent to SSE client: {cause}");
             }
          }
       }
    });
-
-   (reload, close).race().await;
-}
-
-fn handle(
-   message_result: Result<Message, axum::Error>,
-) -> Result<WebSocketState, Box<Error>> {
-   debug!("Received {message_result:?} from WebSocket.");
-
-   use Message::*;
-   match message_result {
-      Ok(message) => match message {
-         Text(content) => Err(Error::from(WebSocketError::UnexpectedString(content)))?,
-
-         Binary(content) => Err(Error::from(WebSocketError::UnexpectedBytes(content)))?,
-
-         Ping(bytes) => {
-            debug!("Ping with bytes: {bytes:?}");
-            Ok(WebSocketState::Open)
-         }
-
-         Pong(bytes) => {
-            debug!("Ping with bytes: {bytes:?}");
-            Ok(WebSocketState::Open)
-         }
-
-         Close(maybe_frame) => {
-            let message = WebSocketState::Closed {
-               reason: maybe_frame.map(|frame| {
-                  let desc = if !frame.reason.is_empty() {
-                     format!("Reason: {};", frame.reason)
-                  } else {
-                     String::from("")
-                  };
-
-                  let code = format!("Code: {}", frame.code);
-                  desc + &code
-               }),
-            };
-
-            Ok(message)
-         }
-      },
-
-      Err(source) => Err(Error::from(WebSocketError::Receive { source }))?,
-   }
 }
 
 #[derive(Debug, Serialize)]
 enum ChangePayload {
    Reload { rebuilt_for: RebuiltFor },
-}
-
-#[derive(Debug)]
-enum WebSocketState {
-   Open,
-   Closed { reason: Option<String> },
-}
-
-impl fmt::Display for WebSocketState {
-   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-      use WebSocketState::*;
-      match self {
-         Open => write!(f, "WebSocket state: open"),
-         Closed {
-            reason: Some(reason),
-         } => write!(f, "WebSocket state: closed. Cause:\n{reason}"),
-         Closed { reason: None } => write!(f, "WebSocket state: closed."),
-      }
-   }
 }
 
 #[derive(Debug, Clone)]
@@ -471,53 +430,44 @@ pub enum Rebuild {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub enum RebuiltFor {
-   Paths(Vec<SitePath>),
-   All,
+pub struct RebuiltFor {
+   paths: Vec<SitePath>,
 }
 
 impl fmt::Display for RebuiltFor {
    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-      let s = match self {
-         RebuiltFor::Paths(paths) => paths
-            .iter()
-            .map(|p| p.to_string())
-            .collect::<Vec<_>>()
-            .join("\n\t"),
-         RebuiltFor::All => "(all)".into(),
-      };
+      let s = self
+         .paths
+         .iter()
+         .map(|path| path.to_string())
+         .collect::<Vec<_>>()
+         .join("\n\t");
 
-      write!(f, "{s}")
+      f.write_str(&s)
    }
 }
 
-async fn watch_in(input: Canonicalized, change_tx: Sender<Change>) -> Result<(), Error> {
-   let (tx, mut rx) = mpsc::channel(8);
+fn to_site_path(site_root: &Canonicalized, path: PathBuf) -> Result<SitePath, Error> {
+   let path = Utf8PathBuf::try_from(path)?;
+   SitePath::from_absolute(site_root.as_ref(), &path).map_err(Error::from)
+}
 
-   // Doing this here means we will not drop the watcher until this function
-   // ends, and the `while let` below will continue until there is an error (or
-   // something else shuts down the whole system here!).
-   let mut debouncer = notify_debouncer_full::new_debouncer(
-      Duration::from_millis(250),
-      /*tick_rate */ None,
-      move |result| {
-         if let Err(e) = tx.blocking_send(result) {
-            eprintln!("Could not send event.\nError:{e}");
-         }
-      },
-   )?;
-
-   let to_site_path = |path| {
-      let path = Utf8PathBuf::try_from(path)?;
-      SitePath::from_absolute(input.as_ref(), &path).map_err(Error::from)
-   };
+fn build_watcher(
+   input: &Canonicalized,
+) -> Result<(RecommendedWatcher, mpsc::Receiver<notify::Result<Event>>), Error> {
+   let (event_tx, event_rx) = mpsc::channel::<notify::Result<Event>>();
+   let mut watcher = notify::recommended_watcher(move |result| {
+      if let Err(error) = event_tx.send(result) {
+         eprintln!("Could not send event.\nError:{error}");
+      }
+   })?;
 
    let paths = input
       .as_ref()
       .read_dir()
       .map_err(|source| Error::Io { source })?
-      .filter_map(|p| p.ok().map(|p| p.path()))
-      .map(to_site_path)
+      .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+      .map(|path| to_site_path(input, path))
       .collect::<Result<Vec<_>, _>>()?
       .into_iter()
       .filter(|path| !path.is_public())
@@ -526,33 +476,133 @@ async fn watch_in(input: Canonicalized, change_tx: Sender<Change>) -> Result<(),
    for path in paths {
       let absolute = path.to_absolute(input.as_ref());
       debug!("Adding {path} to watched paths");
-      debouncer.watch(&absolute, RecursiveMode::Recursive)?;
+      watcher.watch(absolute.as_std_path(), RecursiveMode::Recursive)?;
    }
 
-   while let Some(result) = rx.recv().await {
-      // Might want to handle debounce errors without closing this?
-      let paths = result
-         .map_err(Error::DebounceErrors)?
-         .into_iter()
-         .inspect(|event| trace!("watcher event: {event:#?}"))
-         .filter(|event| {
-            event.need_rescan()
+   Ok((watcher, event_rx))
+}
+
+fn watch_in(
+   input: &Canonicalized,
+   events: mpsc::Receiver<notify::Result<Event>>,
+   change_tx: mpsc::Sender<Change>,
+) {
+   let mut pending: Vec<Event> = Vec::new();
+   let mut deadline: Option<Instant> = None;
+
+   loop {
+      let next = match deadline {
+         Some(deadline) => {
+            let wait = deadline.saturating_duration_since(Instant::now());
+            match events.recv_timeout(wait) {
+               Ok(result) => Some(result),
+               Err(RecvTimeoutError::Timeout) => None,
+               Err(RecvTimeoutError::Disconnected) => break,
+            }
+         }
+         None => match events.recv() {
+            Ok(result) => Some(result),
+            Err(_) => break,
+         },
+      };
+
+      match next {
+         Some(Ok(event)) => {
+            trace!("watcher event: {event:#?}");
+            if event.need_rescan()
                || event.kind.is_create()
                || event.kind.is_modify()
                || event.kind.is_remove()
-         })
-         .flat_map(|DebouncedEvent { event, .. }| event.paths)
-         .map(to_site_path)
-         .collect::<Result<Vec<_>, _>>()?;
+            {
+               pending.push(event);
+               deadline = Some(Instant::now() + DEBOUNCE);
+            }
+         }
+         Some(Err(error)) => {
+            warn!("watcher error: {error}");
+         }
+         None => {
+            deadline = None;
+            if pending.is_empty() {
+               continue;
+            }
 
-      let change = Change { paths };
-      debug!("changed: {change}");
-      if let Err(e) = change_tx.send(change) {
-         eprintln!("Error sending out: {e:?}");
+            let paths = pending
+               .drain(..)
+               .flat_map(|event| event.paths)
+               .filter_map(|path| match to_site_path(input, path) {
+                  Ok(path) => Some(path),
+                  Err(error) => {
+                     warn!("could not map watched path to site path: {error}");
+                     None
+                  }
+               })
+               .collect::<Vec<_>>();
+
+            let change = Change { paths };
+            debug!("changed: {change}");
+            if change_tx.send(change).is_err() {
+               break;
+            }
+         }
       }
    }
+}
 
-   Ok(())
+fn rebuild(
+   site_dir: Arc<Canonicalized>,
+   changes: mpsc::Receiver<Change>,
+   rebuild_bus: RebuildBus,
+) {
+   while let Ok(change) = changes.recv() {
+      let rebuilt_for = RebuiltFor {
+         paths: change.paths,
+      };
+      trace!("rebuilding because of change to file(s):\n\t{rebuilt_for}");
+
+      let rebuild = match build::build_from_config(&site_dir, build::Mode::Serve) {
+         Ok(()) => {
+            info!("rebuild completed");
+            Rebuild::Success {
+               for_changes: rebuilt_for,
+            }
+         }
+         Err(error) => {
+            let report = miette::Report::new(error);
+            let cause =
+               diagnostics::render_reports(std::slice::from_ref(&report), Context::Json);
+            warn!(
+               "rebuild failed:\n{}",
+               diagnostics::render_reports(
+                  std::slice::from_ref(&report),
+                  diagnostics::Context::tty()
+               )
+            );
+            Rebuild::Failure { cause }
+         }
+      };
+
+      trace!("sending rebuild notification: {rebuild:?}");
+      let sent = rebuild_bus.send(rebuild);
+      if sent.unsuccessfully_because.is_empty() {
+         trace!(
+            "sent rebuild notification to {} open receivers",
+            sent.successfully
+         );
+      } else {
+         warn!(
+            "delivered rebuild to {} receiver(s), {} failed:{}",
+            sent.successfully,
+            sent.unsuccessfully_because.len(),
+            sent
+               .unsuccessfully_because
+               .iter()
+               .map(|err| format!("{err:?}"))
+               .collect::<Vec<_>>()
+               .join("\n\t")
+         );
+      }
+   }
 }
 
 #[derive(Debug, thiserror::Error, Diagnostic)]
@@ -573,7 +623,16 @@ pub enum Error {
    },
 
    #[error("I/O error")]
-   Io { source: io::Error },
+   Io {
+      #[from]
+      source: io::Error,
+   },
+
+   #[error(transparent)]
+   Url {
+      #[from]
+      source: url::ParseError,
+   },
 
    #[error(transparent)]
    Path(#[from] crate::path::Error),
@@ -582,12 +641,6 @@ pub enum Error {
    NonUtf8Path {
       #[from]
       source: camino::FromPathBufError,
-   },
-
-   #[error("Error starting file watcher")]
-   WatchStart {
-      #[from]
-      source: Box<CriticalError>,
    },
 
    #[error("Could not open socket on address: {value}")]
@@ -599,166 +652,294 @@ pub enum Error {
    #[error("Could not start the site server")]
    ServeStart { source: io::Error },
 
-   #[error("Runtime error")]
-   Tokio {
-      #[from]
-      source: JoinError,
-   },
-
    #[error("Building watcher")]
    Watcher {
       #[from]
       source: notify::Error,
    },
-
-   #[error("could not debounce changes from the file system")]
-   DebounceErrors(Vec<notify::Error>),
-
-   #[error(transparent)]
-   WebSocket(#[from] WebSocketError),
-
-   #[error("Could not send rebuild notification")]
-   Rebuild(#[from] SendError<Rebuild>),
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum WebSocketError {
-   #[error("Could not receive WebSocket message")]
-   Receive { source: axum::Error },
-
-   #[error("Unexpectedly received string WebSocket message with content:\n{0}")]
-   UnexpectedString(String),
-
-   #[error("Unexpectedly received binary WebSocket message with bytes:\n{0:?}")]
-   UnexpectedBytes(Vec<u8>),
-}
-
-trait Race<T, U>: Sized {
-   async fn race(self) -> Either<T, U>;
-}
-
-impl<A, B, F1, F2> Race<A, B> for (F1, F2)
-where
-   A: Sized,
-   B: Sized,
-   F1: Future<Output = A> + Unpin,
-   F2: Future<Output = B> + Unpin,
-{
-   async fn race(self) -> Either<A, B> {
-      race(self.0, self.1).await
-   }
-}
-
-async fn race<A, B, F1, F2>(f1: F1, f2: F2) -> Either<A, B>
-where
-   F1: Future<Output = A> + Unpin,
-   F2: Future<Output = B> + Unpin,
-{
-   match future::select(f1, f2).await {
-      Either::Left((a, _f2)) => Either::Left(a),
-      Either::Right((b, _f1)) => Either::Right(b),
-   }
-}
-
-async fn race_all<F, I, T>(futures: I) -> T
-where
-   I: IntoIterator<Item = F>,
-   F: Future<Output = T> + Unpin,
-{
-   future::select_all(futures).await.0
 }
 
 #[cfg(test)]
 mod tests {
-   use super::*;
-   use axum::{
-      body::{Body, to_bytes},
-      http::{Request, StatusCode},
+   use std::{
+      collections::HashMap,
+      io::{Read, Write},
+      net::TcpStream,
+      thread,
    };
-   use tower::ServiceExt;
+
+   use super::*;
+   use crate::path::SitePath;
 
    const TEST_ASSETS_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/test-assets");
    const TEST_JS: &str = include_str!("../test-assets/dist/hello.js");
    const TEST_TS: &str = include_str!("../test-assets/src/hello.ts");
    const TEST_CSS: &str = include_str!("../test-assets/dist/style.css");
 
-   fn test_router() -> Router {
-      let (state, _) = broadcast::channel(1);
-      router_for(Utf8Path::new("/unused"), state, TEST_ASSETS_DIR)
+   struct HttpResponse {
+      status: u16,
+      headers: HashMap<String, String>,
+      body: Vec<u8>,
    }
 
-   async fn get_asset(path: &str) -> Response {
-      test_router()
-         .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
-         .await
-         .expect("asset router is infallible")
+   impl HttpResponse {
+      fn header(&self, name: &str) -> Option<&str> {
+         self
+            .headers
+            .get(&name.to_ascii_lowercase())
+            .map(String::as_str)
+      }
    }
 
-   #[tokio::test]
-   async fn serves_assets_with_inferred_mime_types() {
-      let js_response = get_asset("/assets/hello.js").await;
-
-      assert_eq!(
-         js_response.headers()[header::CONTENT_TYPE],
-         "text/javascript",
-      );
-      assert_eq!(js_response.headers()[header::CACHE_CONTROL], "no-store");
-      assert_eq!(
-         js_response.headers()[header::X_CONTENT_TYPE_OPTIONS],
-         "nosniff"
-      );
-
-      let body = to_bytes(js_response.into_body(), usize::MAX)
-         .await
-         .expect("reads the asset");
-      assert_eq!(&body[..], TEST_JS.as_bytes());
-
-      let css_response = get_asset("/assets/style.css").await;
-
-      assert_eq!(css_response.headers()[header::CONTENT_TYPE], "text/css",);
-      assert_eq!(css_response.headers()[header::CACHE_CONTROL], "no-store");
-      assert_eq!(
-         css_response.headers()[header::X_CONTENT_TYPE_OPTIONS],
-         "nosniff"
-      );
-
-      let body = to_bytes(css_response.into_body(), usize::MAX)
-         .await
-         .expect("reads the asset");
-      assert_eq!(&body[..], TEST_CSS.as_bytes());
+   struct TestServer {
+      server: Arc<Server>,
+      addr: SocketAddr,
+      thread: Option<thread::JoinHandle<()>>,
    }
 
-   #[tokio::test]
-   async fn serves_source_maps_and_their_sources() {
-      let response = get_asset("/assets/hello.js.map").await;
+   impl TestServer {
+      fn start(output: &Utf8PathBuf, assets_dir: &Utf8Path) -> Self {
+         let server = Arc::new(
+            Server::bind(
+               output.clone(),
+               assets_dir.to_owned(),
+               "127.0.0.1:0".parse().expect("valid address"),
+            )
+            .expect("binds test server"),
+         );
+         let addr = server.addr();
+         let thread_server = Arc::clone(&server);
+         let thread = thread::spawn(move || {
+            thread_server.run().expect("server runs");
+         });
 
-      assert_eq!(response.status(), StatusCode::OK);
-      assert_eq!(response.headers()[header::CONTENT_TYPE], "application/json");
-      assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+         TestServer {
+            server,
+            addr,
+            thread: Some(thread),
+         }
+      }
 
-      let response = get_asset("/assets/src/hello.ts").await;
-
-      assert_eq!(response.status(), StatusCode::OK);
-      assert_eq!(
-         response.headers()[header::CONTENT_TYPE],
-         "text/plain; charset=utf-8",
-      );
-
-      let body = to_bytes(response.into_body(), usize::MAX)
-         .await
-         .expect("reads the source map source");
-      assert_eq!(&body[..], TEST_TS.as_bytes());
+      fn get(&self, path: &str) -> HttpResponse {
+         let mut stream = TcpStream::connect(self.addr).expect("connects");
+         write!(
+            stream,
+            "GET {path} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n\r\n",
+            self.addr
+         )
+         .expect("writes request");
+         let mut raw = Vec::new();
+         stream.read_to_end(&mut raw).expect("reads response");
+         parse_response(&raw)
+      }
    }
 
-   #[tokio::test]
-   async fn missing_assets_keep_protective_headers() {
-      let response = get_asset("/assets/not-present.js").await;
+   impl Drop for TestServer {
+      fn drop(&mut self) {
+         self.server.shutdown();
+         if let Some(thread) = self.thread.take() {
+            thread.join().expect("server thread joins");
+         }
+      }
+   }
 
-      assert_eq!(response.status(), StatusCode::NOT_FOUND);
-      assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+   fn parse_response(raw: &[u8]) -> HttpResponse {
+      let split = raw
+         .windows(4)
+         .position(|window| window == b"\r\n\r\n")
+         .expect("response has headers");
+      let head = std::str::from_utf8(&raw[..split]).expect("headers are utf-8");
+      let mut lines = head.split("\r\n");
+      let status = lines
+         .next()
+         .expect("status line")
+         .split_whitespace()
+         .nth(1)
+         .expect("status code present")
+         .parse()
+         .expect("numeric status code");
+
+      let mut headers: HashMap<String, String> = HashMap::new();
+      for line in lines {
+         let (name, value) = line.split_once(':').expect("header has colon");
+         let entry = headers.entry(name.trim().to_ascii_lowercase()).or_default();
+         if !entry.is_empty() {
+            entry.push_str(", ");
+         }
+         entry.push_str(value.trim());
+      }
+
+      HttpResponse {
+         status,
+         headers,
+         body: raw[split + 4..].to_vec(),
+      }
+   }
+
+   #[test]
+   fn serves_assets_with_inferred_mime_types() {
+      let server = TestServer::start(
+         &Utf8PathBuf::from("/unused"),
+         Utf8Path::new(TEST_ASSETS_DIR),
+      );
+
+      let js_response = server.get("/assets/hello.js");
+
+      assert_eq!(js_response.status, 200);
+      assert_eq!(js_response.header("content-type"), Some("text/javascript"));
+      assert_eq!(js_response.header("cache-control"), Some("no-store"));
       assert_eq!(
-         response.headers()[header::X_CONTENT_TYPE_OPTIONS],
-         "nosniff"
+         js_response.header("x-content-type-options"),
+         Some("nosniff")
+      );
+      assert_eq!(js_response.body, TEST_JS.as_bytes());
+
+      let css_response = server.get("/assets/style.css");
+
+      assert_eq!(css_response.status, 200);
+      assert_eq!(css_response.header("content-type"), Some("text/css"));
+      assert_eq!(css_response.header("cache-control"), Some("no-store"));
+      assert_eq!(
+         css_response.header("x-content-type-options"),
+         Some("nosniff")
+      );
+      assert_eq!(css_response.body, TEST_CSS.as_bytes());
+   }
+
+   #[test]
+   fn serves_source_maps_and_their_sources() {
+      let server = TestServer::start(
+         &Utf8PathBuf::from("/unused"),
+         Utf8Path::new(TEST_ASSETS_DIR),
+      );
+
+      let map_response = server.get("/assets/hello.js.map");
+
+      assert_eq!(map_response.status, 200);
+      assert_eq!(
+         map_response.header("content-type"),
+         Some("application/json")
+      );
+      assert_eq!(map_response.header("cache-control"), Some("no-store"));
+
+      let ts_response = server.get("/assets/src/hello.ts");
+
+      assert_eq!(ts_response.status, 200);
+      assert_eq!(
+         ts_response.header("content-type"),
+         Some("text/plain; charset=utf-8")
+      );
+      assert_eq!(ts_response.body, TEST_TS.as_bytes());
+   }
+
+   #[test]
+   fn missing_assets_keep_protective_headers() {
+      let server = TestServer::start(
+         &Utf8PathBuf::from("/unused"),
+         Utf8Path::new(TEST_ASSETS_DIR),
+      );
+
+      let response = server.get("/assets/not-present.js");
+
+      assert_eq!(response.status, 404);
+      assert_eq!(response.header("cache-control"), Some("no-store"));
+      assert_eq!(response.header("x-content-type-options"), Some("nosniff"));
+   }
+
+   #[test]
+   fn serves_output_indexes_and_missing_files() {
+      let output = Utf8PathBuf::from_path_buf(std::env::temp_dir())
+         .expect("temp dir is utf-8")
+         .join(format!("lx-server-test-{}", std::process::id()));
+      std::fs::create_dir_all(output.join("nested")).expect("creates output dir");
+      std::fs::write(output.join("index.html"), "root").expect("writes root index");
+      std::fs::write(output.join("nested/index.html"), "nested")
+         .expect("writes nested index");
+
+      let server = TestServer::start(&output, Utf8Path::new(TEST_ASSETS_DIR));
+
+      let root = server.get("/");
+      assert_eq!(root.status, 200);
+      assert_eq!(root.body, b"root");
+      assert_eq!(root.header("content-type"), Some("text/html"));
+
+      let nested = server.get("/nested/");
+      assert_eq!(nested.status, 200);
+      assert_eq!(nested.body, b"nested");
+
+      let missing = server.get("/not-present");
+      assert_eq!(missing.status, 404);
+
+      std::fs::remove_dir_all(&output).expect("removes output dir");
+   }
+
+   fn read_until(stream: &mut TcpStream, delimiter: &[u8], mut buf: Vec<u8>) -> Vec<u8> {
+      let mut chunk = [0_u8; 1024];
+      while !buf
+         .windows(delimiter.len())
+         .any(|window| window == delimiter)
+      {
+         let read = stream.read(&mut chunk).expect("reads from server");
+         assert_ne!(read, 0, "connection closed before delimiter");
+         buf.extend_from_slice(&chunk[..read]);
+      }
+      buf
+   }
+
+   #[test]
+   fn live_reload_sse_sends_reload_payload() {
+      let server = TestServer::start(
+         &Utf8PathBuf::from("/unused"),
+         Utf8Path::new(TEST_ASSETS_DIR),
+      );
+      let mut stream = TcpStream::connect(server.addr).expect("connects");
+      stream
+         .set_read_timeout(Some(Duration::from_secs(5)))
+         .expect("sets read timeout");
+      write!(
+         stream,
+         "GET /live-reload HTTP/1.1\r\nHost: localhost\r\n\r\n"
+      )
+      .expect("writes request");
+
+      let raw = read_until(&mut stream, b"\r\n\r\n", Vec::new());
+      let header_end = raw
+         .windows(4)
+         .position(|window| window == b"\r\n\r\n")
+         .expect("headers end");
+      let head = std::str::from_utf8(&raw[..header_end]).expect("headers are utf-8");
+      assert!(head.starts_with("HTTP/1.1 200 OK"));
+      assert!(
+         head
+            .to_ascii_lowercase()
+            .contains("content-type: text/event-stream")
+      );
+      assert!(
+         head
+            .to_ascii_lowercase()
+            .contains("cache-control: no-store")
+      );
+
+      let path = SitePath::from_absolute(
+         camino::Utf8Path::new("/site"),
+         camino::Utf8Path::new("/site/public/index.html"),
+      )
+      .expect("path inside site");
+      let outcome = server.server.rebuild_bus().send(Rebuild::Success {
+         for_changes: RebuiltFor { paths: vec![path] },
+      });
+      assert_eq!(outcome.successfully, 1);
+      assert!(outcome.unsuccessfully_because.is_empty());
+
+      let body = read_until(&mut stream, b"\n\n", raw[header_end + 4..].to_vec());
+      let event_end = body
+         .windows(2)
+         .position(|window| window == b"\n\n")
+         .expect("event ends");
+      let event = std::str::from_utf8(&body[..event_end]).expect("event is utf-8");
+      assert_eq!(
+         event,
+         r#"data: {"Reload":{"rebuilt_for":{"paths":["public/index.html"]}}}"#
       );
    }
 }

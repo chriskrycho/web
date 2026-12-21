@@ -22,55 +22,24 @@ const LEVEL_VALUES: Array<number> = Object.values(Level);
 
 const LS_KEY = 'lx:logLevel';
 
-// Because if `@types/node` ends up anywhere in the program somehow, this won’t compile
-// correctly if it says “number”. Annoyingly. difficult to fix in a JS-only setup.
-type Interval = ReturnType<typeof setInterval>;
-
-let reconnectInterval: Interval | null = null;
-
-let ws: WebSocket | null = null;
+let events: EventSource | null = null;
 
 connect();
 
 function connect() {
-   const endpoint = new URL('/live-reload', location.href);
-   endpoint.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-   ws = new WebSocket(endpoint);
-   debug('created WebSocket instance');
+   events = new EventSource('/live-reload');
+   debug('created EventSource instance');
 
-   ws.addEventListener('open', (event) => {
-      debug('WebSocket connection opened');
+   events.addEventListener('open', (event) => {
+      debug('EventSource connection opened');
       trace(event);
-      if (reconnectInterval) {
-         clearInterval(reconnectInterval);
-         reconnectInterval = null;
-      }
    });
 
-   ws.addEventListener('error', (event) => {
+   events.addEventListener('error', (event) => {
       error('error:', event);
    });
 
-   ws.addEventListener('close', (closeEvent) => {
-      let message = `closed because ${closeEvent.reason}`;
-      if (closeEvent.wasClean) {
-         debug(message);
-      } else {
-         // might handle this distinctively for expected closures.
-         error(message, closeEvent.code);
-      }
-      trace(closeEvent);
-
-      if (!reconnectInterval) {
-         info('connection closed');
-         reconnectInterval = setInterval(() => {
-            debug('attempting to reconnect…');
-            connect();
-         }, 5_000);
-      }
-   });
-
-   ws.addEventListener('message', (message) => {
+   events.addEventListener('message', (message) => {
       console.log('got message', message);
       // TODO:
       //
@@ -79,9 +48,9 @@ function connect() {
       let payload;
       try {
          payload = JSON.parse(message.data);
-         debug('Parsed JSON payload of WebSocket message', payload);
+         debug('Parsed JSON payload of EventSource message', payload);
       } catch (e) {
-         error('Error deserializing WebSocket message', e);
+         error('Error deserializing EventSource message', e);
       }
 
       if (payload.Reload) {
@@ -90,7 +59,7 @@ function connect() {
       }
    });
 
-   debug('added all WebSocket listeners');
+   debug('added all EventSource listeners');
 }
 
 export function setLogLevel(value: Level) {
