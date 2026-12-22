@@ -39,6 +39,10 @@
    margin-bottom: var(--fs-3);
 }
 
+.prose h2 + h3 {
+   margin-top: var(--fs-1);
+}
+
 .prose h4 {
    font-size: var(--fs0);
    font-style: italic;

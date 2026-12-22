@@ -14,6 +14,10 @@
 
       grid-template-columns: subgrid;
 
+      header {
+         grid-column: 2 / -2;
+      }
+
       header h1 {
          font-weight: 600;
       }
@@ -40,17 +44,20 @@
       }
 
       header h2 {
-         font-family: var(--sanomat-stack);
+         font-family: var(--frame-head-stack);
+         line-height: var(--heading-lh);
          font-style: italic;
-         font-weight: 500;
+         font-weight: 400;
          margin: 0;
          padding: 0;
       }
 
       header h3 {
-         font-family: var(--frame-head-stack);
-         font-weight: 400;
-         margin: 0;
+         font-family: var(--sanomat-stack);
+         line-height: var(--heading-lh);
+         font-size: var(--fs1);
+         font-weight: 300;
+         margin: var(--fs-1) 0 0;
          padding: 0;
       }
    }

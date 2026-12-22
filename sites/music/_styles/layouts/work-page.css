@@ -1,12 +1,16 @@
 /* Consider resetting scoping using scoped styles once they are generally available. */
 .work-page {
    .work-title {
+      font-family: var(--frame-head-stack);
       font-style: italic;
+      font-weight: 500;
+      line-height: var(--heading-lh);
    }
 
    .work-info {
-      font-family: var(--frame-head-stack);
-      font-weight: 400;
+      font-family: var(--sanomat-stack);
+      font-weight: 300;
+      line-height: var(--heading-lh);
    }
 
    .work-date {

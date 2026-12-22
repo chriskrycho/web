@@ -18,6 +18,10 @@
    --fs3: 36px;
    --fs4: 47px;
    --fs5: 63px;
+
+   --text-lh: 1.4;
+   --text-alt-lh: 1.3;
+   --heading-lh: 1.2;
 }
 
 @media screen and (min-width: 960px) {
