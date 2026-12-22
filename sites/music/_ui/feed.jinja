@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <feed xmlns='http://www.w3.org/2005/Atom' xml:base="{{config.url}}">
-   <title>{{resolved_title(data.title, config.title)}}</title>
+   <title>{{ data.title }}</title>
    <id>{{config.url}}</id>
    <link href='{{- config.url -}}' />
    <link href='{{- item.url -}}' rel='self' />
