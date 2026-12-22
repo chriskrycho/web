@@ -467,14 +467,28 @@ impl<'e> IntoIterator for State<'e, '_> {
                   .into(),
             );
 
-            if let Some(End(TagEnd::Paragraph)) = emitted.events.last() {
-               let p = emitted.events.pop().unwrap();
-               emitted.events.push(backrefs);
-               emitted.events.push(p);
-               events.append(&mut emitted.events);
-            } else {
-               events.append(&mut emitted.events);
-               events.push(backrefs);
+            // Handle the case where a footnote backref would end up rendered wiredly by
+            // not being included in a paragraph.
+            match emitted.events.pop() {
+               // If the last event is `</p>`, push the backrefs *before* it.
+               Some(end @ End(TagEnd::Paragraph)) => {
+                  events.append(&mut emitted.events);
+                  events.push(backrefs);
+                  events.push(end);
+               }
+
+               // Otherwise, push them *after* the last item.
+               Some(other) => {
+                  events.append(&mut emitted.events);
+                  events.push(other);
+                  events.push(backrefs);
+               }
+
+               // If there was no last event emitted, there were also no earlier events
+               // emitted, so just push in the backrefs. (Seems weird.)
+               None => {
+                  events.push(backrefs);
+               }
             }
 
             events.push(End(TagEnd::Item));
