@@ -1,9 +1,9 @@
 //! Implement Markdown transformation as a two-pass operation.
 //!
-//! 1. Handle two concerns:
-//!     - metadata extraction (exposed to callers)
-//!     - footnote extraction (managed wholly internally)
-//! 2. Perform "transform" operations using the result of (1):
+//! - [`first_pass`]:
+//!     - extract metadata (exposed to callers)
+//!     - extract footnotes (managed wholly internally)
+//! - [`second_pass`]: Perform "transform" operations using the result of (1):
 //!     - Rewrite the text of the document using a supplied templating language,
 //!       if any (notably: applying this *only* to text nodes!).
 //!     - Apply syntax highlighting.

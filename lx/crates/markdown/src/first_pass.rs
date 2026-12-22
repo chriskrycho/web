@@ -1,3 +1,8 @@
+//! The first pass:
+//!
+//! - metadata extraction (exposed to callers)
+//! - footnote extraction (managed wholly internally)
+
 use std::{collections::HashMap, fmt::Debug};
 
 use pulldown_cmark::{CowStr, Event as CmarkEvent, MetadataBlockKind, Tag, TagEnd};

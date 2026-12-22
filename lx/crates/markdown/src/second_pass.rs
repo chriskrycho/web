@@ -1,3 +1,9 @@
+//! Rewrite the text of the document using a supplied templating language, if
+//! any (notably: applying this *only* to text nodes!).
+//!
+//! - Apply syntax highlighting.
+//! - Emit footnotes.
+
 use std::error;
 use std::fmt::Write;
 use std::num::{NonZeroUsize, ParseIntError};
