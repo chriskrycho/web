@@ -44,7 +44,7 @@ That’s right: starting with this issue (though it applies to old issues, too),
 
 ## 🎵 Other notes
 
-The aforementioned uncle is Thaddeus Corea.[^2] He’s been encouraging my work on musical things since I was in high school, and I started poking at hiring an orchestra to record [<cite>Fanfare for a New Era of American Spaceflight<cite>](https://music.chriskrycho.com/works/fanfare-2023/) in part because of his suggestion. If any of you happen to be in need of music production, mixing, etc.—or know someone who does—, he’s good at it, so check out his [Jaguar Recording Studio](https://thaddeuscorea.com).
+The aforementioned uncle is Thaddeus Corea.[^2] He’s been encouraging my work on musical things since I was in high school, and I started poking at hiring an orchestra to record [<cite>Fanfare for a New Era of American Spaceflight</cite>](https://music.chriskrycho.com/works/fanfare-2023/) in part because of his suggestion. If any of you happen to be in need of music production, mixing, etc.—or know someone who does—, he’s good at it, so check out his [Jaguar Recording Studio](https://thaddeuscorea.com).
 
 That also puts me in mind of my acquaintance [Matthew Clark](https://www.matthewclark.net), a musician and author who has ended up connected with [our church](https://www.holytrinityanglican.church) and the [arts society](https://www.anselmsociety.org) adjacent to it, because Matthew was the other half of the reason I ended up recording that fanfare with the Budapest Scoring Orchestra! He’s worth giving a listen and perhaps a read!
 

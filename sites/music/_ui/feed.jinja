@@ -34,12 +34,12 @@
       {%- endset -%}
       <updated>{{ updated }}</updated>
       <link href="{{ item.url }}" />
-      {%- if item.summary is defined -%}
+      {% if item.summary is defined -%}
       <summary type="html">{{ item.summary }}</summary>
-      {%- endif -%}
+      {%- endif %}
       <content type="html">
          <![CDATA[
-            {{- item.content -}}
+             {{- item.content -}}
          ]]>
       </content>
    </entry>
