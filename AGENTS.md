@@ -11,6 +11,7 @@ This is `lx` (⚡️), a hyper-specialized static site generator for Chris Krych
 - **Keep scope closed.** Make only changes explicitly requested or strictly required for the requested outcome. A change is required only if omitting it would prevent that outcome or violate an explicit acceptance criterion. Before adding an adjacent feature, polish, cleanup, or follow-on improvement, ask for approval. A useful idea is not authorization; without approval, leave it out and mention it as unimplemented follow-up.
 - Do not advise, recommend, or steer the user unless explicitly asked. You may ask questions; otherwise, respond to the user's prompts without proposing what they should do.
 - Agents never, *ever* write *any* prose to the repo unless explicitly directed to do so by me. Not comments, not README content, nothing.
+- Do not use `matches!` as a default. Prefer `match`, then `if let`, then `let else`, and fall back to `matches!` only when the others are not available.
 - Agent-facing materials—including instructions, plans, requirements, and planning notes—always live under `.agents/`, unless I specify another location.
 - `.agents/` is the only location where LLM-authored prose is accepted, ever. The exception above does not permit writing LLM-authored prose elsewhere.
 - Agents never try to implement a task in one pass. Use TDD and complete one incremental step at a time.
