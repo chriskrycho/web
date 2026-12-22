@@ -86,6 +86,7 @@ impl Serialize for Item<'_> {
       };
       item.serialize_field("date", &date)?;
       item.serialize_field("url", &self.url)?;
+      item.serialize_field("content", &self.content.as_ref())?;
       item.end()
    }
 }

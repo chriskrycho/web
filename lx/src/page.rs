@@ -389,6 +389,16 @@ pub enum ItemContent {
    Raw(String),
 }
 
+impl AsRef<str> for ItemContent {
+   fn as_ref(&self) -> &str {
+      match self {
+         Self::Page(page) => page.content.as_ref(),
+         Self::Post(post) => post.page.content.as_ref(),
+         Self::Raw(source) => &source,
+      }
+   }
+}
+
 /// A fully resolved representation of a page.
 ///
 /// In this struct, the metadata has been parsed and resolved, and the content has been
