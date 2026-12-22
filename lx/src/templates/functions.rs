@@ -38,8 +38,6 @@ pub(crate) fn add_all(env: &mut minijinja::Environment<'_>) {
    env.add_function("description", description);
    env.add_function("fdbg", fancy_debug);
    env.add_function("copyright", copyright);
-
-   env.add_filter("sort_items", sort_items);
 }
 
 fn resolved_title(page_title: Option<String>, site_title: String) -> String {
@@ -73,60 +71,6 @@ fn copyright(build_date: Value) -> Result<String, minijinja::Error> {
       String::new()
    };
    Ok(format!("Copyright © 2026{continuation} Chris Krycho"))
-}
-
-// TODO: I should be able to assume collections are already sorted! There is
-// no reason *ever* to manually sort them in-template; at most I would want to
-// *reverse* the sort, but a pre-sorted collection type should make it cheap
-// to do that with an iterator that can just use `Iterator::rev()`. This is a
-// classic LLM pessimization, in other words.
-//
-// Additionally, items should be `Item` or a “view” thereof, *not* an arbitrary
-// `Value` on which we need to perform this kind of operation. Supporting the
-// above trivially is one of the very reasons we should go that way!
-fn sort_items(
-   items: Value,
-   Serde(order): Serde<Order>,
-) -> Result<Value, minijinja::Error> {
-   let pairs = items
-      .as_object()
-      .and_then(|items| items.try_iter_pairs())
-      .ok_or_else(|| {
-         minijinja::Error::new(
-            minijinja::ErrorKind::InvalidOperation,
-            "sort_items expects a collection item map",
-         )
-      })?;
-   let mut items = pairs
-      .map(|(_, item)| {
-         let date = item.get_attr("date")?;
-         let date = if date.is_none() { None } else { Some(date) };
-         let path = item.get_attr("url")?.to_string();
-         Ok((date, path, item))
-      })
-      .collect::<Result<Vec<_>, minijinja::Error>>()?;
-
-   items.sort_by(|(left_date, left_path, _), (right_date, right_path, _)| {
-      let dates = match (left_date, right_date) {
-         (None, None) => std::cmp::Ordering::Equal,
-         (None, Some(_)) => std::cmp::Ordering::Less,
-         (Some(_), None) => std::cmp::Ordering::Greater,
-         (Some(left), Some(right)) => {
-            left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal)
-         }
-      };
-      let dates = match order {
-         Order::OldFirst => dates,
-         Order::NewFirst => dates.reverse(),
-      };
-      dates.then_with(|| left_path.cmp(right_path))
-   });
-
-   Ok(items
-      .into_iter()
-      .map(|(_, _, item)| item)
-      .collect::<Vec<_>>()
-      .into())
 }
 
 impl Serialize for Item<'_> {
