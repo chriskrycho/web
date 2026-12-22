@@ -35,7 +35,9 @@ I hope to return to that piece in 2025 and produce a better recording of it and 
 
 In the early spring, I composed and released [<cite>The Desert</cite>](https://music.chriskrycho.com/desert-2024.html), a short solo piano work inspired by Lent:
 
-https://music.apple.com/us/album/the-desert/1731401721?i=1731401722
+<figure>
+<iframe class="embed apple-music" allow="autoplay *; encrypted-media *;" frameborder="0" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/the-desert/1731401721?i=1731401722"></iframe>
+</figure>
 
 I wrote a bit about that [on my blog](https://v5.chriskrycho.com/elsewhere/the-desert/), because I had not yet launched a dedicated website *or* this newsletter!
 
@@ -81,9 +83,13 @@ Second, for the past few years, we have been huge fans of Psallos, a group of Ch
 
 I expect that even those of you who are not Christians will find much to appreciate in these!
 
-https://music.apple.com/us/album/come-thou-long-expected-jesus/1773428875?i=1773428879
+<figure>
+<iframe class="embed apple-music" allow="autoplay *; encrypted-media *;" frameborder="0" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/come-thou-long-expected-jesus/1773428875?i=1773428879"></iframe>
+</figure>
 
-https://music.apple.com/us/album/of-the-fathers-love-begotten/1773620074?i=1773620077
+<figure>
+<iframe class="embed apple-music" allow="autoplay *; encrypted-media *;" frameborder="0" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/of-the-fathers-love-begotten/1773620074?i=1773620077"></iframe>
+</figure>
 
 The tracks are of course available everywhere, but those are Apple Music links for the reasons I detailed in the August 2024 issue: [Songwhip is Dead; Long Live… iTunes?](https://newsletter.music.chriskrycho.com/archive/august-2024-songwhip-is-dead/). If you enjoy those tracks or the albums they are a part of, please buy them on [Bandcamp](https://psallos.bandcamp.com/) to support their work most directly!
 

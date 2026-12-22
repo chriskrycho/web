@@ -27,8 +27,6 @@ You can also [unsubscribe](https://buttondown.email/music-by-chris-krycho) any t
 
 For this month, something a little different than my usual essay: some reflections on the craft in more concrete terms.
 
-(The video version of this will be up in a day or two. Unfortunately, I came down with a chest cold on December 30th, which is making it hard to record a video!)
-
 ### Doing the work
 
 I was, for the most part, able to actually just *get the work done* this year, thanks to the rhythm I found [back in October 2024](https://newsletter.music.chriskrycho.com/archive/october-2024-the-rhythm-of-the-work/). For most of the year, I would get up, do my morning devotions, and then spend 20–30 minutes composing, mostly working on the symphony. Even with disruptions caused by a nasty herniated disc issue in my lower back (which you can read more about that [here](https://v5.chriskrycho.com/journal/2025-in-review/health-and-fitness/) if you care to), I was able to make steady progress for *most* of the year—the only exceptions being June and much of October, November, and December, when both the pain and resulting disruption to sleep and life from my herniated disc were at their worst.
@@ -97,7 +95,9 @@ Net, I have not yet decided how I will approach this space in 2026, but if I had
 
 Just one recommendation this month: the [Miró Quartet](https://miroquartet.com)’s lovely Christmas album [<cite>Hearth</cite>](https://miroquartet.com/music/recordings/hearth). The quarter commissioned 15—*fif-teen!*—different composers to create arrangements of classic Christmas music. Subscribers may recognize Kevin Puts and Anna Clyne as composers I have recommended in the past. The long list of others has given me a nice baker’s dozen of composers whose other works I’m eager to dig into in the new year. Perhaps the standout arrangement (not to say the *best*, but the one that will rightly hook you for the rest of it) on the album is of “Deck the Halls”:
 
-https://music.apple.com/us/album/deck-the-halls-arr-for-string-quartet-by-karl-mitze/1837426544?i=1837426676
+<figure>
+<iframe class="embed apple-music" allow="autoplay *; encrypted-media *;" frameborder="0" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/deck-the-halls-arr-for-string-quartet-by-karl-mitze/1837426544?i=1837426676"></iframe>
+</figure>
 
 ---- 
 

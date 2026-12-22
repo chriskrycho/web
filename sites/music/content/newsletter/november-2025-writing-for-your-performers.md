@@ -92,7 +92,9 @@ And at the same time, I’ll have in the back of my head this question: How migh
 
 This past week, [Brooke Fraser](https://www.brookefraser.com) released a live recording album, [~<cite>~Brooke Fraser – Live With the Auckland Philharmonia~</cite>~](https://music.apple.com/us/album/brooke-fraser-live-with-the-auckland-philharmonia/1849815583):
 
-https://music.apple.com/us/album/c-s-lewis-song-feat-auckland-philharmonia-live/1849815583?i=1849815915
+<figure>
+<iframe class="embed apple-music" allow="autoplay *; encrypted-media *;" frameborder="0" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/c-s-lewis-song-feat-auckland-philharmonia-live/1849815583?i=1849815915"></iframe>
+</figure>
 
 I very much enjoyed Fraser’s early work, and while I found her later work less compelling, this presentation of it made even those later projects work for me. It may or may not work for you if you’re a long-time fan: these arrangements are quite different from the originals. (They mostly did *not* land with my wife, for example!)
 
@@ -108,7 +110,9 @@ I listened to this start to finish on the drive out to my sister’s house for T
 
 If you haven’t listened to any of the Mountain Goats before, you may find this a bit strange. But it’s worth it! Treat this album as a kind of musical narrative and embrace the quirks and you’ll find something worth coming back to (and an oeuvre worth exploring further). Check out the first track, “Overture”:
 
-https://music.apple.com/us/album/overture/1834009766?i=1834009767
+<figure>
+<iframe class="embed apple-music" allow="autoplay *; encrypted-media *;" frameborder="0" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/overture/1834009766?i=1834009767"></iframe>
+</figure>
 
 ---- 
 
@@ -116,7 +120,9 @@ When I learned that [Kevin Puts](https://www.kevinputs.com) had written a 24-par
 
 I heartily encourage you to do the same!
 
-https://music.apple.com/us/album/kevin-puts-emily-no-prisoner-be/1848842851
+<figure>
+<iframe class="embed apple-music" allow="autoplay *; encrypted-media *;" frameborder="0" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/kevin-puts-emily-no-prisoner-be/1848842851"></iframe>
+</figure>
 
 (I previously mentioned Puts’ excellent collaboration with Time for Three [<cite>Contact</cite>](https://www.kevinputs.com/works/contact) on the album [<cite>Letters for the Future</cite>](https://www.kevinputs.com/album/letters-for-the-future) back in [my February 2025 issue: Work Harder](https://newsletter.music.chriskrycho.com/archive/february-2025-note-to-self-work-harder/). If you didn’t check out that album then, do it now!)
 

@@ -77,7 +77,9 @@ Ephraim Radner’s essay [The Substance of Our Lives](https://firstthings.com/th
 
 My word: Camille Pépin’s Laniakea and La Source d’Yggdrasil—both appearing on the album [Les Eaux célestes](https://music.apple.com/us/album/p%C3%A9pin-les-eaux-c%C3%A9lestes/1669025285)—are *wonderful*.
 
-https://music.apple.com/us/album/la-source-dyggdrasil/1669025285?i=1669025752
+<figure>
+<iframe class="embed apple-music" allow="autoplay *; encrypted-media *;" frameborder="0" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/la-source-dyggdrasil/1669025285?i=1669025752"></iframe>
+</figure>
 
 So is her Aether, concerto pour harpe, marimba et orchestre, conducted on [a 2023 recording](https://music.apple.com/us/album/%C5%93uvres-orchestrales-de-fanny-mendelssohn-germaine/1688291485) by Chloé Dufresne, the new music director at our local [Colorado Springs Philharmonic](https://csphilharmonic.org)—who introduced us all to Pépin’s work at the concert opener. What a delightful surprise it was to discover her involvement with the recording of Aether!
 

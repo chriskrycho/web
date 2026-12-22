@@ -61,7 +61,9 @@ I hope you enjoy the piece when it goes live on Good Friday, and I look forward 
 
 A discovery earlier this month that is *wildly* different from most of my listening, and quite good but very specific: [Grace Davidson](https://gracedavidsonsoprano.com) has a *beautiful* soprano voice, and [the album <cite>Grace</cite>](https://music.apple.com/us/album/grace/1550348586) is a collaboration with composer Patrick Thomas Hawes which features her voice as an *instrument* in small chamber ensemble settings. These are not “songs” as you would normally think of them; they are more akin to what you might think of as works for solo flute or solo violin, but for a soprano vocalist instead.
 
-https://music.apple.com/us/album/grace/1550348586
+<figure>
+<iframe class="embed apple-music" allow="autoplay *; encrypted-media *;" frameborder="0" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/grace/1550348586"></iframe>
+</figure>
 
 I very much enjoyed this, and it also gave me a good excuse to start poking at some of Patrick Hawes’ works, which were new to me and are *very* good, including a great deal of sacred and other choral music.
 
