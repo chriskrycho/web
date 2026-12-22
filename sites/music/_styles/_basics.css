@@ -37,6 +37,7 @@ figure {
    img {
       box-shadow: var(--box-shadow);
       border-radius: 2pt;
+      margin-inline: auto;
    }
 
    .embed {
