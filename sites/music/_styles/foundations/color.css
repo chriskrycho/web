@@ -22,6 +22,10 @@
    --light-gray-0: oklch(95% 0.001 246.48);
 
    --gold: oklch(82.16% 0.148 73.12);
+   --gold-1: oklch(92.16% 0.148 73.12);
+   --gold-2: oklch(96.16% 0.1 73.12);
+   --gold-3: oklch(98.16% 0.01 73.12);
+   --gold-4: oklch(99.16% 0.005 73.12);
    --gold-darker: oklch(72.16% 0.1 73.12);
    --tan: oklch(68.99% 0.073 67.54);
    --brown: oklch(35.71% 0.033 55.12);
@@ -30,6 +34,7 @@
    --bg-secondary: var(--bright-blue-2);
    --bg-alt: var(--blue);
    --fg: var(--blue);
+   --fg-2: var(--bright-blue-3);
    --fg-secondary: var(--golden-white);
    --fg-alt: var(--light-gray-0);
 
@@ -48,6 +53,7 @@
       --fg: var(--golden-white);
       --bg-alt: var(--bright-blue-3);
       --fg-alt: var(--bluish-white);
+      --fg-2: var(--light-gray-1);
 
       --code-bg: var(--blue-2);
       --code-block-bg: var(--blue-2);

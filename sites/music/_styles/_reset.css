@@ -80,7 +80,8 @@ h6 {
    line-height: 1;
 }
 
-ul {
+ul,
+ol {
    padding-inline-start: 0;
 }
 
