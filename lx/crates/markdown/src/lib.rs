@@ -370,6 +370,14 @@ mod tests {
    }
 
    #[test]
+   fn escapes_ampersands_in_markdown_text() {
+      assert_eq!(
+         render_html("Links &c. and R&D"),
+         "<p>Links &amp;c. and R&amp;D</p>\n"
+      );
+   }
+
+   #[test]
    fn rejects_malformed_line_selectors() {
       for selector in ["abc", "0", "3-1", "1,"] {
          let src = format!("```rust:{selector}\nfn main() {{}}\n```\n");

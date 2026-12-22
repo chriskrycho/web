@@ -146,7 +146,7 @@ impl<'e> State<'e, '_> {
                   None => {
                      let rewritten = rewrite(text.as_ref())
                         .map_err(|source| Error::Postprocess { source })?;
-                     self.events.push(Html(rewritten.into()));
+                     self.events.push(Text(rewritten.into()));
                   }
                };
                Ok(HandledEvent::Normally)
