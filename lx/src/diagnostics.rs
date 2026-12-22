@@ -82,9 +82,9 @@ mod tests {
    fn render_template_error() -> build::Error {
       page::Failure {
          path: Utf8PathBuf::from("content/post.md"),
-         source: page::Error::RenderTemplate {
+         source: Box::new(page::Error::RenderTemplate {
             path: Utf8PathBuf::from("post/index.html"),
-            source: templates::Error::Render {
+            source: Box::new(templates::Error::Render {
                layout: String::from("post.jinja"),
                source: minijinja::Error::new(
                   minijinja::ErrorKind::InvalidOperation,
@@ -95,10 +95,10 @@ mod tests {
                   Arc::<str>::from("template {{ boom }}\n"),
                ),
                span: (12, 4).into(),
-            },
+            }),
             template: None,
             span: None,
-         },
+         }),
       }
       .into()
    }
@@ -134,10 +134,10 @@ mod tests {
    fn renders_the_fix_for_a_bad_extension() {
       let failure = page::Failure {
          path: Utf8PathBuf::from("content/pages/404.md"),
-         source: page::Error::UnsupportedHtmlExtension {
+         source: Box::new(page::Error::UnsupportedHtmlExtension {
             path: Utf8PathBuf::from("404.htm"),
             suggestion: Utf8PathBuf::from("404.html"),
-         },
+         }),
       };
 
       assert_eq!(
@@ -164,9 +164,9 @@ mod tests {
 
       let failure = page::Failure {
          path: Utf8PathBuf::from("content/bad.md"),
-         source: page::Error::MetadataParsing {
+         source: Box::new(page::Error::MetadataParsing {
             source: parse_error,
-         },
+         }),
       };
 
       let rendered = render(Report::new(failure), Context::Tty { color_safe: false });

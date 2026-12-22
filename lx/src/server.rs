@@ -603,7 +603,7 @@ pub enum Error {
    #[error("Build error")]
    Build {
       #[from]
-      source: build::Error,
+      source: Box<build::Error>,
    },
 
    #[error(transparent)]

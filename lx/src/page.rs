@@ -29,7 +29,7 @@ pub fn prepare<'e>(
 ) -> Result<Prepared<'e>, Failure> {
    prepare_inner(source, cascade, config).map_err(|error| Failure {
       path: source.failure_path(),
-      source: error,
+      source: Box::new(error),
    })
 }
 
@@ -216,7 +216,7 @@ impl<'e> Prepared<'e> {
                   .map(Content::FromMd)
                   .map_err(|source| Failure {
                      path,
-                     source: Error::RenderMarkdown { source },
+                     source: Box::new(Error::RenderMarkdown { source }),
                   })?
                }
 
@@ -224,7 +224,7 @@ impl<'e> Prepared<'e> {
                   .map(Content::FromTemplate)
                   .map_err(|source| Failure {
                      path,
-                     source: Error::Postprocess { source },
+                     source: Box::new(Error::Postprocess { source }),
                   })?,
             };
 
@@ -394,7 +394,7 @@ impl AsRef<str> for ItemContent {
       match self {
          Self::Page(page) => page.content.as_ref(),
          Self::Post(post) => post.page.content.as_ref(),
-         Self::Raw(source) => &source,
+         Self::Raw(source) => source,
       }
    }
 }
@@ -458,7 +458,7 @@ impl<'s> Item<'s> {
             let output_paths =
                OutputPaths::new(None, source).map_err(|error| Failure {
                   path: source.failure_path(),
-                  source: error,
+                  source: Box::new(error),
                })?;
             (ItemContent::Raw(content), output_paths)
          }
@@ -482,14 +482,14 @@ impl<'s> Item<'s> {
             .map_err(|source| {
                let (template, span) = match &source {
                   templates::Error::Render { template, span, .. } => {
-                     (Some(template.clone()), Some(span.clone()))
+                     (Some(template.clone()), Some(*span))
                   }
                   _ => (None, None),
                };
 
                Error::RenderTemplate {
                   path: self.source.failure_path(),
-                  source,
+                  source: Box::new(source),
                   template,
                   span,
                }
@@ -500,7 +500,7 @@ impl<'s> Item<'s> {
       }
       .map_err(|error| Failure {
          path: self.source.failure_path(),
-         source: error,
+         source: Box::new(error),
       })
    }
 
@@ -705,7 +705,7 @@ impl<'a> From<&'a Item<'a>> for PostLink<'a> {
 #[diagnostic(forward(source))]
 pub struct Failure {
    pub path: Utf8PathBuf,
-   pub source: Error,
+   pub source: Box<Error>,
 }
 
 #[derive(Error, Debug, Diagnostic)]
@@ -751,7 +751,7 @@ pub enum Error {
    #[error("could not render template for item at {path}")]
    RenderTemplate {
       path: Utf8PathBuf,
-      source: templates::Error,
+      source: Box<templates::Error>,
       #[source_code]
       template: Option<NamedSource<Arc<str>>>,
       #[label]
@@ -1352,19 +1352,15 @@ mod tests {
       let lower = source("content/feed.lx.htm", "body");
       assert!(matches!(
          prepare(&lower, &cascade(), &config()),
-         Err(Failure {
-            source: Error::UnsupportedHtmlExtension { .. },
-            ..
-         })
+         Err(Failure { source, .. })
+            if matches!(source.as_ref(), Error::UnsupportedHtmlExtension { .. })
       ));
 
       let upper = source("content/feed.lx.HTM", "body");
       assert!(matches!(
          prepare(&upper, &cascade(), &config()),
-         Err(Failure {
-            source: Error::UnsupportedHtmlExtension { .. },
-            ..
-         })
+         Err(Failure { source, .. })
+            if matches!(source.as_ref(), Error::UnsupportedHtmlExtension { .. })
       ));
 
       let html = source("content/page.lx.html", "body");
@@ -1374,10 +1370,8 @@ mod tests {
          source("content/feed.lx.xml", "---\npermalink: feed.htm\n---\nbody");
       assert!(matches!(
          prepare(&permalink, &cascade(), &config()),
-         Err(Failure {
-            source: Error::UnsupportedHtmlExtension { .. },
-            ..
-         })
+         Err(Failure { source, .. })
+            if matches!(source.as_ref(), Error::UnsupportedHtmlExtension { .. })
       ));
    }
 
@@ -1390,10 +1384,8 @@ mod tests {
 
       assert!(matches!(
          prepare(&page, &cascade(), &config()),
-         Err(Failure {
-            source: Error::UnsupportedHtmlExtension { .. },
-            ..
-         })
+         Err(Failure { source, .. })
+            if matches!(source.as_ref(), Error::UnsupportedHtmlExtension { .. })
       ));
    }
 
@@ -1469,7 +1461,7 @@ mod tests {
 
    #[test]
    fn renders_layouts_with_build_context() {
-      let sources = vec![
+      let sources = [
          post("a", "2022-01-01T00:00:00-05:00"),
          post("b", "2023-01-01T00:00:00-05:00"),
       ];
@@ -1813,10 +1805,8 @@ mod tests {
 
       assert!(matches!(
          prepare(&source, &cascade(), &config()),
-         Err(Failure {
-            source: Error::MetadataParsing { .. },
-            ..
-         })
+         Err(Failure { source, .. })
+            if matches!(source.as_ref(), Error::MetadataParsing { .. })
       ));
    }
 
@@ -1826,10 +1816,8 @@ mod tests {
 
       assert!(matches!(
          prepare(&source, &cascade(), &config()),
-         Err(Failure {
-            source: Error::UnclosedFrontMatter,
-            ..
-         })
+         Err(Failure { source, .. })
+            if matches!(source.as_ref(), Error::UnclosedFrontMatter)
       ));
    }
 
@@ -1839,10 +1827,8 @@ mod tests {
 
       assert!(matches!(
          prepare(&source, &cascade(), &config()),
-         Err(Failure {
-            source: Error::MetadataParsing { .. },
-            ..
-         })
+         Err(Failure { source, .. })
+            if matches!(source.as_ref(), Error::MetadataParsing { .. })
       ));
    }
 

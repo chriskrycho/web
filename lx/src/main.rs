@@ -85,7 +85,7 @@ fn run() -> Result<(), Error> {
             return Err(Error::MissingSourceDirectory(directory));
          }
 
-         serve(directory, port).map_err(|error| *error)?;
+         serve(directory, port).map_err(|error| Box::new(*error))?;
          Ok(())
       }
 
@@ -314,7 +314,7 @@ enum Error {
    Styles(#[from] style::Error),
 
    #[error(transparent)]
-   Server(#[from] server::Error),
+   Server(#[from] Box<server::Error>),
 
    #[error(transparent)]
    NonUtf8Path(#[from] camino::FromPathBufError),

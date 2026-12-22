@@ -200,7 +200,7 @@ pub fn build(
    let archive = Archive::new(items.iter()).map_err(Error::from)?;
    let render_info = RenderInfo {
       config: config.data(),
-      built_at: built_at,
+      built_at,
       archive: &archive,
       collections: collection::from_items(&items),
    };
@@ -967,11 +967,11 @@ mod tests {
       let error = Error::preparing_page(vec![
          page::Failure {
             path: Utf8PathBuf::from("content/a.md"),
-            source: page::Error::MissingMetadata,
+            source: Box::new(page::Error::MissingMetadata),
          },
          page::Failure {
             path: Utf8PathBuf::from("content/b.md"),
-            source: page::Error::MissingMetadata,
+            source: Box::new(page::Error::MissingMetadata),
          },
       ]);
 
