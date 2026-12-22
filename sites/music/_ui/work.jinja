@@ -12,63 +12,49 @@
    {% if data.work.video %}
    <section class="featured-item content listen">
       {% if data.work.video.kind == "YouTube" %}
-         <lite-youtube
-            class="embed youtube-embed"
-            videoid="{{data.work.video.id}}"
-            style="background-image: url('https://i.ytimg.com/vi/{{data.work.video.id}}/hqdefault.jpg');"
-            data-title=""
-         >
-            <a class="lty-playbtn" title="Play Video">
-               <span class="lyt-visually-hidden">Play Video: The Desert</span>
-            </a>
-            <noscript><iframe
-               width="560"
-               height="315"
-               title="Play Video: The Desert"
-               allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-               allowfullscreen=""
-               src="https://www.youtube-nocookie.com/embed/{{data.work.video.id}}?autoplay=1&amp;playsinline=1"
-               >
+      <lite-youtube class="embed youtube-embed" videoid="{{data.work.video.id}}"
+         style="background-image: url('https://i.ytimg.com/vi/{{data.work.video.id}}/hqdefault.jpg');" data-title="">
+         <a class="lty-playbtn" title="Play Video">
+            <span class="lyt-visually-hidden">Play Video: The Desert</span>
+         </a>
+         <noscript><iframe width="560" height="315" title="Play Video: The Desert"
+               allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen=""
+               src="https://www.youtube-nocookie.com/embed/{{data.work.video.id}}?autoplay=1&amp;playsinline=1">
             </iframe></noscript>
-         </lite-youtube>
+      </lite-youtube>
       {% elif data.work.video.kind == "YouTubePlaylist" %}
-         <iframe
-            class="embed youtube-embed"
-            width="560"
-            height="315"
-            src="https://www.youtube.com/embed/videoseries?si=Vh0PmcKwPUCBFM7Z&amp;list={{data.work.video.id}}"
-            title="YouTube video player"
-            frameborder="0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            referrerpolicy="strict-origin-when-cross-origin"
-            allowfullscreen>
-         </iframe>
+      <iframe class="embed youtube-embed" width="560" height="315"
+         src="https://www.youtube.com/embed/videoseries?si=Vh0PmcKwPUCBFM7Z&amp;list={{data.work.video.id}}"
+         title="YouTube video player" frameborder="0"
+         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+         referrerpolicy="strict-origin-when-cross-origin" allowfullscreen>
+      </iframe>
       {% endif %}
    </section>
    {% endif %}
 
    {% if data.work.listen %}
-      {% if data.work.listen.buy | length > 0 %}
-         <section class="link-section content buy">
-            <h1>Buy</h1>
-            <ul class="links">
-               {% for (key, value) in data.work.listen.buy | items %}
-                  <li class="item"><a href="{{value}}" class="link">{{key}}</a></li>
-               {% endfor %}
-            </ul>
-         </section>
-      {% endif %}
+   {% if data.work.listen.buy | length > 0 %}
+   <section class="link-section content buy">
+      <h1>Buy</h1>
+      <ul class="links">
+         {% for (key, value) in data.work.listen.buy | items %}
+         <li class="item"><a href="{{value}}" class="link">{{key}}</a></li>
+         {% endfor %}
+      </ul>
+   </section>
+   {% endif %}
 
-      {% if data.work.listen.stream | length > 0 %}
-         <section class="link-section content stream">
-            <h1>Stream</h1>
-            <ul class="links">
-               {% for (key, value) in data.work.listen.stream | items %}
-                  <li class="item"><a href="{{value}}" class="link">{{key}}</a></li>
-               {% endfor %}
-            </ul>
-         </section>
-      {% endif %}
+   {% if data.work.listen.stream | length > 0 %}
+   <section class="link-section content stream">
+      <h1>Stream</h1>
+      <ul class="links">
+         {% for (key, value) in data.work.listen.stream | items %}
+         <li class="item"><a href="{{value}}" class="link">{{key}}</a></li>
+         {% endfor %}
+      </ul>
+   </section>
+   {% endif %}
    {% endif %}
 
    {% if content %}

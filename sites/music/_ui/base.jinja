@@ -2,98 +2,82 @@
 
 <!doctype html>
 <html lang="en">
-   {{ head(content, data, source, config, item.url) }}
+{{ head(content, data, source, config, item.url) }}
 
-   <body>
-      <div class="site-header container">
-         <header>
+<body>
+   <div class="site-header container">
+      <header>
          <h1><a href="/">Chris Krycho</a></h1>
-         </header>
-      </div>
-      {% block main -%}
-      {%- endblock main %}
-      <div class="container secondary content">
-         <footer class="subscribe prose">
-            <h1>Follow</h1>
-            <div class="options">
-               <div class="option newsletter">
-                  <h2>Newsletter</h2>
-                  <p>Updates in your inbox once a month or so.</p>
-                  <form
-                     class="email-subscribe"
-                     action="https://buttondown.email/api/emails/embed-subscribe/music-by-chris-krycho"
-                     method="post"
-                     target="popupwindow"
-                     onsubmit="window.open('https://buttondown.email/music-by-chris-krycho', 'popupwindow')"
-                     class="embeddable-buttondown-form"
-                  >
-                     <div class="email-subscribe__row">
-                        <label for="bd-email" class="email-subscribe__label"
-                           >Enter your email:</label
-                        >
-                        <input
-                           type="email"
-                           name="email"
-                           id="bd-email"
-                           class="email-subscribe__email"
-                        />
-                     </div>
+      </header>
+   </div>
 
-                     <div class="email-subscribe__row">
-                        <input
-                           type="submit"
-                           value="Subscribe"
-                           class="email-subscribe__submit"
-                        />
-                     </div>
-                  </form>
-               </div>
-               <div class="option music-services">
-                  <h2>Music</h2>
-                  <ul class="services">
-                     <li>
-                        <a href="https://www.subvert.fm/chriskrycho">Subvert.fm</a>
-                     </li>
-                     <li>
-                        <a
-                           href="https://open.spotify.com/artist/3o5cvdTdq42sUpHBYswCr1?si=F6_mNUBBQziEyXMNsh3SCw"
-                           >Spotify</a
-                        >
-                     </li>
-                     <li>
-                        <a
-                           href="https://music.apple.com/us/artist/chris-krycho/1576990611"
-                           >Apple Music</a
-                        >
-                     </li>
-                     <li><a href="https://chriskrycho.bandcamp.com">Bandcamp</a></li>
-                     <li>
-                        <a href="https://soundcloud.com/chriskrycho">Soundcloud</a>
-                     </li>
-                  </ul>
-               </div>
-               <div class="option social-media">
-                  <h2>Socials</h2>
-                  <ul class="services">
-                     <li>
-                        <a rel="me" href="https://www.youtube.com/@chriskrycho-music">YouTube</a>
-                     </li>
-                     <li>
-                        <a rel="me" href="https://www.instagram.com/chriskrycho/">Instagram</a>
-                     </li>
-                     <li>
-                        <a rel="me" href="https://www.threads.net/@chriskrycho">Threads</a>
-                     </li>
-                     <li>
-                        <a rel="me" href="https://bsky.app/profile/music.chriskrycho.com">Bluesky</a>
-                     </li>
-                     <li>
-                        <a rel="me" href="https://mastodon.social/@chriskrycho">Mastodon</a>
-                     </li>
-                  </ul>
-               </div>
+   {% block main -%}
+   {%- endblock main %}
+
+   <div class="container secondary content">
+      <footer class="subscribe prose">
+         <h1>Follow</h1>
+         <div class="options">
+            <div class="option newsletter">
+               <h2>Newsletter</h2>
+               <p>Updates in your inbox once a month or so.</p>
+               <form class="email-subscribe"
+                  action="https://buttondown.email/api/emails/embed-subscribe/music-by-chris-krycho" method="post"
+                  target="popupwindow"
+                  onsubmit="window.open('https://buttondown.email/music-by-chris-krycho', 'popupwindow')"
+                  class="embeddable-buttondown-form">
+                  <div class="email-subscribe__row">
+                     <label for="bd-email" class="email-subscribe__label">Enter your email:</label>
+                     <input type="email" name="email" id="bd-email" class="email-subscribe__email" />
+                  </div>
+
+                  <div class="email-subscribe__row">
+                     <input type="submit" value="Subscribe" class="email-subscribe__submit" />
+                  </div>
+               </form>
             </div>
-         </footer>
-      </div>
-   </body>
+            <div class="option music-services">
+               <h2>Music</h2>
+               <ul class="services">
+                  <li>
+                     <a href="https://www.subvert.fm/chriskrycho">Subvert.fm</a>
+                  </li>
+                  <li>
+                     <a
+                        href="https://open.spotify.com/artist/3o5cvdTdq42sUpHBYswCr1?si=F6_mNUBBQziEyXMNsh3SCw">Spotify</a>
+                  </li>
+                  <li>
+                     <a href="https://music.apple.com/us/artist/chris-krycho/1576990611">Apple Music</a>
+                  </li>
+                  <li><a href="https://chriskrycho.bandcamp.com">Bandcamp</a></li>
+                  <li>
+                     <a href="https://soundcloud.com/chriskrycho">Soundcloud</a>
+                  </li>
+               </ul>
+            </div>
+            <div class="option social-media">
+               <h2>Socials</h2>
+               <ul class="services">
+                  <li>
+                     <a rel="me" href="https://www.youtube.com/@chriskrycho-music">YouTube</a>
+                  </li>
+                  <li>
+                     <a rel="me" href="https://www.instagram.com/chriskrycho/">Instagram</a>
+                  </li>
+                  <li>
+                     <a rel="me" href="https://www.threads.net/@chriskrycho">Threads</a>
+                  </li>
+                  <li>
+                     <a rel="me" href="https://bsky.app/profile/music.chriskrycho.com">Bluesky</a>
+                  </li>
+                  <li>
+                     <a rel="me" href="https://mastodon.social/@chriskrycho">Mastodon</a>
+                  </li>
+               </ul>
+            </div>
+         </div>
+      </footer>
+   </div>
+</body>
+
 </html>
