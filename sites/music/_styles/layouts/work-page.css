@@ -1,5 +1,9 @@
 /* Consider resetting scoping using scoped styles once they are generally available. */
 .work-page {
+   header {
+      text-align: center;
+   }
+
    .work-title {
       font-family: var(--frame-head-stack);
       font-style: italic;
