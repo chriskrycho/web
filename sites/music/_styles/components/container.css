@@ -4,9 +4,5 @@
 
 .container {
    background: var(--bg);
-   padding-block: var(--grid-base);
-   padding-inline: calc(var(--grid-base) * 1.333);
-
-   @include foundations.shadow;
-   @include foundations.round-corner;
+   padding: var(--grid-base);
 }

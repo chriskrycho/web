@@ -65,7 +65,7 @@
    /* Not bothering extracting this until I have a *reason* to do so. */
    .avatar {
       grid-column: 1 / -1;
-      margin-inline: calc(-2 * var(--grid-base));
+      margin-inline: calc(-1 * var(--grid-base));
       margin-top: calc(-1 * var(--grid-base));
    }
 
@@ -81,6 +81,13 @@
 
    .featured {
       padding-top: var(--grid-base);
+   }
+}
+
+@media screen and (max-width: 480px) {
+   .splash .avatar img {
+      border-radius: 0;
+      box-shadow: none;
    }
 }
 

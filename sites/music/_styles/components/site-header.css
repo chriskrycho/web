@@ -24,7 +24,7 @@
       font-size: var(--fs4);
       font-weight: 800;
       color: var(--blue-n);
-      line-height: 1.333;
+      line-height: var(--heading-lh);
       text-align: center;
    }
 
