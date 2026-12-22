@@ -126,7 +126,7 @@ pub fn build(
 
    trace!("all templates: {:?}", site_files.templates);
 
-   let jinja_env = templates::load(site_files.templates, |path| {
+   let mut jinja_env = templates::load(site_files.templates, |path| {
       let site_ui_dir = input_dir.join(UI_DIR);
       if path.starts_with(&site_ui_dir) {
          Ok(path.strip_prefix(&site_ui_dir).unwrap())
@@ -136,6 +136,7 @@ pub fn build(
          })?
       }
    })?;
+   minijinja_contrib::add_to_environment(&mut jinja_env);
 
    fs::create_dir_all(&config.data().output).map_err(|source| Error::CreateDir {
       path: config.data().output.clone(),
