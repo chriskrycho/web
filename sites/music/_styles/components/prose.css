@@ -16,6 +16,34 @@
    }
 }
 
+.prose.content {
+   h2,
+   h3 {
+      &::after {
+         display: inline-block;
+         background-color: currentcolor;
+         width: calc(var(--grid-base) * var(--heading-after-len));
+         height: var(--heading-after-wid);
+         content: '';
+         line-height: 0;
+         vertical-align: middle;
+         margin-inline-start: calc(var(--grid-base) / var(--heading-after-margin));
+      }
+   }
+
+   h2 {
+      --heading-after-len: 4;
+      --heading-after-wid: 2pt;
+      --heading-after-margin: 4;
+   }
+
+   h3 {
+      --heading-after-len: 2;
+      --heading-after-wid: 1.5pt;
+      --heading-after-margin: 6;
+   }
+}
+
 .prose h1 {
    font-size: var(--fs3);
    font-weight: 600;
