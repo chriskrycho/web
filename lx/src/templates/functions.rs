@@ -28,13 +28,17 @@ pub(crate) fn add_all(env: &mut minijinja::Environment<'_>) {
       (String::from("Rfc3339"), DateFormat::Rfc3339),
       (String::from("Nice"), DateFormat::Nice),
    ]);
+
    env.add_global("Order", Value::from(Serde(order)));
    env.add_global("DateFormat", Value::from(Serde(date_format)));
+
    env.add_function("label_for", label_for);
    env.add_function("resolved_title", resolved_title);
    env.add_function("resolved_image", resolved_image);
    env.add_function("description", description);
    env.add_function("fdbg", fancy_debug);
+   env.add_function("copyright", copyright);
+
    env.add_filter("sort_items", sort_items);
 }
 
@@ -49,6 +53,26 @@ fn resolved_title(page_title: Option<String>, site_title: String) -> String {
       }
       None => site_title.clone(),
    }
+}
+
+fn copyright(build_date: Value) -> Result<String, minijinja::Error> {
+   let Some(build_date) = build_date
+      .as_object()
+      .and_then(|date| date.downcast_ref::<Date>())
+   else {
+      return Err(minijinja::Error::new(
+         minijinja::ErrorKind::InvalidOperation,
+         "copyright expects a Date",
+      ));
+   };
+
+   let year = build_date.year();
+   let continuation = if year > 2026 {
+      format!(" – {year}")
+   } else {
+      String::new()
+   };
+   Ok(format!("Copyright © 2026{continuation} Chris Krycho"))
 }
 
 // TODO: I should be able to assume collections are already sorted! There is

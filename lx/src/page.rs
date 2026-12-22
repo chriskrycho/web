@@ -512,8 +512,8 @@ impl<'s> Item<'s> {
 
 pub struct RenderInfo<'a> {
    pub config: &'a ConfigData,
-   pub built_at: String,
    pub archive: &'a Archive<'a>,
+   pub built_at: Date,
    pub collections: std::collections::BTreeMap<String, crate::collection::Collection<'a>>,
 }
 
@@ -530,7 +530,7 @@ struct PageContext<'a, 's> {
    item: &'s Item<'s>,
    source: &'s Source,
    config: &'s ConfigData,
-   build_date: &'s str,
+   build_date: &'s Date,
    archive: &'s Archive<'a>,
    collections: &'s std::collections::BTreeMap<String, crate::collection::Collection<'a>>,
 }
@@ -543,7 +543,7 @@ struct PostContext<'a, 's> {
    item: &'s Item<'s>,
    source: &'s Source,
    config: &'s ConfigData,
-   build_date: &'s str,
+   build_date: &'s Date,
    archive: &'s Archive<'a>,
    collections: &'s std::collections::BTreeMap<String, crate::collection::Collection<'a>>,
 }
@@ -554,7 +554,7 @@ struct RawContext<'s> {
    item: &'s Item<'s>,
    source: &'s Source,
    config: &'s ConfigData,
-   build_date: &'s str,
+   build_date: &'s Date,
    collections: &'s std::collections::BTreeMap<String, crate::collection::Collection<'s>>,
 }
 
@@ -941,7 +941,7 @@ mod tests {
    use minijinja::Environment;
 
    use super::*;
-   use crate::path::SitePath;
+   use crate::{datetime, path::SitePath};
 
    fn content_path(path: &str) -> ContentPath {
       let site_path = SitePath::new(Utf8Path::new(path)).unwrap();
@@ -1052,7 +1052,8 @@ mod tests {
    ) -> RenderInfo<'a> {
       RenderInfo {
          config,
-         built_at: "2024-01-01T00:00:00+00:00".into(),
+         built_at: datetime::parse("2024-01-01T00:00:00+00:00", &config.time_zone)
+            .unwrap(),
          archive,
          collections: std::collections::BTreeMap::new(),
       }

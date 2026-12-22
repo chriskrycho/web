@@ -45,6 +45,12 @@ impl Date {
    }
 }
 
+impl From<ZonedDateTime> for Date {
+   fn from(value: ZonedDateTime) -> Self {
+      Self(value)
+   }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 pub enum DateFormat {
    Rfc3339,

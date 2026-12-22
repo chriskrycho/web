@@ -8,7 +8,7 @@ use std::{
 
 use arborium::Highlighter;
 use camino::{Utf8Path, Utf8PathBuf};
-use jiff::{Timestamp, fmt::temporal::DateTimePrinter};
+use jiff::Timestamp;
 use log::{debug, trace};
 use miette::{Diagnostic, Report};
 use minijinja::value::Serde;
@@ -23,6 +23,7 @@ use crate::{
       config::{self, Config, ConfigData},
       item::cascade::Cascade,
    },
+   datetime::Date,
    light_dark, live_reload,
    page::{self, Item, Kind, RenderInfo, Source},
    path::{
@@ -194,11 +195,12 @@ pub fn build(
 
    // TODO: build taxonomies.
    // TODO: Identify the taxonomical system I want to use for the site(s)!
-   let built_at = Timestamp::now();
+   let built_at =
+      Date::from(Timestamp::now().to_zoned_datetime(config.data().time_zone.clone()));
    let archive = Archive::new(items.iter()).map_err(Error::from)?;
    let render_info = RenderInfo {
       config: config.data(),
-      built_at: DateTimePrinter::new().timestamp_to_string(&built_at),
+      built_at: built_at,
       archive: &archive,
       collections: collection::from_items(&items),
    };
