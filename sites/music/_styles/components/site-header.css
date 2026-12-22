@@ -1,5 +1,3 @@
-@import '../foundations/grid.css';
-
 .site-header {
    header {
       grid-column: 1 / -1;
@@ -49,7 +47,7 @@
 .site-header.container {
    background: var(--bg-secondary);
    color: var(--fg-secondary);
-   margin-top: calc(1.55 * var(--grid-base));
+   margin-top: var(--grid-base);
    padding-top: var(--grid-base);
 }
 

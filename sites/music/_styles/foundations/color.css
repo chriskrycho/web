@@ -37,6 +37,8 @@
    --code-block-bg: var(--light-gray-0);
 
    --fs-scheme-adjust: 1;
+
+   --shadow-color: var(--bright-blue-1);
 }
 
 @media screen and (prefers-color-scheme: dark) {
@@ -49,9 +51,7 @@
 
       --code-bg: var(--blue-2);
       --code-block-bg: var(--blue-2);
-   }
 
-   .shadow {
       --shadow-color: var(--blue-2);
    }
 }

@@ -1,14 +1,14 @@
 {% extends 'base.jinja' %}
 {% block main %}
-<main>
-   <header>
-      <h2 class="page-title">
-         {{data.title}}
-      </h2>
-   </header>
+<main class="content container">
+   <article class="prose content">
+      <header>
+         <h1 class="page-title">
+            {{data.title}}
+         </h1>
+      </header>
 
-   <section class="content">
       {{content}}
-   </section>
+   </article>
 </main>
 {% endblock main %}

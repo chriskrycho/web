@@ -5,37 +5,19 @@
 */
 
 :root {
-   --base-size: 14px;
-   --grid-base: 16px;
+   --base-size: 15px;
+   --grid-base: 24px;
 
-   /* Rounded to whole numbers from https://www.modularscale.com/?14&px&1.333 */
+   /* Rounded to whole numbers from https://www.modularscale.com/?15&px&1.333 */
    --fs-3: 6px;
    --fs-2: 8px;
    --fs-1: 11px;
-   --fs0: 14px;
-   --fs1: 19px;
-   --fs2: 25px;
-   --fs3: 33px;
-   --fs4: 44px;
-   --fs5: 59px;
-}
-
-@media screen and (min-width: 540px) {
-   :root {
-      --base-size: 15px;
-      --grid-base: 24px;
-
-      /* Rounded to whole numbers from https://www.modularscale.com/?15&px&1.333 */
-      --fs-3: 6px;
-      --fs-2: 8px;
-      --fs-1: 11px;
-      --fs0: 15px;
-      --fs1: 20px;
-      --fs2: 27px;
-      --fs3: 36px;
-      --fs4: 47px;
-      --fs5: 63px;
-   }
+   --fs0: 15px;
+   --fs1: 20px;
+   --fs2: 27px;
+   --fs3: 36px;
+   --fs4: 47px;
+   --fs5: 63px;
 }
 
 @media screen and (min-width: 960px) {

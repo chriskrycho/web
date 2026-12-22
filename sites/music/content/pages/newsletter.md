@@ -4,4 +4,4 @@ permalink: /newsletter/
 layout: newsletter.jinja
 ---
 
-This is where some intro content will go, I guess.
+Monthly updates on my work as a composer. Sharing new works, discussion of ongoing work, general commentary on the process, and links anything directly music-related I publish elsewhere.

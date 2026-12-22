@@ -1,0 +1,45 @@
+@import '../foundations/type.css';
+
+/* Okay, the problem is that right now this was overlapping with .container */
+main {
+   header {
+      grid-column: 1 / -1;
+   }
+}
+
+.content {
+   margin-block: var(--grid-base);
+
+   grid-column: 1 / -1;
+   align-content: start;
+
+   grid-column: 1 / -1;
+
+   p,
+   ul {
+      max-width: 40rem;
+      margin-inline: auto;
+   }
+
+   h1,
+   h2,
+   h3,
+   h4,
+   h5,
+   h6 {
+      max-width: 42rem;
+      margin-inline: auto;
+   }
+}
+
+@media screen and (min-width: 960px) {
+   .content {
+      grid-column: 2 / span 6;
+   }
+}
+
+@media screen and (min-width: 1280px) {
+   .content {
+      grid-column: 3 / span 8;
+   }
+}

@@ -1,13 +1,3 @@
 @import './color.css';
-@import './grid.css';
 @import './scale.css';
 @import './type.css';
-
-@mixin shadow {
-   --shadow-color: var(--blue);
-   box-shadow: 0 0 calc(var(--grid-base) / 2) var(--shadow-color);
-}
-
-@mixin round-corner {
-   border-radius: 2pt;
-}

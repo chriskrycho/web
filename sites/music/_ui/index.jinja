@@ -2,25 +2,24 @@
 
 {# The long-term move here is: generate this from data, etc. #}
 {% block main %}
-<main class="splash">
-   <figure class="medium avatar">
+<main class="splash container">
+   <figure class="avatar">
       <img
          src="https://cdn.chriskrycho.com/images/avatars/2024%20600%C3%97600%20music.jpg"
          alt="portrait of Chris Krycho"
       />
    </figure>
 
-   <article class="about content">
+   <article class="about prose">
       {{content}}
    </article>
 
-   <hr class="section-break" />
-
    <section class="featured">
-      <section class="featured-item content">
+      <header class="prose"><h1>Featured Works</h1></header>
+      <section class="featured-item prose">
          <header>
-            <h1><a href="/works/holy-saturday-2025/">Holy Saturday</a></h1>
-            <h2><abbr title="extended play">EP</abbr>: Versions for Piano; Violin, Viola, Cello, and  Contrabass; and Chamber Orchestra (2025)</h2>
+            <h2><a href="/works/holy-saturday-2025/">Holy Saturday (<abbr title="extended play">EP</abbr>)</a></h2>
+            <h3>Versions for Piano; Violin, Viola, Cello, and  Contrabass; and Chamber Orchestra (2025)</h3>
          </header>
          <lite-youtube
             class="embed youtube-embed"
@@ -40,14 +39,14 @@
          <p><a href="/works/holy-saturday-2025/">More →</a></p>
       </section>
 
-      <section class="featured-item content">
+      <section class="featured-item prose">
          <header>
-            <h1>
+            <h2>
                <a href="/works/fanfare-2023/"
                   >Fanfare for a New Era of American Spaceflight</a
                >
-            </h1>
-            <h2>Symphony orchestra (2022)</h2>
+            </h2>
+            <h3>Symphony orchestra (2022)</h3>
          </header>
          <lite-youtube
             class="embed youtube-embed"
@@ -65,29 +64,6 @@
             </a>
          </lite-youtube>
          <p><a href="/works/fanfare-2023/">More →</a></p>
-      </section>
-
-      <section class="featured-item content">
-         <header>
-            <h1><a href="/works/desert-2024/">The Desert</a></h1>
-            <h2>Solo piano (2024)</h2>
-         </header>
-         <lite-youtube
-            class="embed youtube-embed"
-            videoid="CpzJO8BO64o"
-            style="
-               background-image: url('https://i.ytimg.com/vi/CpzJO8BO64o/hqdefault.jpg');
-            "
-         >
-            <a
-               href="https://youtube.com/watch?v=CpzJO8BO64o"
-               class="lty-playbtn"
-               title="Play Video"
-            >
-               <span class="lyt-visually-hidden">Play Video: The Desert</span>
-            </a>
-         </lite-youtube>
-         <p><a href="/works/desert-2024/">More →</a></p>
       </section>
    </section>
 </main>

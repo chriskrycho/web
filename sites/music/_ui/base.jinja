@@ -10,12 +10,10 @@
          <h1><a href="/">Chris Krycho</a></h1>
          </header>
       </div>
-      <main class="container">
-         {% block main -%}
-         {%- endblock main %}
-      </main>
-      <div class="container secondary">
-         <footer class="subscribe content">
+      {% block main -%}
+      {%- endblock main %}
+      <div class="container secondary content">
+         <footer class="subscribe prose">
             <h1>Follow</h1>
             <div class="options">
                <div class="option newsletter">

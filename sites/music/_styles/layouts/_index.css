@@ -1,5 +1,6 @@
-@import 'common.css';
+@import 'content.css';
+@import 'container.css';
 @import 'splash.css';
 @import 'post.css';
-@import 'link-page.css';
+@import 'work-page.css';
 @import 'page-title.css';

@@ -1,0 +1,40 @@
+/*
+  This should possibly just be `main`! However: right now both `main` and
+  `footer` depend on it for their definition. The original idea here is that
+  this is the grid defining item. That being so, both `main class="container"`
+  and `footer class="container"` could make perfect sense: the HTML element
+  for the outline semantics, and the class for the layout semantics.
+*/
+.container {
+   margin: 0;
+
+   display: grid;
+   grid-template-columns: repeat(4, minmax(0, 1fr));
+   grid-template-rows: auto;
+   gap: var(--grid-base);
+   align-items: start;
+   align-content: start;
+}
+
+@media screen and (min-width: 540px) {
+   .container {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+   }
+}
+
+@media screen and (min-width: 960px) {
+   .container {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+   }
+}
+
+@media screen and (min-width: 1280px) {
+   .container {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-rows: auto;
+      gap: var(--grid-base);
+      align-items: start;
+      align-content: start;
+   }
+}

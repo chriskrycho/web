@@ -3,15 +3,16 @@
 {% from "views/archive.jinja" import archive %}
 
 {% block main %}
-<header>
-   <h2 class="page-title">
-      {{data.title}}
-   </h2>
-</header>
+<main class="archive container">
+   <article class="prose content">
+      <header>
+         <h1 class="page-title">
+            {{data.title}}
+         </h1>
+      </header>
+      {{content}}
+   </article>
 
-<section class="content">
-   {{content}}
-</section>
-
-{{ archive(items=collections.newsletter.items | sort_items(Order.NewFirst), config=config) }}
+   {{ archive(items=collections.newsletter.items | sort_items(Order.NewFirst), config=config) }}
+</main>
 {% endblock %}

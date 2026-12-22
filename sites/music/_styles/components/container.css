@@ -1,7 +1,6 @@
 /* The big container that holds all the primary content: header, main, etc. */
 
 @import '../foundations/_index.css';
-@import '../foundations/grid.css';
 
 .container {
    background: var(--bg);

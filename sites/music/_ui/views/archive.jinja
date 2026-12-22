@@ -1,12 +1,14 @@
-{% macro archive(items, config) %}
+{% macro archive(items, config, use_date=false) %}
 {% if items | length > 0 %}
 
-<ul class="content archive-list">
+<ul class="content prose archive">
    {% for item in items %}
    <li class="item">
       <article>
          <h2><a href="{{ item.url }}">{{item.title}}</a></h2>
+         {% if use_date %}
          <p><time datetime="{{ item.date(DateFormat.Rfc3339) }}">{{ item.date(DateFormat.Nice) }}</time></p>
+         {% endif %}
       </article>
       {# {{ caller(item) }} #}
    </li>

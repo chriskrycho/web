@@ -1,11 +1,11 @@
-.content {
+.prose {
    line-height: var(--text-lh);
    font-weight: var(--text-weight);
    orphans: 3;
    /* hyphens: auto; */
 }
 
-.content {
+.prose {
    h1,
    h2,
    h3,
@@ -16,30 +16,30 @@
    }
 }
 
-.content h1 {
+.prose h1 {
    font-size: var(--fs3);
    font-weight: 600;
 }
 
-.content h2 {
+.prose h2 {
    font-size: var(--fs2);
    font-weight: 500;
    margin-top: 1lh;
    margin-bottom: var(--fs-3);
 }
 
-.content h1 + h2 {
+.prose h1 + h2 {
    margin-top: var(--fs-2);
 }
 
-.content h3 {
+.prose h3 {
    font-size: var(--fs1);
    font-weight: 600;
    margin-top: 1lh;
    margin-bottom: var(--fs-3);
 }
 
-.content h4 {
+.prose h4 {
    font-size: var(--fs0);
    font-style: italic;
    font-weight: 600;
@@ -47,49 +47,49 @@
    margin-bottom: var(--fs-3);
 }
 
-.content p {
+.prose p {
    text-indent: 1lh;
 }
 
-.content p:first-child,
-.content :not(p) + p {
+.prose p:first-child,
+.prose :not(p) + p {
    text-indent: 0;
 }
 
-.content p:last-child {
+.prose p:last-child {
    margin-bottom: 0;
 }
 
-.content .item-subtitle {
+.prose .item-subtitle {
    font-family: var(--text-alt);
    font-size: var(--fs1);
    font-weight: 300;
    letter-spacing: -0.5px;
 }
 
-.content blockquote,
-.content .note,
-.content aside,
-.content .qualifiers {
+.prose blockquote,
+.prose .note,
+.prose aside,
+.prose .qualifiers {
    font-family: var(--text-alt);
    line-height: var(--text-alt-lh);
    font-weight: var(--text-alt-weight);
 }
 
-.content blockquote {
+.prose blockquote {
    margin-inline: 1em;
 }
 
-.content .note,
-.content aside,
-.content .qualifiers {
+.prose .note,
+.prose aside,
+.prose .qualifiers {
    margin-block: var(--grid-base);
    /* margin: 1em -1em; */
    padding: 1em;
    background: var(--light-blue-0);
 }
 
-.content a {
+.prose a {
    color: inherit;
    transition: all 0.2s ease-in-out;
    text-decoration: none;
@@ -99,12 +99,12 @@
    line-height: 0;
 }
 
-.content a:hover {
+.prose a:hover {
    background: var(--blue);
    color: var(--gold);
 }
 
-.content :is(h1, h2, h3, h4, h5, h6) a[href] {
+.prose :is(h1, h2, h3, h4, h5, h6) a[href] {
    text-decoration: none;
    color: inherit;
    text-decoration: none;
@@ -126,7 +126,7 @@
    }
 }
 
-.content hr {
+.prose hr {
    color: transparent;
    margin: 0;
    padding: 0;
@@ -134,7 +134,7 @@
    border: none;
 }
 
-.content img {
+.prose img {
    margin-block: var(--grid-base);
 }
 
@@ -154,7 +154,7 @@
   Then normal links can just be, well, normal links!
  */
 
-.content a[href]::after {
+.prose a[href]::after {
    content: '∞';
    font-family: var(--text-alt);
    font-weight: 600;
@@ -167,13 +167,13 @@
    color: var(--gold-darker);
 }
 
-.content a[href]:hover::after {
+.prose a[href]:hover::after {
    color: var(--light-blue);
 }
 
-.content a[href^='https://v3.chriskrycho.com']::after,
-.content a[href^='https://v4.chriskrycho.com']::after,
-.content a[href^='https://v5.chriskrycho.com']::after {
+.prose a[href^='https://v3.chriskrycho.com']::after,
+.prose a[href^='https://v4.chriskrycho.com']::after,
+.prose a[href^='https://v5.chriskrycho.com']::after {
    font-size: 0.8em;
    vertical-align: super;
    font-family: var(--heading);
@@ -182,29 +182,29 @@
 }
 
 /* Previous version links */
-.content a[href^='https://v3.chriskrycho.com']::after {
+.prose a[href^='https://v3.chriskrycho.com']::after {
    content: 'v3';
 }
 
-.content a[href^='https://v4.chriskrycho.com']::after {
+.prose a[href^='https://v4.chriskrycho.com']::after {
    content: 'v4';
 }
 
-.content a[href^='https://v5.chriskrycho.com']::after {
+.prose a[href^='https://v5.chriskrycho.com']::after {
    content: 'v5';
 }
 
 /* on-site links */
-.content a[href^='/']:not([id*='fnref'])::after {
+.prose a[href^='/']:not([id*='fnref'])::after {
    content: '✢';
 }
 
 /* on-page links */
-.content a[href^='#']:not([id*='fnref'])::after {
+.prose a[href^='#']:not([id*='fnref'])::after {
    content: '\FEFF#';
 }
 
-.content a[href^='#'][id*='fnref'] {
+.prose a[href^='#'][id*='fnref'] {
    &::before {
       content: '[';
    }

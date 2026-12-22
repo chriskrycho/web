@@ -1,7 +1,24 @@
-@import '../foundations/grid.css';
-
 /* Consider resetting scoping using scoped styles once they are generally available. */
-.link-page {
+.work-page {
+   .work-title {
+      font-style: italic;
+   }
+
+   .work-info {
+      font-family: var(--frame-head-stack);
+      font-weight: 400;
+   }
+
+   .work-date {
+      &::before {
+         content: '(';
+      }
+
+      &::after {
+         content: ')';
+      }
+   }
+
    .link-section {
       /* subgrid */
       display: grid;
@@ -48,26 +65,6 @@
          color: var(--bg);
       }
    }
-
-   .background {
-      grid-column: 1 / -1;
-
-      p,
-      ul {
-         max-width: 40rem;
-         margin-inline: auto;
-      }
-
-      h1,
-      h2,
-      h3,
-      h4,
-      h5,
-      h6 {
-         max-width: 42rem;
-         margin-inline: auto;
-      }
-   }
 }
 
 .featured-item.listen {
@@ -75,7 +72,7 @@
 }
 
 @media screen and (min-width: 540px) {
-   .link-page .link-section {
+   .work-page .link-section {
       grid-column: span 3;
    }
 
@@ -85,13 +82,9 @@
 }
 
 @media screen and (min-width: 960px) {
-   .link-page {
+   .work-page {
       .link-section {
          grid-column: span 4;
-      }
-
-      .background {
-         grid-column: 2 / span 6;
       }
    }
 
@@ -101,7 +94,7 @@
 }
 
 @media screen and (min-width: 1280px) {
-   .link-page {
+   .work-page {
       .link-section {
          grid-column: span 5;
       }
@@ -109,13 +102,9 @@
       .link-section.buy {
          grid-column: 2 / span 5;
       }
-
-      .background {
-         grid-column: 3 / span 8;
-      }
    }
 
-   .featured-item.content.listen {
+   .featured-item.listen {
       grid-column: 4 / span 6;
    }
 }

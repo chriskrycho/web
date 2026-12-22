@@ -1,0 +1,17 @@
+.archive {
+   &.content {
+      margin-top: 0;
+   }
+
+   list-style: none;
+
+   .prose h2 {
+      margin: 0;
+      padding: 0;
+      line-height: 1.1;
+   }
+
+   .item {
+      margin-block: var(--grid-base);
+   }
+}

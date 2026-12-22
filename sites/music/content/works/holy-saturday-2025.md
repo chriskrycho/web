@@ -1,6 +1,7 @@
 ---
 work:
-    title: Holy Saturday
+    title: |
+      Holy Saturday (<abbr>EP</abbr>)
     instrumentation: |
       with versions for piano; for violin, viola, cello, and contrabass; and for chamber orchestra.
     date: 2025
