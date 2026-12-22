@@ -43,8 +43,6 @@ There may come a day when I can enjoy and benefit from formal instruction in com
 
 Will that close the gaps between me and composers who live and breathe these things? It will not. Comparison is a fool‘s errand, though. (Inspiration, I will take!)  Studying will make me a better composer *myself*, and that is enough.
 
-
-
 ---
 
 ## 🎵 Other notes
@@ -64,7 +62,9 @@ A few of my favorites of his:
 
 Give one of those a listen, and I think you’ll likely find yourself hooked! I am hopeful that we’ll see the rest of his works recorded over the decades ahead, because they deserve a wider audience and a longer life.
 
-<iframe allow="autoplay *; encrypted-media *;" frameborder="0" height="450" style="width:100%;max-width:660px;overflow:hidden;background:transparent;" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/symphony-no-1-oceans/1220848692"></iframe>
+<figure>
+<iframe class="embed apple-music" allow="autoplay *; encrypted-media *;" frameborder="0" height="450" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/symphony-no-1-oceans/1220848692"></iframe>
+</figure>
 
 
 I was delighted to hear in a comment from one of you last month of a shared delight in Rachel Bolger’s recordings. Whether by comment or reply to an email, I genuinely love the conversations that come out of these dispatches. Keep them coming my way!
@@ -90,11 +90,11 @@ Steady progress this month on the symphony. No big distractions, no huge breakth
 
 I am mulling a great deal on the shape of the dynamics in this movement as I head toward its conclusion. If you pay attention to many of the greatest symphonies, you’ll notice that they are distinctly *not* simple crescendos and decrescendos, but often build and fall back, and build again and fall back again, and build *again* and fall back *yet again*, before finally reaching the climax. This pattern is often accompanied by reiteration and development of the key thematic materials of that section of the movement, or by returning to early parts of the movement before swelling again. It is a musical rising tide: waves crashing, then receding, then crashing again higher on the shore, until at last they reach their farthest point.
 
-![an image of waves washing up on a beach](https://cdn.chriskrycho.com/images/virginia-beach.jpg?v=1)
+![](https://cdn.chriskrycho.com/images/virginia-beach.jpg "an image of waves washing up on a beach")
 
 My main goal for the symphony is simply to write something good. But a secondary goal is of course to *learn and grow*. Those go hand in hand: the best way to make something good *is* to learn and grow. So where I find a particular point where practicing a particular technique seems fitting for the artistic goals, I am doing just that. You can see in this waveform view of the piece that I am, in fact, making that exact move quite a lot in this movement, including the big swell followed by a big dip and then two smaller swell-and-dip sections at the very end:
 
-![screenshot of an audio waveform, showing a number of swells and drops](https://cdn.chriskrycho.com/images/Mvt.%20III%20dynamics%202025-08-30.png)
+![](https://cdn.chriskrycho.com/images/Mvt.%20III%20dynamics%202025-08-30.png "screenshot of an audio waveform, showing a number of swells and drops")
 
 Looking at that shape got me looking at the shapes for the other movements as they stand, too. I realized that I am likelier to write repeated crescendos with drops back to quiet than I am to write smooth decrescendos that leap suddenly back to brilliant sound before falling off again. Something to explore in the future!
 

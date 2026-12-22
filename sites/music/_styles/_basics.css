@@ -28,9 +28,29 @@ code {
    font-family: var(--mono);
 }
 
-figure img {
-   box-shadow: 0 0 calc(var(--grid-base) / 4) -2pt var(--shadow-color);
-   border-radius: 2pt;
+figure {
+   margin-block: calc(var(--grid-base) / 2);
+
+   --shadow-size: calc(var(--grid-base) / 4);
+   --shadow-offset: calc(-1 * var(--shadow-size) / 4);
+   --box-shadow: 0 0 var(--shadow-size) var(--shadow-offset) var(--shadow-color);
+
+   img {
+      box-shadow: var(--box-shadow);
+      border-radius: 2pt;
+   }
+
+   .embed {
+      box-shadow: var(--box-shadow);
+      background: transparent;
+   }
+
+   figcaption {
+      font-family: var(--sanomat-sans-stack);
+      font-weight: 300;
+      text-align: center;
+      margin-block: calc(var(--grid-base) / 2);
+   }
 }
 
 pre:has(> code) {

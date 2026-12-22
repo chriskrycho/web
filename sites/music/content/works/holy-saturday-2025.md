@@ -34,7 +34,7 @@ summary: >
 
 I had the idea for this piece sitting in our small Anglican congregation’s Ash Wednesday service on March 5, 2025: a short work for Holy Saturday, the day between Good Friday’s commemoration of the crucifixion of Jesus Christ and Easter Sunday’s celebration of his resurrection.
 
-![a scan of the image](https://cdn.chriskrycho.com/images/holy-saturday-sketch.jpg)
+![what I jotted in my notebook](https://cdn.chriskrycho.com/images/holy-saturday-sketch.jpg)
 
 ### Development
 
@@ -60,7 +60,7 @@ I wrote the work using [Dorico](https://www.steinberg.net/dorico/), as I nearly 
 
 I recorded the piano version on our beautiful Yamaha upright piano in our living room with the collection of microphones we have—none of them designed for this, but they got the job done!
 
-![image of the recording setup](https://cdn.chriskrycho.com/images/holy-saturday-recording.jpg)
+![](https://cdn.chriskrycho.com/images/holy-saturday-recording.jpg "image of the recording setup")
 
 I created the string and chamber orchestra versions in [Logic Pro][logic] using samples from [Spitfire Audio][sa]’s [<abbr>BBC</abbr> Symphony Orchestra][bbcso].
 

@@ -19,7 +19,7 @@ You can also [unsubscribe](https://buttondown.email/music-by-chris-krycho) any t
 
 ---- 
 
-![A brilliant sunset over a lake, with mountains behind it](https://cdn.chriskrycho.com/images/sunset-2025-12-09.jpeg?)
+![](https://cdn.chriskrycho.com/images/sunset-2025-12-09.jpeg "A brilliant sunset over a lake, with mountains behind it")
 
 ---- 
 

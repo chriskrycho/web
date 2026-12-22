@@ -38,7 +38,7 @@
 
    --fs-scheme-adjust: 1;
 
-   --shadow-color: var(--bright-blue-1);
+   --shadow-color: var(--blue);
 }
 
 @media screen and (prefers-color-scheme: dark) {

@@ -33,7 +33,7 @@ A friend and I were recently discussing the genres of photography we enjoy looki
 
 > I think photography is in a unique position where there is “photography” and there is also “pictures of things”… and everyone is very familiar with pictures of things but a lot fewer people are familiar with photography.
 
-![An old pickup truck next to a Southwest-style house with a tree and some more houses in the background](https://cdn.chriskrycho.com/images/2021/04-04%20truck%20(thumb).jpg)
+![](https://cdn.chriskrycho.com/images/2021/04-04%20truck%20(thumb).jpg "An old pickup truck next to a Southwest-style house with a tree and some more houses in the background")
 
 The same, we noticed, applies to music and musical genres. Some art forms require more work to understand and appreciate, and even once you do understand the form it may or may not appeal to you. A pop song—even one with some musical depth or sophistication, the sort that rewards repeated listening for its layers and choices—has less going on than a piece of classical music or a jazz tune. Everyone, you might say, is familiar with music, but a lot fewer people are familiar with the kinds of music that I write (or that I write about in this newsletter). It is the same basic idea as [my riff on espresso](https://newsletter.music.chriskrycho.com/archive/september-2024-free-espresso/) a while back.
 
@@ -41,7 +41,7 @@ This is not a criticism of people who just like pop music, nor of people for who
 
 This is, it turns out, just fine—but we have to be aware of it.
 
-![A grassy green hill with a woman and her dog behind it on a beach, and behind them a stormy sea](https://cdn.chriskrycho.com/images/2025/05-26-beach-rain-dog-thumb.jpg)
+![](https://cdn.chriskrycho.com/images/2025/05-26-beach-rain-dog-thumb.jpg "A grassy green hill with a woman and her dog behind it on a beach, and behind them a stormy sea")
 
 ### II.
 
@@ -57,7 +57,7 @@ Now, “singability” is not a fixed target—as that example of my friend’s 
 
 If we want to make a slightly strange picture comprehensible to a more general audience—
 
-![A parking lot in front of a parking garage, with a wall to the right of the parking lot and a high-rise building behind both the parking garage and the parking lot.](https://cdn.chriskrycho.com/images/2025/09-16-dallas-wall-thumb.jpg)
+![](https://cdn.chriskrycho.com/images/2025/09-16-dallas-wall-thumb.jpg "A parking lot in front of a parking garage, with a wall to the right of the parking lot and a high-rise building behind both the parking garage and the parking lot.")
 
 —then it probably behooves us to find things for them to hold onto in it, and also to do the work to explain it: to *teach* people how to see it well, as my friend taught those high schoolers how to sing. Here: the cars and the rainbow of colors in the parking garage, the man walking into the garage, the leading lines of the chains on the wall and the parking blocks on the ground and the oil spots all pulling the eye to the tower, the splash of color on the wall echoing the colors from the garage… There is a great deal about this scene that is *interesting*. That’s why I snapped the shot!
 
@@ -69,7 +69,7 @@ As a composer, singability (and playability!) have to be first-class considerati
 
 I made a mistake in my previous writing for our church, the [<cite>Sanctus for Epiphany</cite>](https://music.chriskrycho.com/works/sanctus-2024/) I composed back in 2024. It opens with a sequence of meters that is just odd enough to throw people off: 3/4, 3/4, 2/4. (The rest of the piece is simply in 3/4.)
 
-![Snippet of music showing three bars of rest with 3/4, 3/4, 2/4, followed by three bars of music with the same meter, with the text “Holy, holy, holy Lord” set to four-part harmony](https://cdn.chriskrycho.com/images/sanctus-opening-bars.png)
+![](https://cdn.chriskrycho.com/images/sanctus-opening-bars.png "Snippet of music showing three bars of rest with 3/4, 3/4, 2/4, followed by three bars of music with the same meter, with the text “Holy, holy, holy Lord” set to four-part harmony")
 
 I wrote it that way simply because that was how it sounded right when I was first working out the rhythms at the piano. The congregation itself caught on just fine—an upside, I think, to how accustomed we all are to the more metrically complex motion of most modern “praise and worship music”, whatever its other strengths and weaknesses! Nearly all of the musicians who help lead the congregation struggled a bit, though, because it’s a little odd!
 
@@ -77,7 +77,7 @@ That does not make it wrong *per se*. That kind of metrical variation would have
 
 And at the same time, I’ll have in the back of my head this question: How might we help this congregation and choir grow a little more in their musical abilities, so that what feels singable in a few years is the kind of thing that would feel totally out of reach today? Not an easy question to answer, but one worth pondering, methinks.
 
-![A darkening, cloudy sky with a hint of rainbow across it, and just visible across the band of color a flight of birds](https://cdn.chriskrycho.com/images/2025/10-09-birds-1-thumb.jpg)
+![](https://cdn.chriskrycho.com/images/2025/10-09-birds-1-thumb.jpg "A darkening, cloudy sky with a hint of rainbow across it, and just visible across the band of color a flight of birds")
 
 ---- 
 
