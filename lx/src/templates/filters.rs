@@ -6,10 +6,15 @@ use crate::archive::Order;
 pub(crate) fn add_all(env: &mut Environment) {
    env.add_filter("strip_tags", strip_tags);
    env.add_filter("sort_items", sort_items);
+   env.add_filter("take", take);
 }
 
 fn strip_tags(value: String) -> String {
    html2text(value.as_str())
+}
+
+fn take(value: Value, count: usize) -> Result<Value, minijinja::Error> {
+   Ok(value.try_iter()?.take(count).collect::<Vec<_>>().into())
 }
 
 // TODO: I should be able to assume collections are already sorted! There is

@@ -157,6 +157,9 @@ pub fn render_free(
       .map_err(|source| Error::RenderFree { source })
 }
 
+/// Tests for *all* template-specific behavior, including filters and functions,
+/// because it’s more coherent that way: filters and functions don’t need to
+/// know about how loading templates works.
 #[cfg(test)]
 mod tests {
    use super::*;
@@ -178,5 +181,14 @@ mod tests {
          err.to_string(),
          "could not resolve the template name for 'ui/base.jinja'"
       );
+   }
+
+   #[test]
+   fn take_filter_returns_the_first_n_items() {
+      let env = load(std::iter::empty::<Utf8PathBuf>(), no_name).unwrap();
+      let rendered =
+         render_free("{{ [1, 2, 3, 4] | take(2) | join(',') }}", &env, ()).unwrap();
+
+      assert_eq!(rendered, "1,2");
    }
 }
