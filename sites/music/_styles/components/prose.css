@@ -109,7 +109,9 @@
 }
 
 .prose blockquote {
-   margin-inline: 1em;
+   max-width: calc(40em - var(--grid-base));
+   margin-inline: auto;
+   padding-block: 1em;
 }
 
 .prose .note,

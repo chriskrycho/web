@@ -19,8 +19,8 @@
    --fs4: 47px;
    --fs5: 63px;
 
-   --text-lh: 1.4;
-   --text-alt-lh: 1.3;
+   --text-lh: 1.3;
+   --text-alt-lh: 1.2;
    --heading-lh: 1.2;
 }
 
@@ -40,8 +40,8 @@
       --fs4: 51px;
       --fs5: 67px;
 
-      --text-lh: 1.5;
-      --text-alt-lh: 1.4;
+      --text-lh: 1.4;
+      --text-alt-lh: 1.3;
    }
 }
 
