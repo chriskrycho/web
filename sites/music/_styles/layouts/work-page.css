@@ -1,5 +1,7 @@
 /* Consider resetting scoping using scoped styles once they are generally available. */
 .work-page {
+   padding-bottom: calc(var(--grid-base) * 2);
+
    header {
       text-align: center;
    }

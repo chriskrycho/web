@@ -24,3 +24,21 @@
       }
    }
 }
+
+@media screen and (min-width: 540px) {
+   .content.archive {
+      grid-column: 2 / -2;
+   }
+}
+
+@media screen and (min-width: 960px) {
+   .content.archive {
+      grid-column: 3 / span 4;
+   }
+}
+
+@media screen and (min-width: 1280px) {
+   .content.archive {
+      grid-column: 4 / span 6;
+   }
+}

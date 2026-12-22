@@ -1,5 +1,7 @@
 {% extends 'base.jinja' %}
 
+{% from "views/archive.jinja" import archive %}
+
 {# The long-term move here is: generate this from data, etc. #}
 {% block main %}
 <main class="splash container">
@@ -12,11 +14,11 @@
       {{content}}
    </article>
 
-   <section class="featured">
-      <header class="prose">
+   <section class="featured prose">
+      <header>
          <h1>Featured Works</h1>
       </header>
-      <section class="featured-item prose">
+      <section class="featured-item">
          <header>
             <h2><a href="/works/holy-saturday-2025/">Holy Saturday (<abbr title="extended play">EP</abbr>)</a></h2>
             <h3>Versions for Piano; Violin, Viola, Cello, and Contrabass; and Chamber Orchestra (2025)</h3>
@@ -31,7 +33,7 @@
          <p><a href="/works/holy-saturday-2025/">More →</a></p>
       </section>
 
-      <section class="featured-item prose">
+      <section class="featured-item">
          <header>
             <h2>
                <a href="/works/fanfare-2023/">Fanfare for a New Era of American Spaceflight</a>
@@ -48,7 +50,7 @@
          <p><a href="/works/fanfare-2023/">More →</a></p>
       </section>
 
-      <section class="featured-item prose">
+      <section class="featured-item">
          <header>
             <h2><a href="/works/desert-2024/">The Desert</a></h2>
             <h3>Solo piano (2024)</h3>
@@ -62,6 +64,20 @@
          </lite-youtube>
          <p><a href="/works/desert-2024/">More →</a></p>
       </section>
+   </section>
+
+   <section class="news prose">
+      <header>
+         <h1>Updates</h1>
+      </header>
+
+      <section class="content">
+         <h2><a href="/newsletter">Newsletter</a></h2>
+         {{ archive(items=collections.newsletter.items | sort_items(Order.NewFirst) | take(5), config=config) }}
+         <p><a href="/newsletter">The full archive</a></p>
+      </section>
+
+
    </section>
 </main>
 {% endblock main %}

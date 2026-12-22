@@ -8,8 +8,6 @@ main {
 }
 
 .content {
-   margin-block: var(--grid-base);
-
    grid-column: 1 / -1;
    align-content: start;
 

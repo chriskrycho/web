@@ -1,9 +1,8 @@
 .splash {
-   .featured-item {
-      grid-column-end: span 4;
-   }
+   padding-bottom: calc(var(--grid-base) * 2);
 
-   .featured {
+   .featured,
+   .news {
       grid-column: 1 / -1;
 
       /* subgrid */
@@ -11,16 +10,21 @@
       grid-template-columns: subgrid;
       grid-template-rows: auto;
       gap: var(--grid-base);
+   }
 
-      grid-template-columns: subgrid;
+   .featured header {
+      grid-column: 2 / -2;
+   }
 
-      header {
-         grid-column: 2 / -2;
+   .news {
+      header,
+      .read-more {
+         grid-column: 3 / -3;
       }
+   }
 
-      header h1 {
-         font-weight: 600;
-      }
+   .featured-item {
+      grid-column-end: span 4;
    }
 
    .featured-item {
@@ -81,6 +85,9 @@
 
    .featured {
       padding-top: var(--grid-base);
+   }
+
+   .news {
    }
 }
 

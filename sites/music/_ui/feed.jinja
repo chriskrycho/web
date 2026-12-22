@@ -15,7 +15,7 @@
    <updated>{{ build_date(DateFormat.Rfc3339) }}</updated>
    <generator>lx</generator>
    {%- block entries -%}
-   {%- set items=collections.newsletter.items | sort_items(Order.NewFirst) %}
+   {%- set items=collections.newsletter.items | sort_items(Order.NewFirst) | take(25) %}
    {% for item in items %}
    <entry>
       <title type="html">{{item.title}}</title>
