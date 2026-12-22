@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='utf-8'?>
+<feed xmlns='http://www.w3.org/2005/Atom' xml:base="{{config.url}}">
+   <title>{{resolved_title(data.title, config.title)}}</title>
+   <id>{{config.url}}</id>
+   <link href='{{- config.url -}}' />
+   <link href='{{- item.url -}}' rel='self' />
+
+   <author>
+      <name>{{config.author.name}}</name>
+      <email>{{config.author.email}}</email>
+      <uri>{{config.url}}</uri>
+   </author>
+
+   <rights>{{- copyright(build_date) -}}</rights>
+   <updated>{{ build_date(DateFormat.Rfc3339) }}</updated>
+   <generator>lx</generator>
+   {%- block entries -%}
+   {%- set items=collections.newsletter.items | sort_items(Order.NewFirst) %}
+   {% for item in items %}
+   <entry>
+      <title type="html">{{item.title}}</title>
+      {# <author></author> #}
+      <id>{{ item.url }}</id>
+
+      {%- set date = item.date(DateFormat.Rfc3339) -%}
+      <published>{{ date }}</published>
+      {%- set updated -%}
+      {%- if item.data is defined and item.data.updated is defined -%}
+      {%- set last_updated = item.data.updated | first -%}
+      {{ last_updated(DateFormat.Rfc3339) -}}
+      {%- else -%}
+      {{- date -}}
+      {%- endif -%}
+      {%- endset -%}
+      <updated>{{ updated }}</updated>
+      <link href="{{ item.url }}" />
+      {%- if item.summary is defined -%}
+      <summary type="html">{{ item.summary }}</summary>
+      {%- endif -%}
+      <content type="html">
+         <![CDATA[
+            {{- item.content | escape -}}
+         ]]>
+      </content>
+   </entry>
+   {% endfor %}
+   {%- endblock entries -%}
+</feed>
