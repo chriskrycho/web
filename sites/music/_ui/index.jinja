@@ -73,7 +73,7 @@
 
       <section class="content">
          <h2><a href="/newsletter">Newsletter</a></h2>
-         {{ archive(items=collections.newsletter.items | sort_items(Order.NewFirst) | take(5), config=config) }}
+         {{ archive(items=collections.newsletter.items | sort_items(Order.NewFirst) | take(5), config=config, start_level=3) }}
          <p><a href="/newsletter">The full archive</a></p>
       </section>
 
