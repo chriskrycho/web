@@ -73,6 +73,16 @@ function connect() {
       ) {
          debug('Specified reload paths were:', message.data.Reload);
          location.reload();
+      } else if (
+         typeof payload === 'object' &&
+         !!payload &&
+         'Failure' in payload &&
+         typeof payload.Failure === 'object' &&
+         !!payload.Failure &&
+         'cause' in payload.Failure &&
+         typeof payload.Failure.cause === 'string'
+      ) {
+         error('Site rebuild failed:\n', payload.Failure.cause);
       }
    });
 

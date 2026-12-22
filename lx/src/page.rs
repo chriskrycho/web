@@ -13,6 +13,7 @@ use camino::{Utf8Path, Utf8PathBuf};
 use json_feed::Author;
 use lx_md::{self, RenderError, ToRender};
 use miette::Diagnostic;
+use miette::{NamedSource, SourceSpan};
 use minijinja::Environment;
 use serde::{Deserialize, Serialize};
 use slug::slugify;
@@ -468,9 +469,20 @@ impl<'s> Item<'s> {
                Some(layout) => Context::new(self, info).render(env, layout),
                None => Context::new(self, info).render_free(env, &page.content),
             }
-            .map_err(|source| Error::RenderTemplate {
-               path: self.source.failure_path(),
-               source,
+            .map_err(|source| {
+               let (template, span) = match &source {
+                  templates::Error::Render { template, span, .. } => {
+                     (Some(template.clone()), Some(span.clone()))
+                  }
+                  _ => (None, None),
+               };
+
+               Error::RenderTemplate {
+                  path: self.source.failure_path(),
+                  source,
+                  template,
+                  span,
+               }
             })
          }
 
@@ -730,6 +742,10 @@ pub enum Error {
    RenderTemplate {
       path: Utf8PathBuf,
       source: templates::Error,
+      #[source_code]
+      template: Option<NamedSource<Arc<str>>>,
+      #[label]
+      span: Option<SourceSpan>,
    },
 
    #[error("error rendering Jinja template")]

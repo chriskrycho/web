@@ -1,8 +1,11 @@
 mod filters;
 mod functions;
 
+use std::sync::Arc;
+
 use camino::{Utf8Path, Utf8PathBuf};
 use log::trace;
+use miette::{NamedSource, SourceSpan};
 use minijinja::{Environment, value::Serde};
 use serde::Serialize;
 use thiserror::Error;
@@ -23,6 +26,8 @@ pub enum Error {
    Render {
       source: minijinja::Error,
       layout: String,
+      template: NamedSource<Arc<str>>,
+      span: SourceSpan,
    },
 
    #[error("could not render standalone (no-`layout`) template")]
@@ -93,16 +98,54 @@ pub fn render(
    layout: &str,
    context: impl Serialize,
 ) -> Result<String, Error> {
-   env.get_template(layout)
+   let template = env
+      .get_template(layout)
       .map_err(|source| Error::MissingTemplate {
          source,
          name: layout.to_string(),
-      })?
-      .render(Serde(context))
-      .map_err(|source| Error::Render {
+      })?;
+
+   template.render(Serde(context)).map_err(|source| {
+      let rendering_error = innermost_template_error(&source);
+      let template_name = rendering_error.name().unwrap_or(layout).to_string();
+      let failing_template = env.get_template(&template_name).unwrap_or(template);
+      let contents: Arc<str> = rendering_error
+         .template_source()
+         .unwrap_or_else(|| failing_template.source())
+         .into();
+      let span = rendering_error
+         .range()
+         .map(|range| (range.start, range.end - range.start).into())
+         .unwrap_or_else(|| line_span(&contents, rendering_error.line().unwrap_or(1)));
+
+      Error::Render {
          source,
          layout: layout.to_string(),
-      })
+         template: NamedSource::new(template_name, contents),
+         span,
+      }
+   })
+}
+
+fn innermost_template_error(mut error: &minijinja::Error) -> &minijinja::Error {
+   while let Some(source) = std::error::Error::source(error)
+      .and_then(|source| source.downcast_ref::<minijinja::Error>())
+   {
+      error = source;
+   }
+
+   error
+}
+
+fn line_span(source: &str, line: usize) -> SourceSpan {
+   let line = line.saturating_sub(1);
+   let start = source
+      .split_inclusive('\n')
+      .take(line)
+      .map(str::len)
+      .sum::<usize>();
+   let len = source[start..].lines().next().unwrap_or("").len();
+   (start, len).into()
 }
 
 pub fn render_free(

@@ -47,7 +47,7 @@ pub fn serve(site_dir: Utf8PathBuf, port: Option<u16>) -> Result<(), Box<Error>>
    // been a successful build.
    let first_build = build(&site_dir, config, build::Mode::Serve, None);
    if let Err(e) = first_build {
-      eprintln!("Initial build failed: {e:?}");
+      eprint!("{}", diagnostics::render(e, Context::tty()));
    }
 
    let port = port.unwrap_or(24747);
@@ -366,30 +366,28 @@ fn event_stream(request: Request, rebuilds: &RebuildBus) {
             }
          };
 
-         match rebuild {
+         let payload = match rebuild {
             Rebuild::Success {
                for_changes: rebuilt_for,
             } => {
                debug!("sending SSE reload message with paths:\n\t{rebuilt_for}");
-
-               let payload =
-                  serde_json::to_string(&ChangePayload::Reload { rebuilt_for })
-                     .unwrap_or_else(|e| panic!("Could not serialize payload: {e}"));
-               let event = format!("data: {payload}\n\n");
-
-               match writer
-                  .write_all(event.as_bytes())
-                  .and_then(|()| writer.flush())
-               {
-                  Ok(()) => debug!("Successfully sent {payload}"),
-                  Err(reason) => {
-                     error!("Could not write SSE message: {reason}");
-                     break;
-                  }
-               }
+               ChangePayload::Reload { rebuilt_for }
             }
-            Rebuild::Failure { cause } => {
-               warn!("rebuild failure not sent to SSE client: {cause}");
+            Rebuild::Failure { cause } => ChangePayload::Failure { cause },
+         };
+
+         let payload = serde_json::to_string(&payload)
+            .unwrap_or_else(|e| panic!("Could not serialize payload: {e}"));
+         let event = format!("data: {payload}\n\n");
+
+         match writer
+            .write_all(event.as_bytes())
+            .and_then(|()| writer.flush())
+         {
+            Ok(()) => debug!("Successfully sent {payload}"),
+            Err(reason) => {
+               error!("Could not write SSE message: {reason}");
+               break;
             }
          }
       }
@@ -399,6 +397,7 @@ fn event_stream(request: Request, rebuilds: &RebuildBus) {
 #[derive(Debug, Serialize)]
 enum ChangePayload {
    Reload { rebuilt_for: RebuiltFor },
+   Failure { cause: String },
 }
 
 #[derive(Debug, Clone)]
@@ -591,15 +590,9 @@ fn rebuild(
          );
       } else {
          warn!(
-            "delivered rebuild to {} receiver(s), {} failed:{}",
+            "delivered rebuild to {} receiver(s), {} failed",
             sent.successfully,
-            sent.unsuccessfully_because.len(),
-            sent
-               .unsuccessfully_because
-               .iter()
-               .map(|err| format!("{err:?}"))
-               .collect::<Vec<_>>()
-               .join("\n\t")
+            sent.unsuccessfully_because.len()
          );
       }
    }
@@ -941,5 +934,41 @@ mod tests {
          event,
          r#"data: {"Reload":{"rebuilt_for":{"paths":["public/index.html"]}}}"#
       );
+   }
+
+   #[test]
+   fn live_reload_sse_sends_rebuild_failure() {
+      let server = TestServer::start(
+         &Utf8PathBuf::from("/unused"),
+         Utf8Path::new(TEST_ASSETS_DIR),
+      );
+      let mut stream = TcpStream::connect(server.addr).expect("connects");
+      stream
+         .set_read_timeout(Some(Duration::from_secs(5)))
+         .expect("sets read timeout");
+      write!(
+         stream,
+         "GET /live-reload HTTP/1.1\r\nHost: localhost\r\n\r\n"
+      )
+      .expect("writes request");
+
+      let raw = read_until(&mut stream, b"\r\n\r\n", Vec::new());
+      let header_end = raw
+         .windows(4)
+         .position(|window| window == b"\r\n\r\n")
+         .expect("headers end");
+      let outcome = server.server.rebuild_bus().send(Rebuild::Failure {
+         cause: "template failed".to_owned(),
+      });
+      assert_eq!(outcome.successfully, 1);
+      assert!(outcome.unsuccessfully_because.is_empty());
+
+      let body = read_until(&mut stream, b"\n\n", raw[header_end + 4..].to_vec());
+      let event_end = body
+         .windows(2)
+         .position(|window| window == b"\n\n")
+         .expect("event ends");
+      let event = std::str::from_utf8(&body[..event_end]).expect("event is utf-8");
+      assert_eq!(event, r#"data: {"Failure":{"cause":"template failed"}}"#);
    }
 }

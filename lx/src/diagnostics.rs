@@ -90,7 +90,14 @@ mod tests {
                   minijinja::ErrorKind::InvalidOperation,
                   "boom",
                ),
+               template: miette::NamedSource::new(
+                  "post.jinja",
+                  Arc::<str>::from("template {{ boom }}\n"),
+               ),
+               span: (12, 4).into(),
             },
+            template: None,
+            span: None,
          },
       }
       .into()

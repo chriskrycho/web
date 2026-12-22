@@ -995,6 +995,22 @@ mod tests {
    }
 
    #[test]
+   fn template_render_errors_include_the_template_source() {
+      let site = Site::new();
+      site.write("_ui/feed.jinja", "{% include \"base.jinja\" %}\n");
+      site.write("_ui/base.jinja", "before\n{{ item.potato() }}\nafter\n");
+      site.write("content/feed.lx.xml", "---\nlayout: feed.jinja\n---\nbody");
+
+      let directory = Canonicalized::try_from(site.root.clone()).unwrap();
+      let config = Config::in_dir(&directory).unwrap();
+      let error = build(&directory, config, Mode::Build, None).unwrap_err();
+      let rendered = crate::diagnostics::render(error, crate::diagnostics::Context::Json);
+
+      assert!(rendered.contains("base.jinja:2"), "{rendered}");
+      assert!(rendered.contains("{{ item.potato() }}"), "{rendered}");
+   }
+
+   #[test]
    fn serve_builds_use_root_relative_urls() {
       let site = Site::new();
       site.write(
