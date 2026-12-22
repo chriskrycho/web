@@ -25,7 +25,14 @@ This newsletter you’re reading is a monthly recurring update by me: [Chris Kry
 
 You can watch a video version of this essay here:
 
-https://www.youtube.com/watch?v=dVZkAXRutEY
+<figure>
+   <lite-youtube class="embed youtube-embed" videoid="dVZkAXRutEY"
+      style="background-image: url('https://i.ytimg.com/vi/dVZkAXRutEY/hqdefault.jpg');">
+      <a href="https://youtube.com/watch?v=dVZkAXRutEY" class="lty-playbtn" title="Play Video">
+         <span class="lyt-visually-hidden">Play Video</span>
+      </a>
+   </lite-youtube>
+</figure>
 
 ### I.
 

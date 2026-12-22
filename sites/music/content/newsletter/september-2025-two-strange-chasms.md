@@ -17,7 +17,14 @@ This is a monthly musical missive by me: [Chris Krycho](https://music.chriskrych
 
 You can also watch this essay here:
 
-https://youtu.be/IvwKXRabHhQ
+<figure>
+   <lite-youtube class="embed youtube-embed" videoid="IvwKXRabHhQ"
+      style="background-image: url('https://i.ytimg.com/vi/IvwKXRabHhQ/hqdefault.jpg');">
+      <a href="https://youtube.com/watch?v=IvwKXRabHhQ" class="lty-playbtn" title="Play Video">
+         <span class="lyt-visually-hidden">Play Video</span>
+      </a>
+   </lite-youtube>
+</figure>
 
 Two strange chasms stand between the creation of art and its appreciation by an audience.
 

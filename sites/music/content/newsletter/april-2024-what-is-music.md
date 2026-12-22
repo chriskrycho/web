@@ -71,7 +71,14 @@ The other thing which got me thinking about representational and art was an aeri
 
 Delightfully, the performance and our surrounding discussion was recorded, and is now [up on YouTube](https://youtu.be/RU7WAn0nQVc). At a minimum I recommend spending two and a half minutes to watch her performance ([direct link to that timestamp](https://youtu.be/RU7WAn0nQVc?t=735)), which I found genuinely astonishing. As I put it to Kristi at one point during the discussion: “I would literally die.”
 
-https://youtu.be/RU7WAn0nQVc?t=735
+<figure>
+   <lite-youtube class="embed youtube-embed" videoid="RU7WAn0nQVc" params="start=735"
+      style="background-image: url('https://i.ytimg.com/vi/RU7WAn0nQVc/hqdefault.jpg');">
+      <a href="https://youtube.com/watch?v=RU7WAn0nQVc&t=735" class="lty-playbtn" title="Play Video">
+         <span class="lyt-visually-hidden">Play Video</span>
+      </a>
+   </lite-youtube>
+</figure>
 
 It was also fascinating to have someone interpret my work in another medium—something I had never experienced before in *any* art form, but especially with aerial silks. (I have been an interpreter, translating poetry into music; I have collaborated with the musicians who have performed my music; I have not been *interpreted*.)
 

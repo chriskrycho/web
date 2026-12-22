@@ -11,10 +11,13 @@
    }
 }
 
-.youtube-embed {
+.embed.youtube-embed {
    aspect-ratio: 16 / 9;
    width: 100%;
    margin-inline: auto;
+   background-position: center;
+   background-repeat: no-repeat;
+   background-size: cover;
 }
 
 .spotify-embed {

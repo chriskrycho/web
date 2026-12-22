@@ -14,7 +14,14 @@ Hello, everyone! I’m Chris Krycho, your friendly local (well, local-to-some-fe
 
 If you’d like, you can watch a video version of this essay here:
 
-https://www.youtube.com/watch?v=3ShjFN-VAQI
+<figure>
+   <lite-youtube class="embed youtube-embed" videoid="3ShjFN-VAQI"
+      style="background-image: url('https://i.ytimg.com/vi/3ShjFN-VAQI/hqdefault.jpg');">
+      <a href="https://youtube.com/watch?v=3ShjFN-VAQI" class="lty-playbtn" title="Play Video">
+         <span class="lyt-visually-hidden">Play Video</span>
+      </a>
+   </lite-youtube>
+</figure>
 
 One, how does music represent? For that matter, does music represent? Two, how does orchestration impact any such interpretation?
 

@@ -17,7 +17,14 @@ This newsletter you’re reading is a monthly recurring update by me: [Chris Kry
 
 You can watch a video version of this [on YouTube](https://www.youtube.com/watch?v=Oq_Ckdy8qFA). (Don’t worry if you don’t see a normal thumbnail below: it’s just a minor hiccup with my newsletter provider, but the video is indeed live!)
 
-https://www.youtube.com/watch?v=Oq_Ckdy8qFA
+<figure>
+   <lite-youtube class="embed youtube-embed" videoid="Oq_Ckdy8qFA"
+      style="background-image: url('https://i.ytimg.com/vi/Oq_Ckdy8qFA/hqdefault.jpg');">
+      <a href="https://youtube.com/watch?v=Oq_Ckdy8qFA" class="lty-playbtn" title="Play Video">
+         <span class="lyt-visually-hidden">Play Video</span>
+      </a>
+   </lite-youtube>
+</figure>
 
 I’ve been thinking lately about *staying the course* on big projects. One of the real challenges with any large project, from what I can tell, is the temptation, when you get into the middle of it, to go work on something else that is faster or more readily rewarding or easier or simply novel.
 

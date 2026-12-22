@@ -36,7 +36,14 @@ If you like it, would you do me a favor and share it with someone, post about it
 
 For more background on the piece, see [🎼 March 2025: How Music Represents](https://newsletter.music.chriskrycho.com/archive/march-2025-how-music-represents/), or check out this video version of the essay:
 
-https://www.youtube.com/watch?v=3ShjFN-VAQI
+<figure>
+   <lite-youtube class="embed youtube-embed" videoid="3ShjFN-VAQI"
+      style="background-image: url('https://i.ytimg.com/vi/3ShjFN-VAQI/hqdefault.jpg');">
+      <a href="https://youtube.com/watch?v=3ShjFN-VAQI" class="lty-playbtn" title="Play Video">
+         <span class="lyt-visually-hidden">Play Video</span>
+      </a>
+   </lite-youtube>
+</figure>
 
 ---- 
 

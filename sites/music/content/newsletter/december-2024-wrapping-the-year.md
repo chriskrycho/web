@@ -41,7 +41,14 @@ I wrote a bit about that [on my blog](https://v5.chriskrycho.com/elsewhere/the-d
 
 The other big, fun part of the year also came back in the spring—seeing [an aerial silks interpretation](https://www.youtube.com/watch?v=RU7WAn0nQVc) of my [<cite>Fanfare for a New Era of American Spaceflight</cite>](https://music.chriskrycho.com/fanfare-2023.html):
 
-https://youtu.be/RU7WAn0nQVc?t=735&si=T1QoG2WkS7Je-LWT
+<figure>
+   <lite-youtube class="embed youtube-embed" videoid="RU7WAn0nQVc" params="start=735"
+      style="background-image: url('https://i.ytimg.com/vi/RU7WAn0nQVc/hqdefault.jpg');">
+      <a href="https://youtube.com/watch?v=RU7WAn0nQVc&t=735" class="lty-playbtn" title="Play Video">
+         <span class="lyt-visually-hidden">Play Video</span>
+      </a>
+   </lite-youtube>
+</figure>
 
 One reason to do this kind of end-of-year review: I had, in the fullness of the rest of the year, actually forgotten entirely about the aerial silks fanfare interpretation… and, somehow, bizarrely, about having written and released <cite>The Desert</cite> at all. It simply fell out of my mind entirely! What a strange feeling.
 

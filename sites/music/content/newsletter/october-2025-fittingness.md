@@ -16,7 +16,14 @@ Happy end of October, everyone! In this issue:
 
 ## 🎼 On the craft
 
-https://youtu.be/lVZ_XAiH-Jc
+<figure>
+   <lite-youtube class="embed youtube-embed" videoid="lVZ_XAiH-Jc"
+      style="background-image: url('https://i.ytimg.com/vi/lVZ_XAiH-Jc/hqdefault.jpg');">
+      <a href="https://youtube.com/watch?v=lVZ_XAiH-Jc" class="lty-playbtn" title="Play Video">
+         <span class="lyt-visually-hidden">Play Video</span>
+      </a>
+   </lite-youtube>
+</figure>
 
 ---
 
@@ -45,7 +52,14 @@ I’d love to hear from you in replies or the comments: What pieces of musical a
 
 For more on this, you might enjoy the discussion of choreography, interpretation, and fittingness around Kristi McCauley’s aerial silks performance of my [Fanfare for a New Era of American Spaceflight](https://music.chriskrycho.com/works/fanfare-2023/) in April 2024:
 
-https://youtu.be/RU7WAn0nQVc?si=riDKpXcDmsgDdQda
+<figure>
+   <lite-youtube class="embed youtube-embed" videoid="RU7WAn0nQVc"
+      style="background-image: url('https://i.ytimg.com/vi/RU7WAn0nQVc/hqdefault.jpg');">
+      <a href="https://youtube.com/watch?v=RU7WAn0nQVc" class="lty-playbtn" title="Play Video">
+         <span class="lyt-visually-hidden">Play Video</span>
+      </a>
+   </lite-youtube>
+</figure>
 
 The discussion starting at 14:51 deals quite explicitly with these exact challenges for translation across media!
 

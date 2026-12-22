@@ -13,7 +13,14 @@ First, this newsletter you’re reading is a monthly recurring update by me: [Ch
 
 Second, you can watch a video version of the essay section of this newsletter [on YouTube](https://www.youtube.com/watch?v=NKiQaeKTXiA):
 
-https://www.youtube.com/watch?v=NKiQaeKTXiA
+<figure>
+   <lite-youtube class="embed youtube-embed" videoid="NKiQaeKTXiA"
+      style="background-image: url('https://i.ytimg.com/vi/NKiQaeKTXiA/hqdefault.jpg');">
+      <a href="https://youtube.com/watch?v=NKiQaeKTXiA" class="lty-playbtn" title="Play Video">
+         <span class="lyt-visually-hidden">Play Video</span>
+      </a>
+   </lite-youtube>
+</figure>
 
 —and now, into the meat of this thing!
 

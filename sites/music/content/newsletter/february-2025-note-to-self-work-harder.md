@@ -20,7 +20,14 @@ In case you’re new here: I’m Chris Krycho, a composer of what we mostly call
 
 If you’d like, you can also watch a  video version of this essay:
 
-https://www.youtube.com/watch?v=R1iI2vFoOYY
+<figure>
+   <lite-youtube class="embed youtube-embed" videoid="R1iI2vFoOYY"
+      style="background-image: url('https://i.ytimg.com/vi/R1iI2vFoOYY/hqdefault.jpg');">
+      <a href="https://youtube.com/watch?v=R1iI2vFoOYY" class="lty-playbtn" title="Play Video">
+         <span class="lyt-visually-hidden">Play Video</span>
+      </a>
+   </lite-youtube>
+</figure>
 
 When I was in college, pursuing music composition as part of my undergraduate studies, I had a pretty annoying flaw: I was good enough at my subjects that I could do a *solid* job and get by with mostly A’s on that basis. This may sound like bragging, but it turns out—as many smart and talented people have discovered—that it is in fact a trap from which it is difficult to escape. You can tell yourself (I told myself, certainly) that you *are* working hard. It can even be true that you are working *harder* than you did at other points in life, or than any number of the people around you. And even so: not working nearly as hard as you could. That was me in college: not working nearly as hard as I could.
 
