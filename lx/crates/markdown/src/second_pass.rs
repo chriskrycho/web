@@ -27,6 +27,8 @@ struct State<'e, 's> {
    footnote_definitions: FootnoteDefinitions<'e>,
    highlighter: Option<&'s mut Highlighter>,
    code_block: Option<CodeBlock<'e>>,
+   image: Option<Image<'e>>,
+   figure_image: bool,
    events: Vec<pulldown_cmark::Event<'e>>,
    /// Definitions for which a corresponding reference has been found in the document.
    emitted_definitions: Vec<EmittedDefinition<'e>>,
@@ -113,19 +115,94 @@ pub(super) fn second_pass<'e>(
       footnote_definitions,
       highlighter,
       code_block: None,
+      image: None,
+      figure_image: false,
       events: vec![],
       emitted_definitions: vec![],
    };
 
-   for event in events {
-      // If I ever extract/generalize this, I will want to use some kind of log level
-      // handling instead of just always emitting the error.
-      if let HandledEvent::Weirdly(warning) = state.handle(event, &rewrite)? {
-         error!("{warning}");
+   let mut events = events.into_iter();
+   while let Some(event) = events.next() {
+      match event {
+         event @ first_pass::Event::Basic(pulldown_cmark::Event::Start(
+            pulldown_cmark::Tag::Paragraph,
+         )) => {
+            let mut paragraph = Vec::new();
+            let mut end_paragraph = None;
+            for inner in events.by_ref() {
+               match inner {
+                  end @ first_pass::Event::Basic(pulldown_cmark::Event::End(
+                     pulldown_cmark::TagEnd::Paragraph,
+                  )) => {
+                     end_paragraph = Some(end);
+                     break;
+                  }
+                  inner => paragraph.push(inner),
+               }
+            }
+
+            if is_standalone_image(&paragraph) {
+               state.figure_image = true;
+               for inner in paragraph {
+                  handle_event(&mut state, inner, &rewrite)?;
+               }
+               state.figure_image = false;
+            } else {
+               handle_event(&mut state, event, &rewrite)?;
+               for inner in paragraph {
+                  handle_event(&mut state, inner, &rewrite)?;
+               }
+               if let Some(end) = end_paragraph {
+                  handle_event(&mut state, end, &rewrite)?;
+               }
+            }
+         }
+         other => handle_event(&mut state, other, &rewrite)?,
       }
    }
 
    Ok(state.into_iter())
+}
+
+fn handle_event<'e>(
+   state: &mut State<'e, '_>,
+   event: first_pass::Event<'e>,
+   rewrite: &impl Fn(&str) -> Result<String, Box<dyn error::Error + Send + Sync>>,
+) -> Result<(), Error> {
+   // If I ever extract/generalize this, I will want to use some kind of log level
+   // handling instead of just always emitting the error.
+   if let HandledEvent::Weirdly(warning) = state.handle(event, rewrite)? {
+      error!("{warning}");
+   }
+   Ok(())
+}
+
+fn is_standalone_image(events: &[first_pass::Event<'_>]) -> bool {
+   let Some(first_pass::Event::Basic(pulldown_cmark::Event::Start(
+      pulldown_cmark::Tag::Image { .. },
+   ))) = events.first()
+   else {
+      return false;
+   };
+
+   let mut depth = 0;
+   for (index, event) in events.iter().enumerate() {
+      match event {
+         first_pass::Event::Basic(pulldown_cmark::Event::Start(
+            pulldown_cmark::Tag::Image { .. },
+         )) => depth += 1,
+         first_pass::Event::Basic(pulldown_cmark::Event::End(
+            pulldown_cmark::TagEnd::Image,
+         )) => {
+            depth -= 1;
+            if depth == 0 {
+               return index + 1 == events.len();
+            }
+         }
+         _ => {}
+      }
+   }
+   false
 }
 
 enum HandledEvent {
@@ -134,6 +211,13 @@ enum HandledEvent {
 }
 
 impl<'e> State<'e, '_> {
+   fn emit(&mut self, event: pulldown_cmark::Event<'e>) {
+      match self.image.as_mut() {
+         Some(image) => image.alt.push(event),
+         None => self.events.push(event),
+      }
+   }
+
    fn handle(
       &mut self,
       event: first_pass::Event<'e>,
@@ -152,7 +236,7 @@ impl<'e> State<'e, '_> {
                   None => {
                      let rewritten = rewrite(text.as_ref())
                         .map_err(|source| Error::Postprocess { source })?;
-                     self.events.push(Text(rewritten.into()));
+                     self.emit(Text(rewritten.into()));
                   }
                };
                Ok(HandledEvent::Normally)
@@ -173,12 +257,42 @@ impl<'e> State<'e, '_> {
                None => Err(Error::FinishedNonStartedCodeBlock),
             },
 
+            Start(Tag::Image {
+               link_type,
+               dest_url,
+               title,
+               id,
+            }) => {
+               if self.figure_image {
+                  self.image = Some(Image::start(dest_url, title));
+               } else {
+                  self.emit(Start(Tag::Image {
+                     link_type,
+                     dest_url,
+                     title,
+                     id,
+                  }));
+               }
+               Ok(HandledEvent::Normally)
+            }
+
+            End(TagEnd::Image) => match self.image.take() {
+               Some(image) => {
+                  self.events.extend(image.end());
+                  Ok(HandledEvent::Normally)
+               }
+               None => {
+                  self.emit(End(TagEnd::Image));
+                  Ok(HandledEvent::Normally)
+               }
+            },
+
             DisplayMath(content) => {
                let math = latex2mathml::latex_to_mathml(
                   content.as_ref(),
                   latex2mathml::DisplayStyle::Block,
                )?;
-               self.events.push(Html(math.into()));
+               self.emit(Html(math.into()));
                Ok(HandledEvent::Normally)
             }
 
@@ -187,7 +301,7 @@ impl<'e> State<'e, '_> {
                   content.as_ref(),
                   latex2mathml::DisplayStyle::Inline,
                )?;
-               self.events.push(Html(math.into()));
+               self.emit(Html(math.into()));
                Ok(HandledEvent::Normally)
             }
 
@@ -199,7 +313,7 @@ impl<'e> State<'e, '_> {
 
             // Everything else can just be emitted exactly as is.
             other => {
-               self.events.push(other.clone());
+               self.emit(other.clone());
                Ok(HandledEvent::Normally)
             }
          },
@@ -260,12 +374,12 @@ impl<'e> State<'e, '_> {
                      }),
                   );
 
-                  self.events.push(Html(link.into()));
+                  self.emit(Html(link.into()));
                   Ok(HandledEvent::Normally)
                }
                None => {
                   let event = Text(format!("[^{name}]").into());
-                  self.events.push(event);
+                  self.emit(event);
                   Ok(HandledEvent::Weirdly(format!(
                      "Missing definition for footnote labeled '{name}'"
                   )))
@@ -370,6 +484,53 @@ impl<'e> IntoIterator for State<'e, '_> {
       }
 
       events.into_iter()
+   }
+}
+
+struct Image<'e> {
+   dest_url: CowStr<'e>,
+   /// E.g. `![](http://example.com "this is the title")`
+   title: CowStr<'e>,
+   /// Events that make up the alt tag content, `![alt tag content]()`.
+   alt: Vec<pulldown_cmark::Event<'e>>,
+}
+
+impl<'e> Image<'e> {
+   fn start(dest_url: CowStr<'e>, title: CowStr<'e>) -> Self {
+      Image {
+         dest_url,
+         title,
+         alt: Vec::new(),
+      }
+   }
+
+   fn end(self) -> Vec<pulldown_cmark::Event<'e>> {
+      use pulldown_cmark::Event::*;
+
+      let mut events = Vec::new();
+
+      let mut open = String::from("<figure>\n  <img src=\"");
+      pulldown_cmark_escape::escape_href(&mut open, &self.dest_url)
+         .expect("writing to a string should succeed");
+      open.push('"');
+
+      if !self.title.is_empty() {
+         open.push_str(" title=\"");
+         pulldown_cmark_escape::escape_html(&mut open, &self.title)
+            .expect("writing to a string should succeed");
+         open.push('"');
+      }
+      open.push_str(" />");
+      events.push(Html(open.into()));
+
+      if !self.alt.is_empty() {
+         events.push(Html("\n  <figcaption>".into()));
+         events.extend(self.alt);
+         events.push(Html("</figcaption>".into()));
+      }
+
+      events.push(Html("\n</figure>".into()));
+      events
    }
 }
 

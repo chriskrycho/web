@@ -401,4 +401,85 @@ mod tests {
          "<pre lang=\"rust\"><code class=\"rust\"><a-k>fn</a-k> <a-f>main</a-f><a-p>()</a-p> <a-p>{}</a-p></code></pre>"
       );
    }
+
+   #[test]
+   fn renders_standalone_image_with_url_as_figure() {
+      let expected = concat!(
+         "<figure>\n",
+         "  <img src=\"https://example.com/image.jpeg\" />\n",
+         "</figure>"
+      );
+
+      for src in [
+         "![](https://example.com/image.jpeg)\n",
+         "![][image]\n\n[image]: https://example.com/image.jpeg\n",
+      ] {
+         assert_eq!(render_html(src), expected, "source: {src}");
+      }
+   }
+
+   #[test]
+   fn renders_standalone_image_with_title_as_figure() {
+      let expected = concat!(
+         "<figure>\n",
+         "  <img src=\"https://example.com/image.jpeg\" title=\"title text\" />\n",
+         "</figure>"
+      );
+
+      for src in [
+         "![](https://example.com/image.jpeg \"title text\")\n",
+         "![][image]\n\n[image]: https://example.com/image.jpeg \"title text\"\n",
+      ] {
+         assert_eq!(render_html(src), expected, "source: {src}");
+      }
+   }
+
+   #[test]
+   fn renders_standalone_image_with_alt_as_figure() {
+      let expected = concat!(
+         "<figure>\n",
+         "  <img src=\"https://example.com/image.jpeg\" />\n",
+         "  <figcaption>alt text</figcaption>\n",
+         "</figure>"
+      );
+
+      for src in [
+         "![alt text](https://example.com/image.jpeg)\n",
+         "![alt text][image]\n\n[image]: https://example.com/image.jpeg\n",
+      ] {
+         assert_eq!(render_html(src), expected, "source: {src}");
+      }
+   }
+
+   #[test]
+   fn renders_standalone_image_with_title_and_alt_as_figure() {
+      let expected = concat!(
+         "<figure>\n",
+         "  <img src=\"https://example.com/image.jpeg\" title=\"title text\" />\n",
+         "  <figcaption>alt text</figcaption>\n",
+         "</figure>"
+      );
+
+      for src in [
+         "![alt text](https://example.com/image.jpeg \"title text\")\n",
+         "![alt text][image]\n\n[image]: https://example.com/image.jpeg \"title text\"\n",
+      ] {
+         assert_eq!(render_html(src), expected, "source: {src}");
+      }
+   }
+
+   #[test]
+   fn renders_markdown_in_figure_alt_text() {
+      assert_eq!(
+         render_html(
+            "![*emphatic* alt text](https://example.com/image.jpeg \"title text\")\n"
+         ),
+         concat!(
+            "<figure>\n",
+            "  <img src=\"https://example.com/image.jpeg\" title=\"title text\" />\n",
+            "  <figcaption><em>emphatic</em> alt text</figcaption>\n",
+            "</figure>"
+         )
+      );
+   }
 }

@@ -1393,6 +1393,7 @@ dependencies = [
  "lazy_static",
  "log",
  "pulldown-cmark",
+ "pulldown-cmark-escape",
  "serde",
  "thiserror",
  "unindent",
