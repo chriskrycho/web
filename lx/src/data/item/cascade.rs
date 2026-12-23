@@ -49,7 +49,7 @@ impl<'p> Cascade<'p> {
       self
    }
 
-   pub fn layout_fo(&self, p: &ContentPath) -> Option<String> {
+   pub fn layout_for(&self, p: &ContentPath) -> Option<String> {
       self.find_map(p.as_ref(), &|m| m.layout.clone())
    }
 
@@ -130,11 +130,11 @@ mod tests {
       .unwrap();
 
       assert_eq!(
-         cascade.layout_fo(&content_path("content/nested/child.md")),
+         cascade.layout_for(&content_path("content/nested/child.md")),
          Some("nested/_data.lx.yaml".into())
       );
       assert_eq!(
-         cascade.layout_fo(&content_path("content/top.md")),
+         cascade.layout_for(&content_path("content/top.md")),
          Some("_data.lx.yaml".into())
       );
    }
@@ -152,7 +152,7 @@ mod tests {
       );
 
       assert_eq!(
-         cascade.layout_fo(&content_path("content/page.md")),
+         cascade.layout_for(&content_path("content/page.md")),
          Some("index.hbs".into())
       );
    }
@@ -170,7 +170,7 @@ mod tests {
       );
 
       assert_eq!(
-         cascade.layout_fo(&content_path("content/nested/path.md")),
+         cascade.layout_for(&content_path("content/nested/path.md")),
          Some("index.hbs".into())
       );
    }
@@ -205,7 +205,7 @@ mod tests {
    #[test]
    fn no_entry_is_none() {
       let cascade = empty();
-      assert_eq!(cascade.layout_fo(&content_path("content/path.md")), None);
+      assert_eq!(cascade.layout_for(&content_path("content/path.md")), None);
    }
 
    #[test]
@@ -237,7 +237,7 @@ mod tests {
          },
       );
       assert_eq!(
-         cascade.layout_fo(&content_path("content/path/other.md")),
+         cascade.layout_for(&content_path("content/path/other.md")),
          None
       );
    }
