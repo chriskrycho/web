@@ -12,15 +12,10 @@
       gap: var(--grid-base);
    }
 
-   .featured header {
-      grid-column: 2 / -2;
-   }
-
-   .news {
-      header,
-      .read-more {
-         grid-column: 3 / -3;
-      }
+   .featured header,
+   .news header {
+      grid-column: 1 / -1;
+      text-align: center;
    }
 
    .featured-item {
@@ -85,9 +80,6 @@
 
    .featured {
       padding-top: var(--grid-base);
-   }
-
-   .news {
    }
 }
 
