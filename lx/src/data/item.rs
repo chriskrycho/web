@@ -80,7 +80,7 @@ impl Metadata {
          link: item.link, // I don’t *think* this makes sense to have in the cascade.
          layout: item
             .layout
-            .or(cascade.layout_fo(&source.path))
+            .or(cascade.layout_for(&source.path))
             .or_else(|| config.default_layout.to_owned()),
          summary: item.summary.map(render).transpose()?,
          qualifiers: {

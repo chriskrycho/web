@@ -50,6 +50,7 @@ impl<'p> Cascade<'p> {
    }
 
    pub fn layout_for(&self, p: &ContentPath) -> Option<String> {
+      trace!("resolving layout for content at '{p}'");
       self.find_map(p.as_ref(), &|m| m.layout.clone())
    }
 
