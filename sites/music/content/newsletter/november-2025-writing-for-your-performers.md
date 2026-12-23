@@ -90,7 +90,7 @@ And at the same time, I’ll have in the back of my head this question: How migh
 
 ## 🎵 Other notes
 
-This past week, [Brooke Fraser](https://www.brookefraser.com) released a live recording album, [~<cite>~Brooke Fraser – Live With the Auckland Philharmonia~</cite>~](https://music.apple.com/us/album/brooke-fraser-live-with-the-auckland-philharmonia/1849815583):
+This past week, [Brooke Fraser](https://www.brookefraser.com) released a live recording album, [<cite>Brooke Fraser – Live With the Auckland Philharmonia</cite>](https://music.apple.com/us/album/brooke-fraser-live-with-the-auckland-philharmonia/1849815583):
 
 <figure>
 <iframe class="embed apple-music" allow="autoplay *; encrypted-media *;" frameborder="0" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/c-s-lewis-song-feat-auckland-philharmonia-live/1849815583?i=1849815915"></iframe>
