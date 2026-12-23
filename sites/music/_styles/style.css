@@ -36,6 +36,13 @@ body {
    grid-column-end: span 4;
 }
 
+.newsletter,
+.music-services,
+.social-media {
+   font-family: var(--text-alt);
+   font-weight: var(--text-alt-weight);
+}
+
 .music-services,
 .social-media {
    grid-column-end: span 2;
