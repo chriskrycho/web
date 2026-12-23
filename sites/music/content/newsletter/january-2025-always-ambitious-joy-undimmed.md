@@ -88,7 +88,6 @@ If you are enjoying this and aren’t yet subscribed, you can[**subscribe via em
 
 (Why do I put some variation on this in every issue? Because it turns out that making it easy for people to do *while they’re reading* makes a difference in people remembering that they would like in fact like to get the next issue of the newsletter. Anyway: back to the rest of the newsletter!)
 
----- 
 
 ## 🎤 Links, updates, &c.
 

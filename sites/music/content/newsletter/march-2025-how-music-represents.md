@@ -8,7 +8,6 @@ tags:
 
 Hello, everyone! I’m Chris Krycho, your friendly local (well, local-to-some-few-of-you) composer of contemporary classical music (or whatever we call it these days?) and it is the end of March! Let’s get into it!
 
----- 
 
 ## 🎼 On the craft
 
@@ -55,7 +54,6 @@ Representation in art is never a simple thing, and with music, and especially in
 
 I hope you enjoy the piece when it goes live on Good Friday, and I look forward to hearing your thoughts on it then!
 
----- 
 
 ## 🎵 Other notes
 
@@ -67,7 +65,6 @@ A discovery earlier this month that is *wildly* different from most of my listen
 
 I very much enjoyed this, and it also gave me a good excuse to start poking at some of Patrick Hawes’ works, which were new to me and are *very* good, including a great deal of sacred and other choral music.
 
----- 
 
 ## 🎤 Links, updates, &c.
 
@@ -89,7 +86,6 @@ Enjoyed this? Consider [subscribing](https://newsletter.music.chriskrycho.com/) 
 
 
 
----- 
 
 ## 👋🏼 Happy March!
 

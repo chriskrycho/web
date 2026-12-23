@@ -19,7 +19,6 @@ In this issue:
 
 This newsletter you’re reading is a monthly recurring update by me: [Chris Krycho](https://music.chriskrycho.com): a composer of contemporary classical music like [<cite>Fanfare for a New Era of American Spaceflight</cite>](https://music.chriskrycho.com/works/fanfare-2023/), [<cite>The Desert</cite>](https://music.chriskrycho.com/works/desert-2024/), and [<cite>Holy Saturday</cite>](https://music.chriskrycho.com/works/holy-saturday-2025/). If someone forwarded this to you and you like it, you can [subscribe here](https://buttondown.email/music-by-chris-krycho). You can also [unsubscribe](https://buttondown.email/music-by-chris-krycho) any time!
 
----- 
 
 ## 🎼 On the craft
 
@@ -86,7 +85,6 @@ And at the same time, I’ll have in the back of my head this question: How migh
 
 ![](https://cdn.chriskrycho.com/images/2025/10-09-birds-1-thumb.jpg "A darkening, cloudy sky with a hint of rainbow across it, and just visible across the band of color a flight of birds")
 
----- 
 
 ## 🎵 Other notes
 
@@ -130,7 +128,6 @@ I heartily encourage you to do the same!
 
 I notice that this range of artists is rather expressive of the themes in the essay—Fraser’s work is very approachable pop; the Mountain Goats is much less approachable but still recognizably influenced by pop and rock and other “popular” music; Puts’ work is pure contemporary classical, and while more approachable than a lot of *avante garde* music, still hardly mainstream. I didn’t plan that, but I am glad for the happy accident!
 
----- 
 
 ## 🎤 Links, updates, &c.
 
@@ -138,7 +135,6 @@ There isn’t much to say here this month, unfortunately. I have mucked around w
 
 The one fun note I do have is: Back in October, I had a fun and rather strange accident on Spotify that resulted in [<cite>The Desert</cite>](https://music.chriskrycho.com/works/desert-2024/) getting almost a thousand streams in a matter of two days. The track ended up on a widely-listened-to playlist, but almost certainly as an accident given the rest of the tracks on the list. No matter the reason, I am happy to have gotten a few new listeners!
 
----- 
 
 ## 👋🏼 Happy November!
 

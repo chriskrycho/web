@@ -11,7 +11,6 @@ Good day, everyone! We are midway through summer, and it *feels* like it. Hot da
 
 This newsletter you’re reading is a monthly recurring update by me: [Chris Krycho](https://music.chriskrycho.com): a composer of contemporary classical music like [Fanfare for a New Era of American Spaceflight](https://music.chriskrycho.com/works/fanfare-2023/), [The Desert](https://music.chriskrycho.com/works/desert-2024/), and [Holy Saturday](https://music.chriskrycho.com/works/holy-saturday-2025/)—as well as a software engineer, theologian, runner, and all-around nerd.
 
----
 
 ## 🎼 On the craft
 
@@ -46,7 +45,6 @@ If someone forwarded this to you and you like it, you can [subscribe here](https
 
 
 
----
 
 ## 🎵 Other notes
 
@@ -56,7 +54,6 @@ Boyer’s work came to mind in part because I recently read Keiran Healy's beaut
 
 Find 45 minutes and sit down with a good pair of headphones and give it a listen.
 
----
 
 ## 🎤 Links, updates, &c.
 
@@ -66,7 +63,6 @@ That is not a big jump, either way of counting it! However, the main thing is th
 
 More importantly, the progress represents important musical development. In just the past couple of days, I have written the first bars that turn toward the conclusion of Mvt. III. At my current rate of progress, it probably *will* take me most of the rest of the year to finish it, but
 
----
 
 ## 👋🏼 Happy July!
 

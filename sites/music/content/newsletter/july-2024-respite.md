@@ -30,7 +30,6 @@ It could be, if August is another month of zero notes. When one month becomes th
 
 The question is whether we let it have its good effect on us, not least by getting back to work when the time of respite should come to an end. And so in August I plan to pick up my pen again, as it were,[^3] and get pushing on that next big section. Maybe get a couple people together and record something I wrote last year for them, so I can “ship” again and keep up the momentum.
 
----- 
 
 ## 🎵 Other notes
 
@@ -42,7 +41,6 @@ I have been steadily listening through different parts of Vasks’ oeuvre over t
 
 Why, of all the many recordings I might have chosen, the one I have chosen? In part because it is the one I have spent the most time with recently; in part because it shows his considerable range; in part because of the sheer overwhelming beauty of <cite>Lauda</cite> in particular, which is easily one of my favorite pieces of classical music from the latter 20th century. It warrants sitting down with a good pair of headphones or a good speaker system and *listening* to it, not merely *hearing it*.
 
----- 
 
 ## 👋🏼 Happy July!
 

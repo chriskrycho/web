@@ -9,7 +9,6 @@ Hello!
 
 It is the end of August in the Year of Our Lord 2024, and I, Chris Krycho, working composer, return to your inbox with a missive about the future of music… links. And also, of course, *actual* music links, and some musings about the interplay between inspiration and perspiration as cashed out in analyzing my own compositional ideas from 3 years ago so I can actually turn them into something.
 
----- 
 
 ## 🎼 On the craft
 
@@ -29,7 +28,6 @@ Here is an experiment you might try: turn off your streaming music service. Then
 
 And then start working on changing that, because for nearly all of us, the answer is “far, far too little.”
 
----- 
 
 ## 🎵 Other notes
 
@@ -43,7 +41,6 @@ If you like what you read in this email—essays on music (and art more generall
 
 
 
----- 
 
 ## 🎤 Links, updates, &c.
 
@@ -63,7 +60,6 @@ This is, to be clear, a good kind of problem to have. Those bursts of ideation a
 
 The difference is the difference between a very good shower thought and a fully-formed essay. However good the thought, it requires structure and elaboration, argumentation and evaluation, to make it a good *essay*. The same thing is at play with a piece of music. A good sketch of an idea is a wonderful thing. However good the musical idea, though, it requires structure and elaboration, development and iteration, to make it a good *work*.
 
----- 
 
 ## 👋🏼 Happy August!
 

@@ -12,7 +12,6 @@ Hello everyone!
 
 It’s April 30, and that means it’s time for your monthly composing update from me: Chris Krycho, who just almost repeated the same riff on “friendly neighborhood Spider-man” as he did last month, because *oh boy has there been a lot going on*.  [New music](https://chriskrycho.music/works/holy-saturday-2025/) *and* [a new job](https://v5.chriskrycho.com/journal/next-vanta/) in a single month, not to mention being only 2½ weeks out from my first full marathon. But we don’t have time for talking about marathons or new jobs: there’s a music essay to get into! Let’s talk about *orchestration*, just as I promised [last month](https://newsletter.music.chriskrycho.com/archive/march-2025-how-music-represents/)—
 
----- 
 
 ## 🎼 On the craft
 
@@ -65,7 +64,6 @@ When I first shared the string and chamber orchestra versions with my wife, she 
 
 There is plenty more I could say about the rest of the orchestration, but I think that serves to illustrate the work involved. I’d love to hear your thoughts, comments, or questions on this!
 
----- 
 
 ## 🎵 Other notes
 
@@ -107,7 +105,6 @@ Enjoying this and new to the newsletter? [Subscribe here!](https://newsletter.mu
 
 
 
----- 
 
 ## 🎤 Links, updates, &c.
 
@@ -119,7 +116,6 @@ Other updates:
 
 - I then put that on pause until mid-May, because starting a new job and preparing to give the opening keynote at a tech conference are *enough*…and then some. Unlike previous short pauses, though, I am quite confident I will pick things back up quickly and easily, having [found my rhythm](https://newsletter.music.chriskrycho.com/archive/october-2024-the-rhythm-of-the-work/) for this late last year.
 
----- 
 
 ## 👋🏼 Happy April!
 

@@ -9,7 +9,6 @@ Hello!
 
 I am still Chris Krycho, and I am still a working composer (among [other things](https://v5.chriskrycho.com)), and this is still my monthly music update. This month, “still” is a good way to put it, but I think I am finding my feet, as it were.
 
----- 
 
 ## 🎼 On the craft
 
@@ -31,7 +30,6 @@ Those short blocks are unsurprisingly productive when put together, too. No diff
 
 I am profoundly glad to have found—at least for now, for this phase of life—the rhythm of the work that lets me *keep at it*.
 
----- 
 
 ## 🎵 Other notes
 
@@ -51,7 +49,6 @@ If you’re reading this online, or someone forwarded it to you and you enjoyed 
 
 
 
-----
 
 ## 🎤 Links, updates, &c.
 
@@ -70,7 +67,6 @@ The big orchestral work is coming along steadily. I set a goal at the start of t
 
 Just today I acquired a new domain: [chriskrycho.music](http://chriskrycho.com). At the moment this newsletter goes out, that link will not go anywhere, but hopefully sometime in the next week it will “light up” and start directing people to [music.chriskrycho.com](https://music.chriskrycho.com). Having a `.music` domain is pretty cool!
 
-----
 
 ## 👋🏼 Happy October!
 

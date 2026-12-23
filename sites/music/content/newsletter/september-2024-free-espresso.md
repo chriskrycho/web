@@ -9,7 +9,6 @@ Hello!
 
 I am Chris Krycho, a working composer (among [other things](https://v5.chriskrycho.com)), and this is my monthly music update. It’s September 30, 2024, feeling gloriously autumnal here on the front range. I have written lots of music this month, and the leaves are turning many lovely shades of red and gold and orange, and here I am (for my American readers, at least) sneaking in this issue before the end of the month.
 
----- 
 
 ## 🎼 On the craft
 
@@ -53,7 +52,6 @@ And of course, thinking about those old high school acquaintances: they played v
 
 If someone forwarded you this email, it’s clearly because they have great taste in composers (me, I am bold enough to say!) *and* in friends (you!), so read on—and maybe even [**subscribe**](https://buttondown.email/music-by-chris-krycho/) if you like what you read here? Or, if you’re a long-time subscriber, I’d love it if you thought about who might appreciate this, and passed it along to them.
 
----- 
 
 ## 🎵 Other notes
 
@@ -67,7 +65,6 @@ Three outbound links this week!
 
 3. Third, someone with a much bigger audience than mine, but who many of you still might not know and who you *should* know: Sam Hulick has a delightful new album out, [<cite>School of Thought</cite>](https://samhulick.bandcamp.com/album/school-of-thought). I first came across Sam via his work on the <cite>Mass Effect</cite> games in the 2000’s and 2010’s. <cite>School of Thought</cite> has a lot of that same feel, and makes for both good listening in its own right and also great concentrating/working/thinking music. (The title would suggest that was his aim, in which case: he succeeded.) [Give it a listen!](https://samhulick.bandcamp.com/album/school-of-thought)
 
----- 
 
 ## 🎤 Links, updates, &c.
 
@@ -77,7 +74,6 @@ When I started on this piece at the age of 34, I set a goal of finishing it by t
 
 A goal for October: to imitate a habit my friend Anthony told me about and compose for 20 minutes a day. That’s not much! But if you do it every work day, you can make a lot of progress. It’s a hard habit for me to get started, but I hope that like many such good habits, once it’s going, it will be easier to sustain.
 
----- 
 
 
 ## 👋🏼 Happy September!

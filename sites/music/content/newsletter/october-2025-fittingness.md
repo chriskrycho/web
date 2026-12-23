@@ -12,7 +12,6 @@ Happy end of October, everyone! In this issue:
 - Camille Pépin
 - A significant symphony status update
 
----
 
 ## 🎼 On the craft
 
@@ -63,7 +62,6 @@ For more on this, you might enjoy the discussion of choreography, interpretation
 
 The discussion starting at 14:51 deals quite explicitly with these exact challenges for translation across media!
 
----
 
 
 
@@ -83,7 +81,6 @@ My word: Camille Pépin’s Laniakea and La Source d’Yggdrasil—both appearin
 
 So is her Aether, concerto pour harpe, marimba et orchestre, conducted on [a 2023 recording](https://music.apple.com/us/album/%C5%93uvres-orchestrales-de-fanny-mendelssohn-germaine/1688291485) by Chloé Dufresne, the new music director at our local [Colorado Springs Philharmonic](https://csphilharmonic.org)—who introduced us all to Pépin’s work at the concert opener. What a delightful surprise it was to discover her involvement with the recording of Aether!
 
----
 
 ## 🎤 Links, updates, &c.
 
@@ -100,7 +97,6 @@ I don’t yet have a strong sense of the shape of that fourth movement, so I don
 
 Between now and the end of the year, I plan to do some revision work on all three drafted movements between now. I will also almost certainly write something totally different as a kind of “palette cleanser”. Perhaps some church music, perhaps some chamber music, perhaps something else that catches my attention.
 
----
 
 ## 👋🏼 Happy October!
 

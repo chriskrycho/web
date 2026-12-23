@@ -21,7 +21,6 @@ You can also [unsubscribe](https://buttondown.email/music-by-chris-krycho) any t
 
 ![](https://cdn.chriskrycho.com/images/sunset-2025-12-09.jpeg "A brilliant sunset over a lake, with mountains behind it")
 
----- 
 
 ## 🎼 On the craft
 
@@ -89,7 +88,6 @@ To have any hope of getting results from social media, I would need to spend a a
 
 Net, I have not yet decided how I will approach this space in 2026, but if I had to guess, I will more or less abandon social media beyond YouTube in favor of focusing. I may post simple textual updates and links to this newsletter and any video content, but little more. We will see!
 
----- 
 
 ## 🎵 Other notes
 
@@ -99,7 +97,6 @@ Just one recommendation this month: the [Miró Quartet](https://miroquartet.com)
 <iframe class="embed apple-music" allow="autoplay *; encrypted-media *;" frameborder="0" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/deck-the-halls-arr-for-string-quartet-by-karl-mitze/1837426544?i=1837426676"></iframe>
 </figure>
 
----- 
 
 ## 🎤 Links, updates, &c.
 
@@ -109,7 +106,6 @@ https://soundcloud.com/chriskrycho/on-the-craft
 
 It’s a very, very simple bit of music “recorded” entirely with my go-to [BBC Symphony Orchestra](https://www.spitfireaudio.com/en-us/collections/bbc-symphony-orchestra) samples in [Logic Pro](https://www.apple.com/logic-pro/). A little opening melodic movement, and then five simple chords spread throughout the orchestra. It was a nice little exercise in seeing if I could produce something that worked both for the videos and as a standalone cue. I think I succeeded! It’s nothing particularly special, but it works.
 
----- 
 
 ## 👋🏼 Happy December!
 

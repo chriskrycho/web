@@ -10,7 +10,6 @@ Hello, all! I write this missive to you in a mix of beach chairs and aircraft as
 
 If you’re new to this party: I’m Chris Krycho, a composer working in the contemporary classical world. You can read more about that [here](https://chriskrycho.music). This is my monthly music missive on the things I have been thinking about in my work as a composer, for May 2025.
 
----- 
 
 ## 🎼 On the craft
 
@@ -39,7 +38,6 @@ That’s right: starting with this issue (though it applies to old issues, too),
 
 
 
----- 
 
 
 ## 🎵 Other notes
@@ -48,7 +46,6 @@ The aforementioned uncle is Thaddeus Corea.[^2] He’s been encouraging my work 
 
 That also puts me in mind of my acquaintance [Matthew Clark](https://www.matthewclark.net), a musician and author who has ended up connected with [our church](https://www.holytrinityanglican.church) and the [arts society](https://www.anselmsociety.org) adjacent to it, because Matthew was the other half of the reason I ended up recording that fanfare with the Budapest Scoring Orchestra! He’s worth giving a listen and perhaps a read!
 
----- 
 
 ## 🎤 Links, updates, &c.
 
@@ -60,7 +57,6 @@ You may have noticed that I never got to the video version of last month’s ess
 
 I’m really looking forward to getting back into my normal groove: 20–30 minutes a day, every work day, as we come here into June! I also expect to record video versions of the April and May essays, and I’ll make sure to link back to them in June’s issue in case you’d like to see them.
 
----- 
 
 ## 👋🏼 Happy May!
 

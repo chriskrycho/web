@@ -11,7 +11,6 @@ Autumn! It is the season for cozy evenings by a fire, running races in blissfull
 
 This is a monthly musical missive by me: [Chris Krycho](https://music.chriskrycho.com): a composer of contemporary classical music like [<cite>Fanfare for a New Era of American Spaceflight</cite>](https://music.chriskrycho.com/works/fanfare-2023/), [<cite>The Desert</cite>](https://music.chriskrycho.com/works/desert-2024/), and [<cite>Holy Saturday</cite>](https://music.chriskrycho.com/works/holy-saturday-2025/). If someone forwarded this to you and you like it, you can [subscribe here](https://buttondown.email/music-by-chris-krycho). You can also [unsubscribe](https://buttondown.email/music-by-chris-krycho) any time!
 
----- 
 
 ## 🎼 On the craft
 
@@ -52,7 +51,6 @@ All we can do with this kind of work—a script, a screenplay, a symphony—is o
 
 What a gift, then, when we do find those partners.
 
----- 
 
 ## 🎵 Other notes
 
@@ -78,7 +76,6 @@ Enjoying this? [Subscribe!]((https://buttondown.email/music-by-chris-krycho))
 
 
 
----- 
 
 ## 🎤 Links, updates, &c.
 
@@ -96,7 +93,6 @@ So what has walking it meant, this month? Well, courtesy of some travel for both
 
 I also suggested last month that I might give myself liberty to write a tiny bit of music to go with the video version of the newsletter, and on Labor Day, I did just that! These little snippets are small and simple, but I like them, and they make for a much nicer version of my video intros and outros.
 
----- 
 
 ## 👋🏼 Happy September!
 

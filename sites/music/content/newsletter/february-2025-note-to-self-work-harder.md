@@ -14,7 +14,6 @@ I have spent this month trying to do one thing: *practice*.
 
 In case you’re new here: I’m Chris Krycho, a composer of what we mostly call “classical music”, misnomer though it be. My sound is somewhere between John Williams and John Tavener, depending on the work. This is my monthly newsletter about my work as a composer: an essay and some links, at the end of every single calendar month. Thanks for reading! Now let’s get into it!
 
----- 
 
 ## 🎼 On the craft
 
@@ -41,7 +40,6 @@ These days, I wish more than I can say that I had instead worked hard at theory 
 
 I cannot go back in time. I can only do the work and do it well now. But I do wish, sometimes, I could send myself this note from the future as a memo: “Hey, I know playing <cite>Halo</cite> and <cite>Mass Effect</cite> and moderating forums are fun, but I *promise* you will be happier and more satisfied if you cut that time in half and go make a better student and musician of yourself.” I might even add some notes about exercise and sartorial choices while I was at it. But mostly I wish I had worked harder then—had known how much harder I *could* work and then had done it.
 
----- 
 
 ## 🎵 Other notes
 
@@ -66,7 +64,6 @@ If you’re not already subscribed, and you’re enjoying this, you can sign up 
 
 
 
----- 
 
 ## 🎤 Links, updates, &c.
 
@@ -103,7 +100,6 @@ Accordingly, [my webpage for it](https://music.chriskrycho.com/works/sanctus-202
 
 I spent the rest of the month working on *practice*—for all the reasons outlined in the essay at the top! I have started posting short videos reflecting on that process and on composing in general as [YouTube Shorts](https://www.youtube.com/@ChrisKrycho-Music/shorts) and [Instagram](https://www.instagram.com/chriskrycho/reels/) and [Facebook Reels](https://www.facebook.com/profile.php?id=61558541128832&sk=reels_tab).[^5] If you’re a regular user of those social media platforms, do me a favor and subscribe, and when you see one of those pieces come through, “like” it. The reason everyone says “it helps people find the channel!” is… because it does. (Do I like this? No. Is algorithmic “content” something about which I have *many* opinions? Yes. Is that for another issue? Also yes.) So: no direct progress to report on the symphony, but that was intentional. I could tell I needed to practice these things, and I could also tell that I needed to let up a bit on the symphony while *not* letting up on my dedication to working hard at music day in and day out.
 
----- 
 
 ## 👋🏼 Happy February!
 

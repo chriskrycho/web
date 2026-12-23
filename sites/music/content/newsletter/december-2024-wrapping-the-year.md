@@ -12,7 +12,6 @@ Hello!
 
 I am Chris Krycho. It is December 31, 2024, and as is my wont, I am at hope sipping some whiskey and writing this missive. No parties for me: I go to bed early these days, even on holidays!
 
----
 
 ## 🎼 On the craft
 
@@ -71,7 +70,6 @@ If someone sent you this and you enjoyed it, please consider [subscribing](https
 
 Issues generally go out monthly—the only exception is when I publish a new piece of music!
 
----
 
 ## 🎵 Other notes
 
@@ -93,7 +91,6 @@ I expect that even those of you who are not Christians will find much to appreci
 
 The tracks are of course available everywhere, but those are Apple Music links for the reasons I detailed in the August 2024 issue: [Songwhip is Dead; Long Live… iTunes?](https://newsletter.music.chriskrycho.com/archive/august-2024-songwhip-is-dead/). If you enjoy those tracks or the albums they are a part of, please buy them on [Bandcamp](https://psallos.bandcamp.com/) to support their work most directly!
 
-----
 
 ## 👋🏼 Happy December!
 

@@ -13,7 +13,6 @@ I am Chris Krycho, a working composer (among [other things](https://v5.chriskryc
 
 If someone forwarded you this email, it’s clearly because they have great taste in composers *and* in friends, so read on—and maybe even [**subscribe**](https://buttondown.email/music-by-chris-krycho/)!
 
----- 
 
 ## 🎼 On the craft
 
@@ -31,7 +30,6 @@ I have no hope that this orchestral piece I am writing will be one of the great 
 
 Maybe, just maybe, the marks of maturation in my composing will still work when this particular thing is done. And goodness knows I hope it takes me less time than it took Tolkien to finish and publish <cite>The Lord of the Rings</cite>!
 
----- 
 
 ## 📑 Follow-up
 
@@ -71,7 +69,6 @@ As for the reference to visual and performance art, this is exactly what I was g
 
 If you keep sending me feedback like this, I may just have to up the frequency and publish a mid-month missive which is all about the interactions with readers! (A good thing, so take it as a challenge!)
 
----- 
 
 ## 🎵 Other notes
 
@@ -79,7 +76,6 @@ I stumbled across [Ryan Keebaugh](https://www.ryankeebaugh.com)’s work somewhe
 
 Who have you discovered lately in the contemporary composing space?
 
----- 
 
 ## 🎤 Links, updates, &c.
 
@@ -96,7 +92,6 @@ This month was a bit slower than last month on the music front for a couple reas
 
 Given a choice between the meta-work of promoting my music and the work of actually composing, I choose composing, and it is important that I do so. Building an audience is well and good, but the audience needs something to listen to!
 
----- 
 
 ## 👋🏼 Happy May!
 

@@ -12,7 +12,6 @@ I am Chris Krycho, a working composer (among [other things](https://v5.chriskryc
 
 If someone forwarded you this email, it’s clearly because they have great taste in composers *and* in friends, so read on—and maybe even [**subscribe**](https://buttondown.email/music-by-chris-krycho/)!
 
----- 
 
 ## 🎼 On the craft
 
@@ -32,7 +31,6 @@ This is, I believe, how art-making always is. I wrote last time about Tolkien’
 
 The process of revision can also be deeply satisfying, though. There is something exhilarating—I use that word carefully!—about taking something that was fine, or even something that was good, and shaping it to be richer, clearer, sharper, finer, lovelier in the truest sense.
 
----- 
 
 ## 🎵 Other notes
 
@@ -44,7 +42,6 @@ In a very different vein, his [<cite>Requiem for the Enslaved</cite>](https://so
 
 In previous issues, I mentioned my friend Barron Ryan’s <cite>There Arises Light</cite> Kickstarter project, a trio for piano, violin, and cello, commemorating the centenary of the Tulsa Race Massacre. The public release was early this month! You can snag it [here](https://barronryan.bandcamp.com/album/there-arises-light-in-the-darkness "Bandcamp link"), and while you *can* get it for free, you *should* pay for it. (Support artists making beautiful things in the world!)
 
----- 
 
 ## 🎤 Links, updates, &c.
 
@@ -56,7 +53,6 @@ I am happy to have more to share here this month!
 
 3. I have been making a point to post smaller updates to social media, including some tiny bits of behind the scenes work on the major orchestra work I am still chipping away at. (Not enough to spoil anything, though!) I will continue experimenting that way. You can if you follow me on [Instagram](https://instagram.com/chriskrycho/), [Threads](https://threads.net/@chriskrycho), [Bluesky](https://bsky.app/profile/music.chriskrycho.com), or [Twitter](https://twitter.com/chriskrycho). Let me know what you’d like to see  is and is not working!
 
----- 
 
 ## 👋🏼 Happy June!
 

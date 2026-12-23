@@ -17,7 +17,6 @@ This newsletter you’re reading is a monthly recurring update by me: [Chris Kry
 
 If someone forwarded this to you and you like it, you can [subscribe here](https://buttondown.email/music-by-chris-krycho). You can also [unsubscribe](https://buttondown.email/music-by-chris-krycho) at any time!
 
----- 
 
 ## 🎼 On the craft
 
@@ -29,7 +28,6 @@ I see the same thing in my day job. There is a lot of meta-work to be done; it c
 
 And so this month I will leave you with that and get back to the making.
 
----- 
 
 ## 🎵 Other notes
 
@@ -43,7 +41,6 @@ And so this month I will leave you with that and get back to the making.
 
 ![](https://cdn.chriskrycho.com/images/2025/06-30-lake.jpg "another photo taken through a rain-coated window of a a yard overlooking a small lake in front of mountains; this photo is focused beyond the window on the yard, lake, and mountains behind it")
 
----- 
 
 ## 🎤 Links, updates, &c.
 
@@ -51,7 +48,6 @@ I am, as mentioned above, back to making progress on the symphony. I have a good
 
 People interested in the things I do beyond this newsletter may find [my LambdaConf 2025 keynote](https://v5.chriskrycho.com/elsewhere/infrastructure-common-goods-and-the-future-of-open-source-software/) interesting: it is an exploration of how open-source software actually works, and hits on some perhaps-surprising themes, including infrastructure (riffing on Deb Chachra’s excellent <cite>How Infrastructure Works</cite>), anarchism (but probably not the kind you’re thinking of when you read that word), metaphysical capitalism, and more.
 
----- 
 
 ## 👋🏼 Happy June!
 

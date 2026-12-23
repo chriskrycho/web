@@ -24,7 +24,6 @@ Second, you can watch a video version of the essay section of this newsletter [o
 
 —and now, into the meat of this thing!
 
-----
 
 ## 🎼 On the craft
 
@@ -50,7 +49,6 @@ There may come a day when I can enjoy and benefit from formal instruction in com
 
 Will that close the gaps between me and composers who live and breathe these things? It will not. Comparison is a fool‘s errand, though. (Inspiration, I will take!)  Studying will make me a better composer *myself*, and that is enough.
 
----
 
 ## 🎵 Other notes
 
@@ -88,7 +86,6 @@ I had heard Haab’s work when playing <cite>Battlefront</cite> over a decade ag
 
 Tom MacWright[^macwright] described his [Prepper-style music hoarding](https://macwright.com/2020/01/27/my-music-library) approach to his music library a few years ago, and it very much aligns with my own views on my music libraries! (See last August’s issue: [Songwhip is Dead; Long Live… iTunes?](https://newsletter.music.chriskrycho.com/archive/august-2024-songwhip-is-dead/)) I take a slightly different, somewhat easier approach by using the Apple Music app’s support for syncing files you add to your library as well as those from the Apple Music streaming service, but the gist is the same. Buy your music, from a source that gives artists the squarest deal possible. 
 
----- 
 
 
 ## 🎤 Links, updates, &c.
@@ -120,7 +117,6 @@ Dorico has a neat feature that allows you to export statistics about a project: 
 
 When I see those actual numbers, the amount of time this takes seems a lot more reasonable to me. Nearly a thousand bars of music with tens of thousands of notes is no joke.
 
----- 
 
 ## 👋🏼 Happy August!
 

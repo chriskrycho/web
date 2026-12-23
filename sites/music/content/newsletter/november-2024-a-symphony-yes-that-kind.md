@@ -9,7 +9,6 @@ Hello!
 
 I am Chris Krycho, a working composer (among [other things](https://v5.chriskrycho.com)), and this is my monthly(ish) music update. We come now nearly to the end of the Year of Our Lord 2024, and I am ready to tell you just a little bit about the musical project that has occupied me since 2021.
 
----- 
 
 ## 🎼 On the craft
 
@@ -31,7 +30,6 @@ So: a symphony. I will likely finish and record a few more of those smaller work
 
 For now, though: with 29 minutes written and somewhere on the order of another 8–12 to go (…I think?), the goal is to keep up those [20–30-minute stretches every day](https://newsletter.music.chriskrycho.com/archive/october-2024-the-rhythm-of-the-work/) and thus keep making substantive progress month in and month out, until I have a first draft of the symphony. Then [revise](https://newsletter.music.chriskrycho.com/archive/june-2024-revising/), and revise, and revise some more. Then… we will see. I will cross that bridge when I get to it.
 
----- 
 
 ## ✍️ Subscribe
 
@@ -39,7 +37,6 @@ If this is your first time reading this email, can I encourage you to [**subscri
 
 
 
----- 
 
 ## 🎵 Other notes
 
@@ -57,13 +54,11 @@ I have returned to Howard’s [<cite>Orchestral Works</cite> recording](https://
 
 Bonus: I don’t know how large the trombone concerto repertoire is, but her <cite>Orchestral Works</cite>  album includes another wonderful one.
 
----- 
 
 ## 🎤 Links, updates, &c.
 
 Earlier this week, I finally crossed the mark where people have played my [<cite>Fanfare for a New Era of American Spaceflight</cite>](https://music.apple.com/us/album/fanfare-for-a-new-era-of-american-spaceflight/1679126526) over 100× total on Music. That’s not a lot, in some ways—but it’s absolutely a lot *to me*! Thanks to all of you who have listened to it, on whatever service, in whatever way.
 
----- 
 
 ## 👋🏼 Happy November!
 
