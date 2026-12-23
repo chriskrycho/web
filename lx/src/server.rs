@@ -567,15 +567,11 @@ fn rebuild(
             }
          }
          Err(error) => {
-            let report = miette::Report::new(error);
-            let cause =
-               diagnostics::render_reports(std::slice::from_ref(&report), Context::Json);
+            let reports = rebuild_error_reports(error);
+            let cause = diagnostics::render_reports(&reports, Context::Json);
             warn!(
                "rebuild failed:\n{}",
-               diagnostics::render_reports(
-                  std::slice::from_ref(&report),
-                  diagnostics::Context::tty()
-               )
+               diagnostics::render_reports(&reports, diagnostics::Context::tty())
             );
             Rebuild::Failure { cause }
          }
@@ -596,6 +592,10 @@ fn rebuild(
          );
       }
    }
+}
+
+pub fn rebuild_error_reports(error: build::Error) -> Vec<miette::Report> {
+   crate::diagnostics::IntoReports::into_reports(error)
 }
 
 #[derive(Debug, thiserror::Error, Diagnostic)]

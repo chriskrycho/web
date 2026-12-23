@@ -549,14 +549,14 @@ impl Error {
 
    fn preparing_page(errors: Vec<page::Failure>) -> Error {
       Error::Page(PageError {
-         errors,
+         errors: errors.into_iter().map(PageFailure::from).collect(),
          kind: PageErrorKind::Prepare,
       })
    }
 
    fn rendering_pages(errors: Vec<page::Failure>) -> Error {
       Error::Page(PageError {
-         errors,
+         errors: errors.into_iter().map(PageFailure::from).collect(),
          kind: PageErrorKind::Render,
       })
    }
@@ -582,25 +582,60 @@ fn page_error_summary(kind: &PageErrorKind, count: usize) -> String {
 #[derive(Error, Debug)]
 #[error("{}", page_error_summary(.kind, .errors.len()))]
 pub struct PageError {
-   errors: Vec<page::Failure>,
+   errors: Vec<PageFailure>,
    kind: PageErrorKind,
 }
 
-impl PageError {
-   pub fn into_errors(self) -> Vec<page::Failure> {
-      self.errors
+impl miette::Diagnostic for PageError {
+   fn related<'a>(
+      &'a self,
+   ) -> Option<Box<dyn Iterator<Item = &'a dyn miette::Diagnostic> + 'a>> {
+      Some(Box::new(
+         self
+            .errors
+            .iter()
+            .map(|error| error as &dyn miette::Diagnostic),
+      ))
+   }
+}
+
+#[derive(Debug)]
+struct PageFailure {
+   path: Utf8PathBuf,
+   source: Box<page::Error>,
+}
+
+impl From<page::Failure> for PageFailure {
+   fn from(failure: page::Failure) -> Self {
+      Self {
+         path: failure.path,
+         source: failure.source,
+      }
+   }
+}
+
+impl std::fmt::Display for PageFailure {
+   fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+      self.path.fmt(f)
+   }
+}
+
+impl std::error::Error for PageFailure {}
+
+impl miette::Diagnostic for PageFailure {
+   fn related<'a>(
+      &'a self,
+   ) -> Option<Box<dyn Iterator<Item = &'a dyn miette::Diagnostic> + 'a>> {
+      Some(Box::new(std::iter::once(
+         self.source.as_ref() as &dyn miette::Diagnostic
+      )))
    }
 }
 
 impl crate::diagnostics::IntoReports for Error {
    fn into_reports(self) -> Vec<Report> {
       match self {
-         Error::Page(page_errors) => {
-            let summary = Report::msg(page_errors.to_string());
-            let failures = page_errors.into_errors().into_iter().map(Report::new);
-
-            std::iter::once(summary).chain(failures).collect()
-         }
+         Error::Page(page_error) => vec![Report::new(page_error)],
 
          Error::Content(errors) => errors.into_iter().map(Report::new).collect(),
 
@@ -963,7 +998,7 @@ mod tests {
    }
 
    #[test]
-   fn renders_each_failing_page_as_its_own_diagnostic() {
+   fn rebuild_reports_preserve_each_page_failure() {
       let error = Error::preparing_page(vec![
          page::Failure {
             path: Utf8PathBuf::from("content/a.md"),
@@ -975,23 +1010,24 @@ mod tests {
          },
       ]);
 
-      let rendered = crate::diagnostics::render(
-         error,
+      let reports = crate::server::rebuild_error_reports(error);
+      assert_eq!(reports.len(), 1);
+      let tty = crate::diagnostics::render_reports(
+         &reports,
          crate::diagnostics::Context::Tty { color_safe: false },
       );
+      let json =
+         crate::diagnostics::render_reports(&reports, crate::diagnostics::Context::Json);
 
-      assert_eq!(
-         rendered,
-         concat!(
-            "  × could not prepare 2 pages for rendering\n",
-            "\n",
-            "  × content/a.md\n",
-            "  ╰─▶ no metadata\n",
-            "\n",
-            "  × content/b.md\n",
-            "  ╰─▶ no metadata\n",
-         )
+      let expected = concat!(
+         "  × could not prepare 2 pages for rendering\n",
+         "  ├─▶   × content/a.md\n",
+         "  │     ╰─▶   × no metadata\n",
+         "  ╰─▶   × content/b.md\n",
+         "        ╰─▶   × no metadata\n",
       );
+      assert_eq!(tty, expected);
+      assert_eq!(json, expected);
    }
 
    #[test]

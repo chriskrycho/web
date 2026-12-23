@@ -53,7 +53,8 @@ impl Context {
    }
 
    fn graphical(theme: GraphicalTheme, reports: &[Report]) -> String {
-      let handler = GraphicalReportHandler::new_themed(theme);
+      let handler =
+         GraphicalReportHandler::new_themed(theme).with_show_related_as_nested(true);
       let mut rendered = String::new();
 
       for (index, report) in reports.iter().enumerate() {
