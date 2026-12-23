@@ -14,7 +14,7 @@ This is `lx` (⚡️), a hyper-specialized static site generator for Chris Krych
 - Do not use `matches!` as a default. Prefer `match`, then `if let`, then `let else`, and fall back to `matches!` only when the others are not available.
 - Agent-facing materials—including instructions, plans, requirements, and planning notes—always live under `.agents/`, unless I specify another location.
 - `.agents/` is the only location where LLM-authored prose is accepted, ever. The exception above does not permit writing LLM-authored prose elsewhere.
-- Agents never try to implement a task in one pass. Use TDD and complete one incremental step at a time.
+- Agents never try to implement a task in one pass. Use TDD and complete one incremental step at a time unless I explicitly instruct otherwise.
 - Each TDD step requires my explicit approval before the next step begins.
 - No single implementation step may change more than 200 lines.
 - Do not make architectural or interface decisions on the user's behalf. This includes module or layer structure, seams, domain models, public interfaces, persistence choices, and algorithms. When implementation requires such a choice, present concrete alternatives and their tradeoffs, then wait for direction.
