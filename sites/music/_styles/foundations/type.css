@@ -1,23 +1,23 @@
 :root {
-   /* TODO: make a stack for each of these. */
-   --frame-head-stack: 'Frame Head';
-   --frame-stack: 'Frame Text';
-   --sanomat-stack: 'Sanomat';
-   --sanomat-sans-stack: 'Sanomat Sans Text';
+   --frame-head-stack: 'Frame Head', 'Palatino Linotype', Linotype, 'Book Antiqua', serif;
+   --frame-stack: 'Frame Text', 'Book Antiqua', 'Palatino Linotype', serif;
+   --sanomat-stack:
+      'Sanomat', 'Iowan Old Style', 'Palatino Linotype', Linotype, 'Book Antiqua', serif;
+   --sanomat-sans-stack: 'Sanomat Sans Text', ui-sans-serif, sans-serif;
 
-   --text: 'Frame Text';
+   --text: var(--frame-stack);
    --text-weight: 400;
    --text-weight-bold: 600;
 
-   --text-alt: 'Sanomat Sans Text';
+   --text-alt: var(--sanomat-sans-stack);
    --text-alt-lh: 1.325;
    --text-alt-weight: 350;
    --text-alt-weight-bold: 600;
 
    --mono: 'Berkeley Mono';
 
-   --site-header: 'Sanomat';
-   --site-subhead: 'Frame Head';
+   --site-header: var(--sanomat-stack);
+   --site-subhead: var(--frame-head-stack);
 
    --work: var(--frame-head-stack);
    --work-info: var(--frame-head-stack);
