@@ -65,8 +65,8 @@
 
       --fg-2: var(--gold-4);
 
-      --heading-color: var(--light-blue-0);
-      --heading-decoration: var(--light-blue);
+      --heading-color: var(--gold-4);
+      --heading-decoration: var(--gold-4);
 
       --bg-secondary: var(--blue);
 
@@ -81,6 +81,6 @@
       --fg-blockquote: var(--fg);
       --bg-blockquote: var(--brown);
 
-      --hr: var(--bright-blue-2);
+      --hr: var(--gold-2);
    }
 }

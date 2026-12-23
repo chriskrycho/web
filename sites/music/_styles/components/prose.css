@@ -54,7 +54,7 @@
 .prose h2 {
    font-size: var(--fs2);
    font-weight: 500;
-   margin-top: 1lh;
+   margin-top: calc(var(--grid-base) * 1.5);
    margin-bottom: var(--fs-3);
 }
 
