@@ -35,6 +35,8 @@ use crate::build::build_in;
 use crate::diagnostics::Context;
 use crate::server::serve;
 
+pub(crate) const VERSION: &str = env!("LX_VERSION");
+
 fn main() -> ExitCode {
    match run() {
       Ok(()) => ExitCode::SUCCESS,
@@ -229,10 +231,9 @@ const CRATES: &[&str] = &["lx", "lx-md", "json-feed"];
 #[clap(
    name = "lx ⚡️",
    about = "A very fast, very opinionated static site generator",
-   version = "1.0",
    author = "Chris Krycho <hello@chriskrycho.com>"
 )]
-#[command(author, version, about, arg_required_else_help(true))]
+#[command(author, version = VERSION, about, arg_required_else_help(true))]
 struct Cli {
    #[command(subcommand)]
    command: Command,

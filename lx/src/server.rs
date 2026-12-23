@@ -21,6 +21,7 @@ use tiny_http::{Header, Method, Request, Response, ResponseBox};
 use url::Url;
 
 use crate::{
+   VERSION,
    build::{self, build},
    canonicalized::Canonicalized,
    data::config::{self, Config},
@@ -58,7 +59,7 @@ pub fn serve(site_dir: Utf8PathBuf, port: Option<u16>) -> Result<(), Box<Error>>
    let bound_port = server.addr().port();
    let local_ip = local_ip_address::local_ip().expect("can always get my own IP address");
    info!(
-      "→ Serving\n\tlocal: http://127.0.0.1:{bound_port}\n\tnetwork: http://{local_ip}:{bound_port}\n\tfrom {output}",
+      "→ Serving lx {VERSION}\n\tlocal: http://127.0.0.1:{bound_port}\n\tnetwork: http://{local_ip}:{bound_port}\n\tfrom {output}",
    );
 
    let site_dir = Arc::new(site_dir);
