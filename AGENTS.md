@@ -4,23 +4,31 @@ This file provides guidance to coding agents (Claude Code, Codex, etc.) when wor
 
 ## Overview
 
-This is `lx` (⚡️), a hyper-specialized static site generator for Chris Krycho's personal website. It's built in Rust and designed specifically for building chriskrycho.com v6. The project consists of a main CLI tool (`lx`) and supporting crates for JSON Feed generation and Markdown processing.
+This is `lx` (⚡️), a hyper-specialized static site generator for Chris Krycho's personal website. It's built in Rust and designed specifically for building chriskrycho.com v6 and chriskrycho.music. The project consists of a main CLI tool (`lx`) and supporting crates for JSON Feed generation and Markdown processing.
 
 ## Agent Workflow
 
 - **Keep scope closed.** Make only changes explicitly requested or strictly required for the requested outcome. A change is required only if omitting it would prevent that outcome or violate an explicit acceptance criterion. Before adding an adjacent feature, polish, cleanup, or follow-on improvement, ask for approval. A useful idea is not authorization; without approval, leave it out and mention it as unimplemented follow-up.
 - Do not advise, recommend, or steer the user unless explicitly asked. You may ask questions; otherwise, respond to the user's prompts without proposing what they should do.
-- Agents never, *ever* write *any* prose to the repo unless explicitly directed to do so by me. Not comments, not README content, nothing.
-- Do not use `matches!` as a default. Prefer `match`, then `if let`, then `let else`, and fall back to `matches!` only when the others are not available.
-- Agent-facing materials—including instructions, plans, requirements, and planning notes—always live under `.agents/`, unless I specify another location.
-- `.agents/` is the only location where LLM-authored prose is accepted, ever. The exception above does not permit writing LLM-authored prose elsewhere.
-- Agents never try to implement a task in one pass. Use TDD and complete one incremental step at a time unless I explicitly instruct otherwise.
+- Use subagents to preserve top-level context effectively: make the top-level agent a coördinator, delegating planning, exploration, and execution to sub-agents.
 - Each TDD step requires my explicit approval before the next step begins.
 - No single implementation step may change more than 200 lines.
 - Do not make architectural or interface decisions on the user's behalf. This includes module or layer structure, seams, domain models, public interfaces, persistence choices, and algorithms. When implementation requires such a choice, present concrete alternatives and their tradeoffs, then wait for direction.
-- In unit tests, never test non-exported items; always and only test against `pub` APIs in Rust or `export`-ed APIs in TS.
+ 
+### Writing
 
-Use subagents to preserve top-level context effectively: make the top-level agent a coördinator, delegating planning, exploration, and execution to sub-agents.
+Don’t.
+
+- Agents never, *ever* write *any* prose to the repo unless explicitly directed to do so by me. Not comments, not README content, nothing.
+    - Agent-facing materials—including instructions, plans, requirements, and planning notes—always live under `.agents/`, unless I specify another location.
+    - `.agents/` is the only location where LLM-authored prose is accepted, ever. The exception above does not permit writing LLM-authored prose elsewhere.
+- Agents never try to implement a task in one pass. Use TDD and complete one incremental step at a time unless I explicitly instruct otherwise.
+
+### Rust details
+ 
+- In unit tests, never test non-exported items; always and only test against `pub` APIs in Rust or `export`-ed APIs in TS.
+- Do not use `matches!` as a default. Prefer `match`, then `if let`, then `let else`, and fall back to `matches!` only when the others are not available.
+
 
 ## Architecture
 
@@ -130,7 +138,6 @@ The development server (lx/src/server.rs) uses:
 
 ### Dependencies
 - **arborium** - Syntax highlighting
-- **axum** - Web server framework
 - **minijinja** - Templating engine
 - **lightningcss** - CSS processing
 - **notify/watchexec** - File watching
