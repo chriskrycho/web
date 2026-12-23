@@ -34,9 +34,14 @@ body {
 
 .newsletter {
    grid-column-end: span 4;
+
+   p {
+      /* font-family: var(--text-alt); */
+      font-style: italic;
+      font-weight: 300;
+   }
 }
 
-.newsletter,
 .music-services,
 .social-media {
    font-family: var(--text-alt);
