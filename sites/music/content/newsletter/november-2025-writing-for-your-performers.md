@@ -121,7 +121,7 @@ When I learned that [Kevin Puts](https://www.kevinputs.com) had written a 24-par
 I heartily encourage you to do the same!
 
 <figure>
-<iframe class="embed apple-music" allow="autoplay *; encrypted-media *;" frameborder="0" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/kevin-puts-emily-no-prisoner-be/1848842851"></iframe>
+<iframe class="embed apple-music" allow="autoplay *; encrypted-media *;" frameborder="0" height="480" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/kevin-puts-emily-no-prisoner-be/1848842851"></iframe>
 </figure>
 
 (I previously mentioned Puts’ excellent collaboration with Time for Three [<cite>Contact</cite>](https://www.kevinputs.com/works/contact) on the album [<cite>Letters for the Future</cite>](https://www.kevinputs.com/album/letters-for-the-future) back in [my February 2025 issue: Work Harder](https://newsletter.music.chriskrycho.com/archive/february-2025-note-to-self-work-harder/). If you didn’t check out that album then, do it now!)
