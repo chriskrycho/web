@@ -783,7 +783,7 @@ impl OutputPaths {
       struct RoutePath {
          /// Relative path from the root.
          from_root: Utf8PathBuf,
-         /// Will the *output* be a directory-style path/route, or
+         /// Will the *output* be a directory-style path/route, or a standalone file?
          is_directory: bool,
       }
 
@@ -831,20 +831,23 @@ impl OutputPaths {
             let stem = prefix.strip_prefix('.').unwrap_or(prefix);
             let slug = format!("{leading}{name}{extension}", name = slugify(stem));
 
-            let relative = source_parent.join(slug);
+            let relative = source_parent.join(&slug);
 
             // For content (Markdown), the output is always mapped `foo/bar/baz.md` ->
-            // `foo/bar/baz`, and there will be a corresponding `index.html` emitted.
-            let is_directory = source.kind == Kind::Markdown;
-            let from_root = if is_directory {
-               relative.with_extension("")
+            // `foo/bar/baz`, and there will be a corresponding `index.html` emitted,
+            // except for Markdown named `index.md`, which maps directly to `index.html`.
+            let is_markdown = source.kind == Kind::Markdown;
+            let is_index = slug == "index.md";
+
+            let from_root = if is_markdown {
+               relative.with_extension(if is_index { "html" } else { "" })
             } else {
                relative
             };
 
             RoutePath {
                from_root,
-               is_directory,
+               is_directory: is_markdown && !is_index,
             }
          }
       };
@@ -1321,6 +1324,19 @@ mod tests {
          output_path(&source, &cascade()),
          "journal/hello-world/index.html"
       );
+   }
+
+   #[test]
+   fn markdown_named_index_outputs_its_directory_index_html() {
+      let nested = source("content/some-path/index.md", "---\ntitle: Index\n---\nbody");
+      let nested = item(&nested, &cascade());
+      assert_eq!(nested.output_path, "some-path/index.html");
+      assert_eq!(nested.url, "https://example.com/some-path/");
+
+      let root = source("content/index.md", "---\ntitle: Index\n---\nbody");
+      let root = item(&root, &cascade());
+      assert_eq!(root.output_path, "index.html");
+      assert_eq!(root.url, "https://example.com/");
    }
 
    #[test]

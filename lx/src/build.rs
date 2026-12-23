@@ -785,7 +785,7 @@ mod tests {
 
       site.build();
 
-      assert_eq!(site.outputs(), vec![".hidden.file", "index/index.html"]);
+      assert_eq!(site.outputs(), vec![".hidden.file", "index.html"]);
    }
 
    #[test]
@@ -1085,7 +1085,7 @@ mod tests {
       let rendered =
          |path: &str| fs::read_to_string(site.root.join("public").join(path)).unwrap();
 
-      assert!(rendered("index/index.html").contains("live-reload.js"));
+      assert!(rendered("index.html").contains("live-reload.js"));
       assert!(rendered("page.html").contains("live-reload.js"));
       assert!(!rendered("feed.xml").contains("live-reload.js"));
       assert!(!rendered("robots.html").contains("live-reload.js"));
