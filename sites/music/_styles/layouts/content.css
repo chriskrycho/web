@@ -16,7 +16,7 @@ main {
    p,
    ul,
    ol {
-      max-width: 40rem;
+      max-width: 38rem;
       margin-inline: auto;
    }
 
@@ -31,7 +31,7 @@ main {
    h4,
    h5,
    h6 {
-      max-width: 42rem;
+      max-width: 40rem;
       margin-inline: auto;
    }
 }
