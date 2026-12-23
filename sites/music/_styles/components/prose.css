@@ -19,9 +19,11 @@
 .prose.content {
    h2,
    h3 {
+      color: var(--heading-color);
+
       &::after {
          display: inline-block;
-         background-color: currentcolor;
+         background-color: var(--heading-decoration);
          width: calc(var(--grid-base) * var(--heading-after-len));
          height: var(--heading-after-wid);
          content: '';
@@ -239,10 +241,14 @@
 }
 
 .prose hr {
-   color: transparent;
-   margin: 0;
-   padding: 0;
-   height: 1lh;
+   display: block;
+   background-color: var(--hr);
+   max-width: calc(var(--grid-base) * 6);
+   margin: calc(var(--grid-base) * 1.5) auto;
+   width: 100%;
+   height: 2pt;
+   content: '';
+   line-height: 0;
    border: none;
 }
 
