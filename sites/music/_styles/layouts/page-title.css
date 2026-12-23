@@ -6,4 +6,5 @@
    text-align: center;
    text-wrap: balance;
    line-height: 1.2;
+   margin-bottom: calc(var(--grid-base) / 2);
 }
