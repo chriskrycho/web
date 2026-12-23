@@ -21,22 +21,26 @@
    --light-gray-1: oklch(96.5% 0.001 246.48);
    --light-gray-0: oklch(95% 0.001 246.48);
 
-   --gold: oklch(82.16% 0.148 73.12);
-   --gold-1: oklch(92.16% 0.148 73.12);
-   --gold-2: oklch(96.16% 0.1 73.12);
-   --gold-3: oklch(98.16% 0.01 73.12);
-   --gold-4: oklch(99.16% 0.005 73.12);
+   --gold: oklch(82% 0.148 73.12);
+   --gold-1: oklch(88% 0.148 73.12);
+   --gold-2: oklch(92% 0.1 73.12);
+   --gold-3: oklch(94% 0.05 73.12);
+   --gold-4: oklch(94% 0.025 73.12);
+   --gold-5: oklch(98.16% 0.005 73.12);
    --gold-darker: oklch(72.16% 0.1 73.12);
    --tan: oklch(68.99% 0.073 67.54);
    --brown: oklch(35.71% 0.033 55.12);
 
-   --bg: var(--bluish-white);
-   --bg-secondary: var(--bright-blue-2);
-   --bg-alt: var(--blue);
    --fg: var(--blue);
+   --bg: var(--bluish-white);
+
    --fg-2: var(--bright-blue-3);
+
    --fg-secondary: var(--golden-white);
+   --bg-secondary: var(--bright-blue-2);
+
    --fg-alt: var(--light-gray-0);
+   --bg-alt: var(--blue);
 
    --code-bg: var(--light-gray-1);
    --code-block-bg: var(--light-gray-0);
@@ -48,12 +52,15 @@
 
 @media screen and (prefers-color-scheme: dark) {
    :root {
-      --bg: var(--blue-4);
-      --bg-secondary: var(--blue);
       --fg: var(--golden-white);
-      --bg-alt: var(--bright-blue-3);
+      --bg: var(--blue-4);
+
+      --fg-2: var(--gold-4);
+
+      --bg-secondary: var(--blue);
+
       --fg-alt: var(--bluish-white);
-      --fg-2: var(--light-gray-1);
+      --bg-alt: var(--bright-blue-3);
 
       --code-bg: var(--blue-2);
       --code-block-bg: var(--blue-2);

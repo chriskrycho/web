@@ -110,11 +110,11 @@
    &:before {
       content: '';
       background-color: currentcolor;
-      width: 1em;
+      width: 1rem;
       height: 1.5pt;
       position: absolute;
-      left: -1.4em;
-      top: 0.7em;
+      left: -1.4rem;
+      top: 0.7rem;
    }
 }
 
@@ -157,8 +157,8 @@
 }
 
 .prose blockquote {
-   max-width: 42em;
-   padding-inline: 1em;
+   max-width: 42rem;
+   padding-inline: 1rem;
    margin-inline: auto;
    padding-block: var(--rhythm);
    margin-block: var(--rhythm);
@@ -171,8 +171,7 @@
 .prose aside,
 .prose .qualifiers {
    margin-block: var(--grid-base);
-   /* margin: 1em -1em; */
-   padding: 1em;
+   padding: 1rem;
    background: var(--light-blue-0);
 }
 
