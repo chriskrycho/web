@@ -6,7 +6,6 @@ html {
    font-family: var(--text);
    font-size: calc(var(--fs0) * var(--fs-scheme-adjust));
    font-size-adjust: from-font;
-   line-height: 1;
    color: var(--fg);
    hanging-punctuation: first allow-end last;
 }
@@ -62,7 +61,7 @@ pre:has(> code) {
 pre code {
    display: block;
    hanging-punctuation: none;
-   line-height: 1.2;
+   line-height: var(--code-lh);
    font-size: var(--fs-1);
 }
 

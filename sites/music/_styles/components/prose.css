@@ -60,6 +60,15 @@
    margin-top: var(--fs-2);
 }
 
+.prose {
+   h3,
+   h4,
+   h5,
+   h6 {
+      color: var(--fg-2);
+   }
+}
+
 .prose h3 {
    font-size: var(--fs1);
    font-weight: 600;
@@ -101,6 +110,17 @@
    line-height: var(--text-alt-lh);
    font-weight: var(--text-alt-weight);
    color: var(--fg-2);
+}
+
+.prose {
+   ul,
+   ol {
+      ul,
+      ol {
+         margin-top: 0;
+         margin-left: var(--grid-base);
+      }
+   }
 }
 
 .prose ul li {
@@ -162,9 +182,10 @@
    margin-inline: auto;
    padding-block: var(--rhythm);
    margin-block: var(--rhythm);
-   border-block: 2pt solid var(--gold);
-   background-color: var(--gold-4);
-   /* color: var(--) */
+   border-top: 2pt solid var(--gold);
+   border-bottom: 2pt solid var(--gold);
+   background-color: var(--bg-blockquote);
+   color: var(--fg-blockquote);
 }
 
 .prose .note,
