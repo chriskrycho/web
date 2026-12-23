@@ -123,6 +123,11 @@
    }
 }
 
+.prose details summary {
+   max-width: 40rem;
+   margin: var(--grid-base) auto;
+}
+
 .prose ul li {
    list-style: none;
    position: relative;
