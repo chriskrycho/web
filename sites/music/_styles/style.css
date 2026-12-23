@@ -39,6 +39,10 @@ body {
 .music-services,
 .social-media {
    grid-column-end: span 2;
+
+   li:before {
+      display: none;
+   }
 }
 
 .services {

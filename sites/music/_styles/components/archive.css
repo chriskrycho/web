@@ -15,6 +15,10 @@
    }
 
    &.prose.content .item {
+      &::before {
+         display: none;
+      }
+
       h2,
       h3 {
          &::after {
