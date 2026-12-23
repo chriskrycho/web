@@ -70,7 +70,7 @@
 
       --shadow-color: var(--blue-2);
 
-      --blockquote-fg: var(--fg);
-      --blockquote-bg: var(--brown);
+      --fg-blockquote: var(--fg);
+      --bg-blockquote: var(--brown);
    }
 }
