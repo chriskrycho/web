@@ -36,7 +36,7 @@ I had the idea for this piece sitting in our small Anglican congregation’s Ash
 
 ![what I jotted in my notebook](https://cdn.chriskrycho.com/images/holy-saturday-sketch.jpg)
 
-### Development
+## Development
 
 I started working out more of the melody for the piece over the week after Ash Wednesday, and set myself a deadline of releasing it by Holy Saturday, 2025. Inspired by the different versions of <cite>Fratres</cite> Arvo Pärt has written over the years, I thought it would be a good challenge to do the same and produce several different orchestrations—an especially good challenge on that tight timeline.
 
@@ -54,7 +54,7 @@ I knew from the start I wanted a solo piano version of the piece, and that was t
     - strings section
 
 
-### Production
+## Production
 
 I wrote the work using [Dorico](https://www.steinberg.net/dorico/), as I nearly always do.
 
@@ -70,7 +70,7 @@ I created the string and chamber orchestra versions in [Logic Pro][logic] using 
 
 My friend and former colleague [Bryan Levay](http://bryanlevay.com/) mixed and mastered the <abbr title="extended play">EP</abbr>.
 
-### Theme
+## Theme
 
 There is a deep-seated tension in Holy Saturday. For Jesus’ disciples, it was not a day of joy but of confusion, sorrow, dismay. For a Christian, living after the fact, it is a quiet day at the end of Lent, a day that stands between the solemn remembrance of our Lord’s death and our joyous, even raucous celebration of his resurrection. It is a quiet day. But it is also a day of anticipation: We know what is coming. What is coming is resurrection. What is coming is the ringing of bells and voices shouting “Alleluia!” as the church acclaims its risen Lord.
 
