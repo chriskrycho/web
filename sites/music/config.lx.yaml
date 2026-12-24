@@ -21,3 +21,11 @@ default_layout: base.jinja
 output: public
 time_zone: America/Denver
 image: music-banner-1200%C3%97800.jpg
+
+nav:
+  primary:
+    - title: Works
+      path: /works
+
+    - title: News
+      path: /newsletter
