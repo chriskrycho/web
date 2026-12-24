@@ -78,7 +78,7 @@ impl Serialize for Item<'_> {
    where
       S: serde::Serializer,
    {
-      let mut item = serializer.serialize_struct("Item", 3)?;
+      let mut item = serializer.serialize_struct("Item", 5)?;
       item.serialize_field("title", &self.title())?;
       let date = match &self.content {
          ItemContent::Post(post) => Some(&post.date),
@@ -87,6 +87,7 @@ impl Serialize for Item<'_> {
       item.serialize_field("date", &date)?;
       item.serialize_field("url", &self.url)?;
       item.serialize_field("content", &self.content.as_ref())?;
+      item.serialize_field("data", &self.data())?;
       item.end()
    }
 }

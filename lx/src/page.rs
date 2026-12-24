@@ -436,7 +436,7 @@ impl<'s> Item<'s> {
          source_path.as_str().as_bytes(),
       ));
 
-      let (item_content, output_paths) = match rendered {
+      let (content, output_paths) = match rendered {
          Processed::Item(item) => {
             let ProcessedItem {
                content,
@@ -447,12 +447,12 @@ impl<'s> Item<'s> {
 
             let page = Page { id, content, data };
 
-            let item_content = match date {
+            let content = match date {
                Some(date) => ItemContent::Post(Post { date, page }),
                None => ItemContent::Page(page),
             };
 
-            (item_content, output_paths)
+            (content, output_paths)
          }
          Processed::Raw { content } => {
             let output_paths =
@@ -468,7 +468,7 @@ impl<'s> Item<'s> {
          source,
          url: output_paths.full_url(config),
          output_path: output_paths.file,
-         content: item_content,
+         content,
       })
    }
 
@@ -1508,6 +1508,23 @@ mod tests {
          items[0].render(&env, &info).unwrap(),
          "<p>body</p>\n|2024-01-01T00:00:00+00:00|2|https://example.com/a/"
       );
+   }
+
+   #[test]
+   fn item_data_is_attached_when_rendered() {
+      let env = {
+         let mut env = Environment::new();
+         env.add_template("wrapper.jinja", "{{ item.data.title }}")
+            .unwrap();
+         env
+      };
+      let config = config_with_default_layout("wrapper.jinja");
+      let source = source("content/journal/Hello.md", "---\ntitle: Hello\n---\nbody");
+      let item = item_with(&source, &cascade(), &config);
+      let archive = Archive::new(Vec::new()).unwrap();
+      let info = render_info(&config, &archive);
+
+      assert_eq!(item.render(&env, &info).unwrap(), "Hello");
    }
 
    #[test]
