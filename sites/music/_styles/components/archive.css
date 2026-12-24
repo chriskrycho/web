@@ -11,7 +11,7 @@
    }
 
    .item {
-      margin-block: var(--grid-base);
+      margin-block: calc(var(--grid-base) / 2);
    }
 
    &.prose.content .item {
@@ -19,8 +19,20 @@
          display: none;
       }
 
+      h2 {
+         font-weight: 200;
+      }
+
+      h3 {
+         font-weight: 300;
+      }
+
       h2,
       h3 {
+         font-family: var(--text-alt);
+         line-height: var(--text-alt-lh);
+         margin: 0;
+
          &::after {
             display: none;
          }
