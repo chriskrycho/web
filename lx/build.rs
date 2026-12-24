@@ -49,7 +49,7 @@ fn main() -> Result<(), Box<dyn Error>> {
       Err(error) => return Err(error.into()),
    };
 
-    let version = version.trim();
+   let version = version.trim();
    if version.is_empty() {
       return Err(io::Error::other("`jj log` returned an empty version").into());
    }
