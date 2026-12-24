@@ -1,0 +1,21 @@
+.site-nav {
+   grid-column: 1 / -1;
+   align-self: center;
+   justify-content: end;
+
+   display: flex;
+   gap: calc(var(--grid-base) / 2);
+
+   .item {
+      font-family: var(--text-alt);
+      font-weight: 300;
+      font-size: var(--fs1);
+   }
+}
+
+@media screen and (min-width: 540px) {
+   .site-nav {
+      grid-column: span 2;
+      grid-column-end: -1;
+   }
+}

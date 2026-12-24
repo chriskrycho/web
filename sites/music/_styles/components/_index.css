@@ -1,10 +1,11 @@
 @import 'archive.css';
 @import 'container.css';
-@import 'prose.css';
-@import 'gallery.css';
-@import 'page-nav.css';
-@import 'site-header.css';
-@import 'main-nav.css';
-@import 'embeds.css';
 @import 'email-subscribe.css';
+@import 'embeds.css';
+@import 'gallery.css';
+@import 'main-nav.css';
+@import 'page-nav.css';
+@import 'prose.css';
+@import 'site-header.css';
+@import 'site-nav.css';
 @import 'work.css';

@@ -25,7 +25,6 @@
       font-weight: 800;
       color: var(--blue-n);
       line-height: var(--heading-lh);
-      text-align: center;
    }
 
    h2 {
@@ -49,6 +48,18 @@
    color: var(--fg-secondary);
    margin-top: var(--grid-base);
    padding-top: var(--grid-base);
+}
+
+@media screen and (min-width: 540px) {
+   .site-header header {
+      grid-column: 1 / span 4;
+   }
+}
+
+@media screen and (min-width: 960px) {
+   .site-header header {
+      grid-column-start: 2;
+   }
 }
 
 @media screen and (prefers-color-scheme: dark) {

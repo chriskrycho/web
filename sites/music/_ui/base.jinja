@@ -9,6 +9,16 @@
       <header>
          <h1><a href="/">Chris Krycho</a></h1>
       </header>
+
+      <nav class="site-nav">
+         {%- for nav_item in config.nav.primary -%}
+         {%- if nav_item.path is defined -%}
+         <a class="item" href="{{nav_item.path}}">{{nav_item.title}}</a>
+         {%- else -%}
+         <hr class="divider" />
+         {%- endif -%}
+         {%- endfor -%}
+      </nav>
    </div>
 
    {% block main -%}
