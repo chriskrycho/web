@@ -92,7 +92,7 @@ pub struct ConfigData {
    pub image: Image,
    #[serde(default)]
    pub default_layout: Option<String>,
-   pub nav: Option<Nav>,
+   pub nav: Nav,
    pub syntax_highlighting: Option<SyntaxHighlighting>,
 }
 
@@ -137,7 +137,7 @@ pub mod serial {
       pub image: crate::data::image::serial::Image,
       #[serde(default)]
       pub default_layout: Option<String>,
-      pub nav: Option<Nav>,
+      pub nav: Nav,
       pub syntax_highlighting: Option<super::SyntaxHighlighting>,
    }
 
@@ -199,17 +199,12 @@ pub mod serial {
    }
 
    #[derive(Serialize, Deserialize, Debug)]
-   #[serde(untagged)]
-   pub enum Nav {
-      Old(#[serde(default)] Vec<NavItem>),
+   pub struct Nav {
+      #[serde(default)]
+      primary: Vec<NavItem>,
 
-      New {
-         #[serde(default)]
-         primary: Vec<NavItem>,
-
-         #[serde(default)]
-         secondary: Vec<NavItem>,
-      },
+      #[serde(default)]
+      secondary: Vec<NavItem>,
    }
 
    #[derive(Serialize, Deserialize, Debug)]
