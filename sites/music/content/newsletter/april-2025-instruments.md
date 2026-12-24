@@ -1,8 +1,8 @@
 ---
-title: "🎼 April 2025: Instruments"
+title: "April 2025: Instruments"
 date: "2025-04-30T14:59:05.398Z"
 tags:
-  - "Newsletter"
+
   - "Holy Saturday"
 ---
 

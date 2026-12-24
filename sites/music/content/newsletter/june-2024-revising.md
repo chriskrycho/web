@@ -1,8 +1,8 @@
 ---
-title: "🎼 June 2024: Revising!"
+title: "June 2024: Revising!"
 date: "2024-06-28T18:34:08.917Z"
 tags:
-  - "Newsletter"
+
   - "Fanfare for a New Era of American Spaceflight"
 ---
 

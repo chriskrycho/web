@@ -1,8 +1,8 @@
 ---
-title: "🎼 March 2025: How Music Represents"
+title: "March 2025: How Music Represents"
 date: "2025-03-31T17:04:46.674Z"
 tags:
-  - "Newsletter"
+
   - "Holy Saturday"
 ---
 

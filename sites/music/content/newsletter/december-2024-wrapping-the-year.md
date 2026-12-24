@@ -1,8 +1,8 @@
 ---
-title: "🎼 December 2024: Wrapping the Year"
+title: "December 2024: Wrapping the Year"
 date: "2025-01-01T03:34:42.247Z"
 tags:
-  - "Newsletter"
+
   - "Fanfare for a New Era of American Spaceflight"
   - "Sanctus for Epiphany"
   - "The Desert"

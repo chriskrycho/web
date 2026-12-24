@@ -1,8 +1,8 @@
 ---
-title: "🎼 January 2025: Always Ambitious, Joy Undimmed"
+title: "January 2025: Always Ambitious, Joy Undimmed"
 date: "2025-02-01T00:05:59.584Z"
 tags:
-  - "Newsletter"
+
 ---
 
 Hello!

@@ -1,8 +1,8 @@
 ---
-title: "🎼 July 2024: Respite"
+title: "July 2024: Respite"
 date: "2024-08-01T03:22:47.458Z"
 tags:
-  - "Newsletter"
+
 ---
 
 Hello!

@@ -1,8 +1,8 @@
 ---
-title: "🎼 May 2024: Musical Development (…but not that kind)"
+title: "May 2024: Musical Development (…but not that kind)"
 date: "2024-06-01T02:38:00.126Z"
 tags:
-  - "Newsletter"
+
 ---
 
 Hello!

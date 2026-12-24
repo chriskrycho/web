@@ -1,8 +1,8 @@
 ---
-title: "🎼 September 2025: Two Strange Chasms"
+title: "September 2025: Two Strange Chasms"
 date: "2025-09-30T23:57:12.239Z"
 tags:
-  - "Newsletter"
+
 ---
 
 Autumn! It is the season for cozy evenings by a fire, running races in blissfully cool weather, leaves falling, and of course—at least in the context of this particular newsletter— composing orchestra music. Today: a reflection on (nearly?) all artists’ desire for their art to be appreciated by others—and many artists’ need for others to appreciate their art for it even to come to life.

@@ -1,8 +1,8 @@
 ---
-title: "🎼 July 2025: Staying the Course"
+title: "July 2025: Staying the Course"
 date: "2025-07-31T13:44:04.081Z"
 tags:
-  - "Newsletter"
+
 ---
 
 Good day, everyone! We are midway through summer, and it *feels* like it. Hot days, afternoon thunderstorms, and the noise of children running about (and sometimes amok) in our home. It is, also, a good season for steady, measured progress. No huge announcements: just staying the course.

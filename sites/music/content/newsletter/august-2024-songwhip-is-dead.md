@@ -1,8 +1,8 @@
 ---
-title: "🎼 August 2024: Songwhip is Dead; Long Live… iTunes?"
+title: "August 2024: Songwhip is Dead; Long Live… iTunes?"
 date: "2024-08-26T01:09:42.220Z"
 tags:
-  - "Newsletter"
+
 ---
 
 Hello!

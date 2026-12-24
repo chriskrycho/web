@@ -1,8 +1,8 @@
 ---
-title: "🎼 August 2025: Teachers"
+title: "August 2025: Teachers"
 date: "2025-08-31T21:49:58.047Z"
 tags:
-  - "Newsletter"
+
 ---
 
 Hello from the end of August here in Colorado, where autumn seems to have arrived early. It is splendid. It may also be a trap: will sweltering days return? Maybe! But in the meantime, music is getting written by yours truly, and the cool late summer/early autumn weather has combined with my daughters’ return to school to get me thinking on what gifts schooling and teachers are.

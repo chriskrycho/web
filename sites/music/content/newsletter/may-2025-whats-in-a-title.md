@@ -1,8 +1,8 @@
 ---
-title: "🎼 May 2025: What’s in a Title?"
+title: "May 2025: What’s in a Title?"
 date: "2025-06-01T01:32:15.773Z"
 tags:
-  - "Newsletter"
+
   - "Holy Saturday"
 ---
 

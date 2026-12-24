@@ -1,8 +1,8 @@
 ---
-title: "🎼 December 2025: How the Year Went"
+title: "December 2025: How the Year Went"
 date: "2025-12-31T19:18:20.458Z"
 tags:
-  - "Newsletter"
+
   - "Holy Saturday"
   - "The Desert"
 ---

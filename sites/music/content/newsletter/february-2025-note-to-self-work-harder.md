@@ -1,8 +1,8 @@
 ---
-title: "🎼 February 2025: Note to Self – Work Harder"
+title: "February 2025: Note to Self – Work Harder"
 date: "2025-02-28T16:00:00.000Z"
 tags:
-  - "Newsletter"
+
   - "Sanctus for Epiphany"
 ---
 

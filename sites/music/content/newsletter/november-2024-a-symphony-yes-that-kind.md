@@ -1,8 +1,8 @@
 ---
-title: "🎼 November 2024: A Symphony (Yes, That Kind)"
+title: "November 2024: A Symphony (Yes, That Kind)"
 date: "2024-12-01T06:22:38.810Z"
 tags:
-  - "Newsletter"
+
 ---
 
 Hello!

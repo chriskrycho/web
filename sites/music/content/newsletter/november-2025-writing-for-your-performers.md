@@ -1,10 +1,10 @@
 ---
-title: "🎼 November 2025: Writing for Your Performers"
-date: "2025-11-29T17:44:59.327Z"
+title: "November 2025: Writing for Your Performers"
+date: 2025-11-29 17:44
 tags:
-  - "Newsletter"
-  - "Sanctus for Epiphany"
-  - "The Desert"
+  - Sanctus for Epiphany
+  - The Desert
+
 ---
 
 Happy (American) Thanksgiving, everyone! I’m grateful to be in better health than I was a month ago, to be bringing you this newsletter, to be able to participate in the making of art, and to have in you my readers and listeners a small audience that cares about my art. Truly, thank you!

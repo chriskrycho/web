@@ -1,8 +1,8 @@
 ---
-title: "🎼 June 2025: The Work is the Work"
+title: "June 2025: The Work is the Work"
 date: "2025-07-01T02:50:48.632Z"
 tags:
-  - "Newsletter"
+
 ---
 
 Hello, dear subscribers: It is the evening of June 30th, 2025. It is storming out the window behind my office: that glorious summer afternoon or evening thunderstorm that has always shouted *Colorado summer* to me. More than the hot days, more even than the mountain flowers, these storms tell me it is summertime in the state where I grew up and that I call home.

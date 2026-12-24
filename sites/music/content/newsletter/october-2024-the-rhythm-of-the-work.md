@@ -1,8 +1,8 @@
 ---
-title: "🎼 October 2024: The Rhythm of the Work"
+title: "October 2024: The Rhythm of the Work"
 date: "2024-11-01T03:18:50.192Z"
 tags:
-  - "Newsletter"
+
 ---
 
 Hello!
