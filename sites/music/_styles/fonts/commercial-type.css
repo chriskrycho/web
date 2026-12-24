@@ -12,6 +12,7 @@
 
 @font-face {
    font-family: 'Frame Head';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameHead-Roman-Web.woff2')
       format('woff2');
    font-weight: 400;
@@ -20,6 +21,7 @@
 
 @font-face {
    font-family: 'Frame Head';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameHead-Semibold-Web.woff2')
       format('woff2');
    font-weight: 600;
@@ -28,6 +30,7 @@
 
 @font-face {
    font-family: 'Frame Head';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameHead-SemiboldItalic-Web.woff2')
       format('woff2');
    font-weight: 600;
@@ -36,6 +39,7 @@
 
 @font-face {
    font-family: 'Frame Head';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameHead-Italic-Web.woff2')
       format('woff2');
    font-weight: 400;
@@ -44,6 +48,7 @@
 
 @font-face {
    font-family: 'Frame Head';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameHead-MediumItalic-Web.woff2')
       format('woff2');
    font-weight: 500;
@@ -52,6 +57,7 @@
 
 @font-face {
    font-family: 'Frame Head';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameHead-Medium-Web.woff2')
       format('woff2');
    font-weight: 500;
@@ -60,6 +66,7 @@
 
 @font-face {
    font-family: 'Frame Head';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameHead-Bold-Web.woff2')
       format('woff2');
    font-weight: 700;
@@ -68,6 +75,7 @@
 
 @font-face {
    font-family: 'Frame Head';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameHead-BoldItalic-Web.woff2')
       format('woff2');
    font-weight: 700;
@@ -76,6 +84,7 @@
 
 @font-face {
    font-family: 'Frame Text';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameText-Semibold-Web.woff2')
       format('woff2');
    font-weight: 600;
@@ -84,6 +93,7 @@
 
 @font-face {
    font-family: 'Frame Text';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameText-Italic-Web.woff2')
       format('woff2');
    font-weight: 400;
@@ -92,6 +102,7 @@
 
 @font-face {
    font-family: 'Frame Text';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameText-MediumItalic-Web.woff2')
       format('woff2');
    font-weight: 500;
@@ -100,11 +111,13 @@
 
 .FrameText-MediumItalic-Web {
    font-family: 'Frame Text';
+   font-feature-settings: "ss03" on;
    font-weight: 500;
    font-style: italic;
 }
 @font-face {
    font-family: 'Frame Text';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameText-BoldItalic-Web.woff2')
       format('woff2');
    font-weight: 700;
@@ -113,6 +126,7 @@
 
 @font-face {
    font-family: 'Frame Text';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameText-SemiboldItalic-Web.woff2')
       format('woff2');
    font-weight: 600;
@@ -121,6 +135,7 @@
 
 @font-face {
    font-family: 'Frame Text';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameText-Medium-Web.woff2')
       format('woff2');
    font-weight: 500;
@@ -129,6 +144,7 @@
 
 @font-face {
    font-family: 'Frame Text';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameText-Bold-Web.woff2')
       format('woff2');
    font-weight: 700;
@@ -137,6 +153,7 @@
 
 @font-face {
    font-family: 'Frame Text';
+   font-feature-settings: "ss03" on;
    src: url('https://cdn.chriskrycho.com/v6/fonts/FrameText-Roman-Web.woff2')
       format('woff2');
    font-weight: 400;
