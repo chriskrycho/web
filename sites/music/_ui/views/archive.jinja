@@ -4,6 +4,9 @@
    {% for item in items %}
    <li class="item">
       <article>
+         {% if caller is defined %}
+         {{ caller(item) }}
+         {% else %}
          {% if start_level == 2 %}
          <h2><a href="{{ item.url }}">{{item.title}}</a></h2>
          {% elif start_level == 3 %}
@@ -12,8 +15,8 @@
          {% if use_date %}
          <p><time datetime="{{ item.date(DateFormat.Rfc3339) }}">{{ item.date(DateFormat.Nice) }}</time></p>
          {% endif %}
+         {% endif %}
       </article>
-      {# {{ caller(item) }} #}
    </li>
    {% endfor %}
 </ul>

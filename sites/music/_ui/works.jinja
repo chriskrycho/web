@@ -13,6 +13,10 @@
       {{content}}
    </article>
 
-   {{ archive(items=collections.works.items | sort_items(Order.NewFirst), config=config) }}
+   {% call(item) archive(items=collections.works.items | sort_items(Order.NewFirst), config=config) %}
+   {% set work=item.data.work %}
+   <h2 class="work-title"><a href="{{item.url}}">{{work.title}}</a></h2>
+   <h3 class="work-info">{{work.instrumentation}} ({{work.date}})</h3>
+   {% endcall %}
 </main>
 {% endblock %}

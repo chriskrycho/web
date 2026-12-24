@@ -25,7 +25,7 @@
       {%- set date = item.date(DateFormat.Rfc3339) -%}
       <published>{{ date }}</published>
       {%- set updated -%}
-      {%- if item.data is defined and item.data.updated is defined -%}
+      {%- if item.data.updated is defined and item.data.updated | length > 0 -%}
       {%- set last_updated = item.data.updated | first -%}
       {{ last_updated(DateFormat.Rfc3339) -}}
       {%- else -%}
