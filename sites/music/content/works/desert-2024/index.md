@@ -1,7 +1,7 @@
 ---
 summary: >
     A minimalist/ambient work for solo piano, consisting of just 40 keystrokes. A Lenten meditation, inspired by Christ’s 40 days and nights in the desert.
-
+date: 2024-03-01
 ---
 
 <!--
@@ -11,8 +11,6 @@ permalink: /elsewhere/the-desert/
 subtitle: >
     For solo piano. A Lenten musical meditation.
 
-date: 2024-03-01T07:30:00-0700
-updated: 2024-03-01T11:36:00-0700
 tags:
     - music
     - composing

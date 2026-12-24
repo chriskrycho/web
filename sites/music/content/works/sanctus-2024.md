@@ -1,4 +1,5 @@
 ---
+date: 2024-02-01
 work:
     title: Sanctus for Epiphany
     instrumentation: Piano and Choir

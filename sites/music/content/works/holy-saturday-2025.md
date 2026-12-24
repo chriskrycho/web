@@ -1,4 +1,5 @@
 ---
+date: 2025-04-19
 work:
     title: |
       Holy Saturday (<abbr>EP</abbr>)
