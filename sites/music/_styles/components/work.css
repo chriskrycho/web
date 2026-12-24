@@ -3,7 +3,7 @@
    font-weight: 600;
 }
 
-.prose {
+.archive .prose.content {
    h2.work-title {
       font-family: var(--work);
       font-weight: 400;
