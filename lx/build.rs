@@ -13,21 +13,43 @@ fn main() -> Result<(), Box<dyn Error>> {
          "-T",
          "with(change_id.shortest(4), commit_id.shortest(6), |change, commit| \"[\" ++ change.prefix() ++ change.rest() ++ \" (\" ++ commit.prefix() ++ commit.rest() ++ \")]\")",
       ])
-      .output()?;
+      .output();
 
-   if !output.status.success() {
-      return Err(
-         io::Error::other(format!(
-            "`jj log` failed with {}: {}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr).trim(),
-         ))
-         .into(),
-      );
-   }
+   let version = match output {
+      Ok(output) if output.status.success() => String::from_utf8(output.stdout)?,
+      Ok(output) => {
+         return Err(
+            io::Error::other(format!(
+               "`jj log` failed with {}: {}",
+               output.status,
+               String::from_utf8_lossy(&output.stderr).trim(),
+            ))
+            .into(),
+         );
+      }
+      Err(error) if error.kind() == io::ErrorKind::NotFound => {
+         println!("cargo:warning=`jj` unavailable; using Git commit SHA for LX_VERSION");
+         let output = Command::new("git")
+            .args(["rev-parse", "--short=8", "HEAD"])
+            .output()?;
 
-   let version = String::from_utf8(output.stdout)?;
-   let version = version.trim();
+         if !output.status.success() {
+            return Err(
+               io::Error::other(format!(
+                  "`git rev-parse` failed with {}: {}",
+                  output.status,
+                  String::from_utf8_lossy(&output.stderr).trim(),
+               ))
+               .into(),
+            );
+         }
+
+         format!("[<git> ({})]", String::from_utf8(output.stdout)?.trim())
+      }
+      Err(error) => return Err(error.into()),
+   };
+
+    let version = version.trim();
    if version.is_empty() {
       return Err(io::Error::other("`jj log` returned an empty version").into());
    }
