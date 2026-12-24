@@ -92,7 +92,7 @@ pub struct ConfigData {
    pub image: Image,
    #[serde(default)]
    pub default_layout: Option<String>,
-   pub nav: Nav,
+   pub nav: Option<Nav>,
    pub syntax_highlighting: Option<SyntaxHighlighting>,
 }
 
@@ -137,7 +137,7 @@ pub mod serial {
       pub image: crate::data::image::serial::Image,
       #[serde(default)]
       pub default_layout: Option<String>,
-      pub nav: Nav,
+      pub nav: Option<Nav>,
       pub syntax_highlighting: Option<super::SyntaxHighlighting>,
    }
 
