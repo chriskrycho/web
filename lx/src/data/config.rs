@@ -92,8 +92,7 @@ pub struct ConfigData {
    pub image: Image,
    #[serde(default)]
    pub default_layout: Option<String>,
-   #[serde(default)]
-   pub nav: Vec<NavItem>,
+   pub nav: Option<Nav>,
    pub syntax_highlighting: Option<SyntaxHighlighting>,
 }
 
@@ -110,7 +109,7 @@ pub struct Error {
    source: serial::Error,
 }
 
-pub use serial::NavItem;
+pub use serial::Nav;
 
 pub mod serial {
    use std::{collections::HashMap, fmt::Display};
@@ -138,8 +137,7 @@ pub mod serial {
       pub image: crate::data::image::serial::Image,
       #[serde(default)]
       pub default_layout: Option<String>,
-      #[serde(default)]
-      pub nav: Vec<NavItem>,
+      pub nav: Option<Nav>,
       pub syntax_highlighting: Option<super::SyntaxHighlighting>,
    }
 
@@ -201,7 +199,21 @@ pub mod serial {
    }
 
    #[derive(Serialize, Deserialize, Debug)]
-   #[serde(tag = "type", rename_all = "snake_case")]
+   #[serde(untagged)]
+   pub enum Nav {
+      Old(#[serde(default)] Vec<NavItem>),
+
+      New {
+         #[serde(default)]
+         primary: Vec<NavItem>,
+
+         #[serde(default)]
+         secondary: Vec<NavItem>,
+      },
+   }
+
+   #[derive(Serialize, Deserialize, Debug)]
+   #[serde(untagged, rename_all = "snake_case")]
    pub enum NavItem {
       Separator,
       Page { title: String, path: String },
