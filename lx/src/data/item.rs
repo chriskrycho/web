@@ -156,7 +156,7 @@ impl Rendered {
       src: &str,
       highlighter: Option<&mut arborium::Highlighter>,
    ) -> Result<Rendered, Error> {
-      lx_md::render(src, highlighter, |s| Ok(spacewell(s)))
+      lx_md::render(src, highlighter, |s| Ok(spacewell(s)?.into_owned()))
          .map(|(_, rendered)| Rendered {
             source: src.to_owned(),
             html: rendered.html().to_string(),

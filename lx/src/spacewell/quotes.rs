@@ -1,130 +1,215 @@
 #[cfg(test)]
 mod tests;
 
-pub(super) fn smarten(content: &str) -> String {
-   let units = tokenize(content);
-   let mut output = String::with_capacity(content.len());
-   let mut prev: Option<char> = None;
+use std::fmt::{self, Write};
 
-   for (index, unit) in units.iter().enumerate() {
-      let next = units.get(index + 1).map(|unit| unit.ch);
-      let Some(quote) = unit.token else {
-         output.push_str(unit.raw);
-         prev = Some(unit.ch);
+pub(super) fn smarten(content: &str, output: &mut dyn Write) -> fmt::Result {
+   let mut output = QuoteOutput::new(content, output);
+   let mut rest = content;
+   let mut offset = 0;
+   let mut prev: Option<char> = None;
+   let mut last_non_apostrophe_single: Option<Option<usize>> = None;
+
+   while !rest.is_empty() {
+      let token = next_token_in(rest);
+      let len = token.raw.len();
+      let next = next_logical_char_in(&rest[len..]);
+      let start = offset;
+      let end = offset + len;
+      rest = &rest[len..];
+      offset = end;
+
+      let Some(quote) = token.quote else {
+         prev = Some(token.ch);
          continue;
       };
 
-      let glyph = match quote {
-         Token::StraightDouble => {
+      let quote_char = match quote {
+         Quote::StraightDouble => {
             if prev.is_some_and(|c| c.is_ascii_digit()) {
-               output.push('″');
+               output.replace(start..end, |output| output.write_char('″'))?;
                prev = Some('″');
                continue;
             }
-            let opening = opens_quote(prev, next);
-            let glyph = if opening { '“' } else { '”' };
+            let tag = tag_for(prev, next);
+            let quote_mark = match tag {
+               Tag::Open => '“',
+               Tag::Close => '”',
+            };
             let mut buffer = [0; 4];
-            push(&mut output, opening, DOUBLE, glyph.encode_utf8(&mut buffer));
-            glyph
+            output.replace(start..end, |output| {
+               push(
+                  output,
+                  tag,
+                  Type::Double,
+                  quote_mark.encode_utf8(&mut buffer),
+               )
+            })?;
+            quote_mark
          }
-         Token::StraightSingle => {
+
+         Quote::StraightSingle => {
             if prev.is_some_and(|c| c.is_ascii_digit()) {
-               output.push('′');
+               output.replace(start..end, |output| output.write_char('′'))?;
                prev = Some('′');
                continue;
             }
-            if is_between_words(prev, next) {
-               output.push('’');
+
+            if is_inside_word(prev, next) {
+               output.replace(start..end, |output| output.write_char('’'))?;
                prev = Some('’');
                continue;
             }
-            let opening = opens_quote(prev, next);
-            let glyph = if opening {
-               if next.is_some_and(|c| c.is_ascii_digit())
-                  || !has_closing_single_quote(&units, index)
-               {
-                  '’'
-               } else {
-                  '‘'
+
+            let tag = tag_for(prev, next);
+            let quote_mark = match tag {
+               Tag::Open => {
+                  if next.is_some_and(|c| c.is_ascii_digit()) {
+                     '’'
+                  } else {
+                     let last = *last_non_apostrophe_single.get_or_insert_with(|| {
+                        last_non_apostrophe_single_quote(content, end, token.ch)
+                     });
+                     if last.is_some_and(|last| last > start) {
+                        '‘'
+                     } else {
+                        '’'
+                     }
+                  }
                }
-            } else {
-               '’'
+               Tag::Close => '’',
             };
             let mut buffer = [0; 4];
-            push(&mut output, opening, SINGLE, glyph.encode_utf8(&mut buffer));
-            glyph
+            output.replace(start..end, |output| {
+               push(
+                  output,
+                  tag,
+                  Type::Single,
+                  quote_mark.encode_utf8(&mut buffer),
+               )
+            })?;
+            quote_mark
          }
-         Token::CurlyDouble => {
-            let opening = opens_quote(prev, next);
-            push(&mut output, opening, DOUBLE, unit.raw);
-            unit.ch
+
+         Quote::CurlyDouble => {
+            let tag = tag_for(prev, next);
+            output.replace(start..end, |output| {
+               push(output, tag, Type::Double, token.raw)
+            })?;
+            token.ch
          }
-         Token::CurlySingle => {
-            if is_between_words(prev, next) {
-               output.push_str(unit.raw);
-               prev = Some(unit.ch);
+
+         Quote::CurlySingle => {
+            if is_inside_word(prev, next) {
+               prev = Some(token.ch);
                continue;
             }
-            let opening = opens_quote(prev, next);
-            push(&mut output, opening, SINGLE, unit.raw);
-            unit.ch
+            let tag = tag_for(prev, next);
+            output.replace(start..end, |output| {
+               push(output, tag, Type::Single, token.raw)
+            })?;
+            token.ch
          }
       };
-      prev = Some(glyph);
+      prev = Some(quote_char);
    }
 
-   output
+   output.finish()?;
+   Ok(())
 }
 
-const DOUBLE: &str = "double";
-const SINGLE: &str = "single";
+struct QuoteOutput<'a, 'b> {
+   content: &'a str,
+   output: &'b mut dyn Write,
+   last_copied: Option<usize>,
+}
 
-fn tokenize(input: &str) -> Vec<Quote<'_>> {
-   let mut quotes = Vec::new();
-   let mut rest = input;
+impl<'a, 'b> QuoteOutput<'a, 'b> {
+   fn new(content: &'a str, output: &'b mut dyn Write) -> Self {
+      QuoteOutput {
+         content,
+         output,
+         last_copied: None,
+      }
+   }
 
-   while !rest.is_empty() {
-      if rest.starts_with('&')
-         && let Some(quote) = Quote::parse(rest)
-      {
-         let len = quote.raw.len();
-         quotes.push(quote);
-         rest = &rest[len..];
-         continue;
+   fn replace(
+      &mut self,
+      quote_range: std::ops::Range<usize>,
+      write_replacement: impl FnOnce(&mut dyn Write) -> fmt::Result,
+   ) -> fmt::Result {
+      let last_copied = self.last_copied.unwrap_or(0);
+      if last_copied < quote_range.start {
+         self
+            .output
+            .write_str(&self.content[last_copied..quote_range.start])?;
       }
 
-      let ch = rest.chars().next().expect("rest is not empty");
-      let len = ch.len_utf8();
-      let token = match ch {
-         '"' => Some(Token::StraightDouble),
-         '\'' => Some(Token::StraightSingle),
-         '“' | '”' | '„' => Some(Token::CurlyDouble),
-         '‘' | '’' | '‚' => Some(Token::CurlySingle),
-         _ => None,
-      };
-      quotes.push(Quote {
-         raw: &rest[..len],
-         ch,
-         token,
-      });
-      rest = &rest[len..];
+      write_replacement(&mut *self.output)?;
+      self.last_copied = Some(quote_range.end);
+      Ok(())
    }
 
-   quotes
+   fn finish(self) -> fmt::Result {
+      if let Some(last_copied) = self.last_copied
+         && last_copied < self.content.len()
+      {
+         self.output.write_str(&self.content[last_copied..])?;
+      }
+      Ok(())
+   }
 }
 
-struct Quote<'a> {
+fn next_token_in(input: &str) -> Token<'_> {
+   if input.starts_with('&')
+      && let Some(token) = Token::parse_entity(input)
+   {
+      return token;
+   }
+
+   let ch = input.chars().next().expect("input is not empty");
+   let quote = match ch {
+      '"' => Some(Quote::StraightDouble),
+      '\'' => Some(Quote::StraightSingle),
+      '“' | '”' | '„' => Some(Quote::CurlyDouble),
+      '‘' | '’' | '‚' => Some(Quote::CurlySingle),
+      _ => None,
+   };
+   Token {
+      raw: &input[..ch.len_utf8()],
+      ch,
+      quote,
+   }
+}
+
+fn next_logical_char_in(input: &str) -> Option<char> {
+   if input.is_empty() {
+      return None;
+   }
+
+   if input.starts_with('&')
+      && let Some(token) = Token::parse_entity(input)
+   {
+      return Some(token.ch);
+   }
+
+   input.chars().next()
+}
+
+struct Token<'a> {
    raw: &'a str,
    ch: char,
-   token: Option<Token>,
+   quote: Option<Quote>,
 }
 
-impl Quote<'_> {
-   fn parse(input: &str) -> Option<Quote<'_>> {
-      let semicolon = input.find(';')?;
-      if semicolon > 33 {
-         return None;
-      }
+impl Token<'_> {
+   fn parse_entity(input: &str) -> Option<Token<'_>> {
+      /// The size of the longest entity to scan for (`&ldquo;` etc.).
+      const MAX_ENTITY_BYTES: usize = 8;
+
+      let bytes = input.as_bytes();
+      let search_end = bytes.len().min(MAX_ENTITY_BYTES);
+      let semicolon = 1 + bytes[1..search_end].iter().position(|&b| b == b';')?;
       let body = &input[1..semicolon];
       if body.is_empty() {
          return None;
@@ -141,10 +226,10 @@ impl Quote<'_> {
          };
          let ch = char::from_u32(codepoint)?;
          let quote = match ch {
-            '"' => Some(Token::StraightDouble),
-            '\'' => Some(Token::StraightSingle),
-            '“' | '”' | '„' => Some(Token::CurlyDouble),
-            '‘' | '’' | '‚' => Some(Token::CurlySingle),
+            '"' => Some(Quote::StraightDouble),
+            '\'' => Some(Quote::StraightSingle),
+            '“' | '”' | '„' => Some(Quote::CurlyDouble),
+            '‘' | '’' | '‚' => Some(Quote::CurlySingle),
             _ => None,
          };
          (ch, quote)
@@ -152,14 +237,14 @@ impl Quote<'_> {
          return None;
       } else {
          match body {
-            "quot" => ('"', Some(Token::StraightDouble)),
-            "apos" => ('\'', Some(Token::StraightSingle)),
-            "ldquo" => ('“', Some(Token::CurlyDouble)),
-            "rdquo" => ('”', Some(Token::CurlyDouble)),
-            "bdquo" => ('„', Some(Token::CurlyDouble)),
-            "lsquo" => ('‘', Some(Token::CurlySingle)),
-            "rsquo" => ('’', Some(Token::CurlySingle)),
-            "sbquo" => ('‚', Some(Token::CurlySingle)),
+            "quot" => ('"', Some(Quote::StraightDouble)),
+            "apos" => ('\'', Some(Quote::StraightSingle)),
+            "ldquo" => ('“', Some(Quote::CurlyDouble)),
+            "rdquo" => ('”', Some(Quote::CurlyDouble)),
+            "bdquo" => ('„', Some(Quote::CurlyDouble)),
+            "lsquo" => ('‘', Some(Quote::CurlySingle)),
+            "rsquo" => ('’', Some(Quote::CurlySingle)),
+            "sbquo" => ('‚', Some(Quote::CurlySingle)),
             "nbsp" | "thinsp" | "hairsp" => (' ', None),
             "mdash" => ('—', None),
             "ndash" => ('–', None),
@@ -167,49 +252,68 @@ impl Quote<'_> {
          }
       };
 
-      Some(Quote {
+      Some(Token {
          raw: &input[..semicolon + 1],
          ch,
-         token: quote,
+         quote,
       })
    }
 }
 
 #[derive(Clone, Copy)]
-enum Token {
+enum Quote {
    StraightDouble,
    StraightSingle,
    CurlyDouble,
    CurlySingle,
 }
 
-fn push(output: &mut String, opening: bool, kind: &str, glyph: &str) {
-   let tag = if opening { "open-quote" } else { "close-quote" };
-   output.push('<');
-   output.push_str(tag);
-   output.push_str(" type=\"");
-   output.push_str(kind);
-   output.push_str("\">");
-   output.push_str(glyph);
-   output.push_str("</");
-   output.push_str(tag);
-   output.push('>');
+#[derive(PartialEq, Eq)]
+enum Tag {
+   Open,
+   Close,
 }
 
-fn opens_quote(prev: Option<char>, next: Option<char>) -> bool {
+#[derive(Clone, Copy)]
+enum Type {
+   Single,
+   Double,
+}
+
+fn push(
+   output: &mut dyn Write,
+   tag: Tag,
+   quote_type: Type,
+   quote_mark: &str,
+) -> fmt::Result {
+   let (open, close) = match (tag, quote_type) {
+      (Tag::Open, Type::Single) => ("<open-quote type=\"single\">", "</open-quote>"),
+      (Tag::Open, Type::Double) => ("<open-quote type=\"double\">", "</open-quote>"),
+      (Tag::Close, Type::Single) => ("<close-quote type=\"single\">", "</close-quote>"),
+      (Tag::Close, Type::Double) => ("<close-quote type=\"double\">", "</close-quote>"),
+   };
+   output.write_str(open)?;
+   output.write_str(quote_mark)?;
+   output.write_str(close)?;
+   Ok(())
+}
+
+fn tag_for(prev: Option<char>, next: Option<char>) -> Tag {
    match prev {
-      None => true,
-      Some(c) if c.is_whitespace() => true,
-      Some('′' | '″') => {
-         next.is_some_and(|n| !n.is_whitespace() && !is_closing_punctuation(n))
-      }
+      None => Tag::Open,
+      Some(c) if c.is_whitespace() => Tag::Open,
+      Some('′' | '″') => match next {
+         Some(n) if !n.is_whitespace() && !is_closing_punctuation(n) => Tag::Open,
+         Some(_) | None => Tag::Close,
+      },
       Some(
          '(' | '[' | '{' | '<' | '—' | '–' | '-' | '/' | ':' | '«' | '‹' | '¿' | '¡',
-      ) => true,
-      Some('“' | '‘' | '„' | '‚') => {
-         next.is_some_and(|n| !n.is_whitespace() && !is_closing_punctuation(n))
-      }
-      Some(_) => false,
+      ) => Tag::Open,
+      Some('“' | '‘' | '„' | '‚') => match next {
+         Some(n) if !n.is_whitespace() && !is_closing_punctuation(n) => Tag::Open,
+         Some(_) | None => Tag::Close,
+      },
+      Some(_) => Tag::Close,
    }
 }
 
@@ -220,20 +324,35 @@ fn is_closing_punctuation(c: char) -> bool {
    )
 }
 
-fn is_between_words(prev: Option<char>, next: Option<char>) -> bool {
+fn is_inside_word(prev: Option<char>, next: Option<char>) -> bool {
    prev.is_some_and(|c| c.is_alphanumeric()) && next.is_some_and(|c| c.is_alphanumeric())
 }
 
-fn has_closing_single_quote(units: &[Quote<'_>], index: usize) -> bool {
-   units[index + 1..].iter().enumerate().any(|(offset, unit)| {
-      let quote_index = index + 1 + offset;
-      let is_single =
-         matches!(unit.token, Some(Token::StraightSingle | Token::CurlySingle));
-      let prev = quote_index
-         .checked_sub(1)
-         .and_then(|index| units.get(index))
-         .map(|unit| unit.ch);
-      let next = units.get(quote_index + 1).map(|unit| unit.ch);
-      is_single && !is_between_words(prev, next)
-   })
+fn last_non_apostrophe_single_quote(
+   content: &str,
+   start: usize,
+   prev_char: char,
+) -> Option<usize> {
+   let mut rest = &content[start..];
+   let mut offset = start;
+   let mut prev = Some(prev_char);
+   let mut last = None;
+
+   while !rest.is_empty() {
+      let token = next_token_in(rest);
+      let len = token.raw.len();
+      let next = next_logical_char_in(&rest[len..]);
+      if matches!(
+         token.quote,
+         Some(Quote::StraightSingle | Quote::CurlySingle)
+      ) && !is_inside_word(prev, next)
+      {
+         last = Some(offset);
+      }
+      prev = Some(token.ch);
+      offset += len;
+      rest = &rest[len..];
+   }
+
+   last
 }

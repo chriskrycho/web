@@ -21,7 +21,7 @@ pub fn convert(
 
    let (meta, rendered) =
       lx_md::render(&src, Some(&mut arborium::Highlighter::new()), |s| {
-         Ok(spacewell(s))
+         Ok(spacewell(s)?.into_owned())
       })
       .map_err(Error::from)?;
 
@@ -102,7 +102,7 @@ fn yaml_to_html(source: &Value, output: &mut Box<dyn Write>) -> Result<(), Error
       // TODO: this could be more elegantly done with a re-export of the simpler renderer!
       Value::String(string) => write(
          lx_md::render(string, Some(&mut arborium::Highlighter::new()), |s| {
-            Ok(spacewell(s))
+            Ok(spacewell(s)?.into_owned())
          })
          .expect("Any basic YAML string can be rendered")
          .1

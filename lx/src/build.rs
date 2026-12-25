@@ -29,6 +29,7 @@ use crate::{
    path::{
       CONTENT_DIR, ContentPath, DATA_FILE, STATIC_DIR, STYLES_DIR, SitePath, UI_DIR,
    },
+   spacewell::spacewell,
    style, templates,
 };
 
@@ -176,14 +177,13 @@ pub fn build(
    let (errors, items): (Vec<_>, Vec<_>) = prepared_pages
       .into_par_iter()
       .map(|(prepared, source)| {
-         // TODO: once the taxonomies exist, pass them here.
          prepared
             .process(&mut highlighter.fork(), |text, metadata| {
-               // TODO: smarten the typography!
                let after_jinja = jinja_env
                   .render_str(text, Serde(metadata))
                   .map_err(|source| Error::rewrite(source, text))?;
-               Ok(after_jinja)
+               let well_spaced = spacewell(&after_jinja)?.into_owned();
+               Ok(well_spaced)
             })
             .and_then(|processed| Item::from_processed(processed, source, config.data()))
       })
@@ -1066,6 +1066,25 @@ mod tests {
       let served = fs::read_to_string(site.root.join("public/a/index.html")).unwrap();
       assert!(served.contains("<body>/a/|"));
       assert!(!served.contains("https://example.com"));
+   }
+
+   #[test]
+   fn build_applies_spacewell_after_jinja() {
+      let site = Site::new();
+      site.write("_ui/base.jinja", "{{ content }}");
+      site.write(
+         "content/greeting.md",
+         "---\ntitle: A—B\n---\n{{title}} J.R.R. Tolkien, pp. 10–20 and said \"hello\" 'quietly'.",
+      );
+
+      site.build();
+
+      let rendered =
+         fs::read_to_string(site.root.join("public/greeting/index.html")).unwrap();
+      assert_eq!(
+         rendered,
+         "<p>A&hairsp;&mdash;&hairsp;B J.&hairsp;R.&hairsp;R. Tolkien, pp. <dash-wrap>10&thinsp;&ndash;&thinsp;20</dash-wrap> and said <open-quote type=\"double\">“</open-quote>hello<close-quote type=\"double\">”</close-quote> <open-quote type=\"single\">‘</open-quote>quietly<close-quote type=\"single\">’</close-quote>.</p>\n"
+      );
    }
 
    #[test]
