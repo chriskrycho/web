@@ -28,6 +28,7 @@ mod md;
 mod page;
 mod path;
 mod server;
+mod spacewell;
 mod style;
 mod templates;
 

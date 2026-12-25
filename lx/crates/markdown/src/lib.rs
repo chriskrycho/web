@@ -87,6 +87,7 @@ lazy_static! {
       let mut opts = Options::all();
       opts.set(Options::ENABLE_OLD_FOOTNOTES, false);
       opts.set(Options::ENABLE_FOOTNOTES, true);
+      opts.set(Options::ENABLE_SMART_PUNCTUATION, false);
       opts
    };
 }
@@ -374,6 +375,24 @@ mod tests {
       assert_eq!(
          render_html("Links &c. and R&D"),
          "<p>Links &amp;c. and R&amp;D</p>\n"
+      );
+   }
+
+   #[test]
+   fn leaves_smart_punctuation_for_the_rewrite() {
+      assert_eq!(render_html("\"hello\" -- ..."), "<p>\"hello\" -- ...</p>\n");
+   }
+
+   #[test]
+   fn preserves_html_markup_produced_by_rewrite_while_escaping_text() {
+      let (_, rendered) = render("R&D — ok", Some(&mut Highlighter::new()), |text| {
+         Ok(text.replace('—', "<dash-wrap>&thinsp;&mdash;&thinsp;</dash-wrap>"))
+      })
+      .unwrap();
+
+      assert_eq!(
+         rendered.html(),
+         "<p>R&amp;D <dash-wrap>&thinsp;&mdash;&thinsp;</dash-wrap> ok</p>\n"
       );
    }
 

@@ -11,6 +11,7 @@ use crate::{
    archive::Archive,
    datetime::{self, Date},
    page::{self, Item, ItemContent, OutputPaths},
+   spacewell::spacewell,
 };
 
 use self::cascade::Cascade;
@@ -155,7 +156,7 @@ impl Rendered {
       src: &str,
       highlighter: Option<&mut arborium::Highlighter>,
    ) -> Result<Rendered, Error> {
-      lx_md::render(src, highlighter, |s| Ok(s.to_string()))
+      lx_md::render(src, highlighter, |s| Ok(spacewell(s)))
          .map(|(_, rendered)| Rendered {
             source: src.to_owned(),
             html: rendered.html().to_string(),

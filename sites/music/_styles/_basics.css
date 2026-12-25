@@ -15,6 +15,79 @@ abbr {
    letter-spacing: var(--smcp-spacing);
 }
 
+:root {
+   --double-margin: 0.5em;
+   --single-margin: 0.2em;
+
+   --double-margin-sans: 0.15em;
+   --single-margin-sans: 0.1em;
+}
+
+/*
+   The combo of each item with its `::before` lets it pull or push out into the
+   white space outside the box, without also getting pushed or pulled into the
+   space for the *content* otherwise.
+*/
+open-quote[type='double'] {
+   margin-left: calc(-1 * var(--double-margin));
+}
+
+open-quote[type='double']::before {
+   content: '';
+   margin-left: var(--double-margin);
+}
+
+close-quote[type='double'] {
+   margin-right: calc(-1 * var(--double-margin));
+}
+
+close-quote[type='double']::after {
+   content: '';
+   margin-right: var(--double-margin);
+}
+
+open-quote[type='single'] {
+   margin-left: calc(-1 * var(--single-margin));
+}
+
+open-quote[type='single']::before {
+   content: '';
+   margin-left: var(--single-margin);
+}
+
+close-quote[type='single'] {
+   margin-right: calc(-1 * var(--single-margin));
+}
+
+close-quote[type='single']::after {
+   content: '';
+   margin-right: var(--single-margin);
+}
+
+blockquote,
+aside,
+.note,
+.qualifiers,
+.callout {
+   --double-margin: 0.2em;
+   --single-margin: 0.075em;
+}
+
+.prose blockquote,
+.prose aside,
+.prose .note,
+.prose .qualifiers,
+.prose .retraction,
+.prose .updates,
+.prose .footnotes {
+   --double-margin: var(--double-margin-sans);
+   --single-margin: var(--single-margin-sans);
+}
+
+dash-wrap {
+   white-space: nowrap;
+}
+
 label,
 input,
 button {

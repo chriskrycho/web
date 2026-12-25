@@ -2,6 +2,8 @@ use std::io::{Read, Write};
 
 use serde_yaml::Value;
 
+use crate::spacewell::spacewell;
+
 pub struct Include {
    pub metadata: bool,
    pub wrapping_html: bool,
@@ -19,7 +21,7 @@ pub fn convert(
 
    let (meta, rendered) =
       lx_md::render(&src, Some(&mut arborium::Highlighter::new()), |s| {
-         Ok(s.to_string())
+         Ok(spacewell(s))
       })
       .map_err(Error::from)?;
 
@@ -100,7 +102,7 @@ fn yaml_to_html(source: &Value, output: &mut Box<dyn Write>) -> Result<(), Error
       // TODO: this could be more elegantly done with a re-export of the simpler renderer!
       Value::String(string) => write(
          lx_md::render(string, Some(&mut arborium::Highlighter::new()), |s| {
-            Ok(s.to_string())
+            Ok(spacewell(s))
          })
          .expect("Any basic YAML string can be rendered")
          .1
@@ -184,5 +186,48 @@ impl std::fmt::Display for InvalidKind {
       };
 
       write!(f, "{kind}")
+   }
+}
+
+#[cfg(test)]
+mod tests {
+   use std::io::{self, Cursor};
+   use std::sync::{Arc, Mutex};
+
+   use super::*;
+
+   struct SharedBuffer(Arc<Mutex<Vec<u8>>>);
+
+   impl Write for SharedBuffer {
+      fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+         self.0.lock().unwrap().extend_from_slice(buf);
+         Ok(buf.len())
+      }
+
+      fn flush(&mut self) -> io::Result<()> {
+         Ok(())
+      }
+   }
+
+   #[test]
+   fn convert_applies_spacewell_to_markdown_text() {
+      let buffer = Arc::new(Mutex::new(Vec::new()));
+      let mut writer: Box<dyn Write> = Box::new(SharedBuffer(Arc::clone(&buffer)));
+      convert(
+         Box::new(Cursor::new(
+            "Wait—what? J.R.R. Tolkien, pp. 10–20".as_bytes(),
+         )),
+         &mut writer,
+         Include {
+            metadata: false,
+            wrapping_html: false,
+         },
+      )
+      .unwrap();
+
+      assert_eq!(
+         String::from_utf8(buffer.lock().unwrap().clone()).unwrap(),
+         "<p>Wait&hairsp;&mdash;&hairsp;what? J.&hairsp;R.&hairsp;R. Tolkien, pp. <dash-wrap>10&thinsp;&ndash;&thinsp;20</dash-wrap></p>\n"
+      );
    }
 }

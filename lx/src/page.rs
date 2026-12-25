@@ -6,6 +6,7 @@ use crate::{
    },
    datetime::Date,
    path::ContentPath,
+   spacewell::spacewell,
    templates,
 };
 use arborium::Highlighter;
@@ -211,7 +212,7 @@ impl<'e> Prepared<'e> {
             let content = match body {
                Body::Markdown(to_render) => {
                   lx_md::emit(to_render, Some(highlighter), |text| {
-                     postprocess(text, &data)
+                     postprocess(text, &data).map(|text| spacewell(&text))
                   })
                   .map(Content::FromMd)
                   .map_err(|source| Failure {
@@ -1722,6 +1723,32 @@ mod tests {
    }
 
    #[test]
+   fn pass_through_markdown_applies_spacewell_after_jinja() {
+      let env = templates::load(Vec::<Utf8PathBuf>::new(), |path| Ok(path)).unwrap();
+      let config = config();
+
+      let source = source(
+         "content/greeting.md",
+         indoc! {r#"
+            ---
+            title: A—B
+            layout: PASS_THROUGH
+            ---
+            {{title}} J.R.R. Tolkien, pp. 10–20 and said "hello" 'quietly'.
+         "#},
+      );
+
+      let item = item_with_jinja(&source, &cascade(), &config, &env);
+      let archive = Archive::new(Vec::new()).unwrap();
+      let info = render_info(&config, &archive);
+
+      assert_eq!(
+         item.render(&env, &info).unwrap(),
+         "<p>A&hairsp;&mdash;&hairsp;B J.&hairsp;R.&hairsp;R. Tolkien, pp. <dash-wrap>10&thinsp;&ndash;&thinsp;20</dash-wrap> and said <open-quote type=\"double\">“</open-quote>hello<close-quote type=\"double\">”</close-quote> <open-quote type=\"single\">‘</open-quote>quietly<close-quote type=\"single\">’</close-quote>.</p>\n"
+      );
+   }
+
+   #[test]
    fn pass_through_markdown_does_not_render_jinja_code() {
       let env = templates::load(Vec::<Utf8PathBuf>::new(), |path| Ok(path)).unwrap();
       let config = config();
@@ -1829,6 +1856,28 @@ mod tests {
       assert_eq!(
          item.render(&Environment::new(), &info).unwrap(),
          "Hello, Standalone!"
+      );
+   }
+
+   #[test]
+   fn applies_spacewell_to_rendered_metadata_markdown() {
+      let source = source(
+         "content/page.md",
+         "---\ntitle: Page\nsubtitle: A—B J.R.R.\nsummary: pp. 10–20\n---\nbody",
+      );
+      let item = item(&source, &cascade());
+
+      let subtitle =
+         serde_json::to_value(item.data().unwrap().subtitle.as_ref()).unwrap();
+      assert_eq!(
+         subtitle["html"],
+         "<p>A&hairsp;&mdash;&hairsp;B J.&hairsp;R.&hairsp;R.</p>\n"
+      );
+
+      let summary = serde_json::to_value(item.data().unwrap().summary.as_ref()).unwrap();
+      assert_eq!(
+         summary["html"],
+         "<p>pp. <dash-wrap>10&thinsp;&ndash;&thinsp;20</dash-wrap></p>\n"
       );
    }
 

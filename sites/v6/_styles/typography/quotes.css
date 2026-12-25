@@ -6,18 +6,70 @@
    --single-margin-sans: 0.1em;
 }
 
-.pull-double {
+open-quote[type='double'] {
    margin-left: calc(-1 * var(--double-margin));
 }
 
-.push-double {
+open-quote[type='double']::before {
+   content: '';
    margin-left: var(--double-margin);
 }
 
-.pull-single {
+close-quote[type='double'] {
+   margin-right: calc(-1 * var(--double-margin));
+}
+
+close-quote[type='double']::after {
+   content: '';
+   margin-right: var(--double-margin);
+}
+
+open-quote[type='single'] {
    margin-left: calc(-1 * var(--single-margin));
 }
 
-.push-single {
+open-quote[type='single']::before {
+   content: '';
    margin-left: var(--single-margin);
+}
+
+close-quote[type='single'] {
+   margin-right: calc(-1 * var(--single-margin));
+}
+
+close-quote[type='single']::after {
+   content: '';
+   margin-right: var(--single-margin);
+}
+
+blockquote,
+aside,
+.note,
+.qualifiers,
+.callout {
+   --double-margin: 0.2em;
+   --single-margin: 0.075em;
+}
+
+.content blockquote,
+.content aside,
+.content .note,
+.content .qualifiers,
+.content nav,
+.content .retraction,
+.content .updates,
+.content .footnotes,
+.article-content blockquote,
+.article-content aside,
+.article-content .note,
+.article-content .qualifiers,
+.article-content .retraction,
+.article-content .updates,
+.article-content .footnotes {
+   --double-margin: var(--double-margin-sans);
+   --single-margin: var(--single-margin-sans);
+}
+
+dash-wrap {
+   white-space: nowrap;
 }

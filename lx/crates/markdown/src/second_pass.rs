@@ -177,6 +177,96 @@ fn handle_event<'e>(
    Ok(())
 }
 
+fn emit_rewritten<'e>(state: &mut State<'e, '_>, rewritten: &str) {
+   use pulldown_cmark::Event::{Html, Text};
+
+   if rewritten.is_empty() {
+      state.emit(Text(String::new().into()));
+      return;
+   }
+
+   let mut rest = rewritten;
+   while let Some((start, len)) = next_markup(rest) {
+      if start > 0 {
+         state.emit(Text(rest[..start].to_owned().into()));
+      }
+      state.emit(Html(rest[start..start + len].to_owned().into()));
+      rest = &rest[start + len..];
+   }
+
+   if !rest.is_empty() {
+      state.emit(Text(rest.to_owned().into()));
+   }
+}
+
+fn next_markup(input: &str) -> Option<(usize, usize)> {
+   let bytes = input.as_bytes();
+   for (index, &byte) in bytes.iter().enumerate() {
+      let len = match byte {
+         b'&' => entity_reference_len(&input[index..]),
+         b'<' => tag_len(&input[index..]),
+         _ => None,
+      };
+      if let Some(len) = len {
+         return Some((index, len));
+      }
+   }
+   None
+}
+
+fn entity_reference_len(input: &str) -> Option<usize> {
+   let semicolon = input.find(';')?;
+   let body = &input[1..semicolon];
+   if body.is_empty() {
+      return None;
+   }
+
+   let valid =
+      if let Some(hex) = body.strip_prefix("#x").or_else(|| body.strip_prefix("#X")) {
+         !hex.is_empty() && hex.len() <= 6 && hex.bytes().all(|b| b.is_ascii_hexdigit())
+      } else if let Some(decimal) = body.strip_prefix('#') {
+         !decimal.is_empty()
+            && decimal.len() <= 7
+            && decimal.bytes().all(|b| b.is_ascii_digit())
+      } else {
+         body.len() <= 32
+            && body.as_bytes()[0].is_ascii_alphabetic()
+            && body.bytes().all(|b| b.is_ascii_alphanumeric())
+      };
+
+   valid.then_some(semicolon + 1)
+}
+
+fn tag_len(input: &str) -> Option<usize> {
+   let bytes = input.as_bytes();
+   let mut index = 1;
+   if bytes.get(index) == Some(&b'/') {
+      index += 1;
+   }
+   if !bytes.get(index).is_some_and(|b| b.is_ascii_alphabetic()) {
+      return None;
+   }
+   index += 1;
+   while bytes
+      .get(index)
+      .is_some_and(|b| b.is_ascii_alphanumeric() || *b == b'-')
+   {
+      index += 1;
+   }
+   if !bytes
+      .get(index)
+      .is_some_and(|b| matches!(b, b'>' | b' ' | b'/' | b'\t'))
+   {
+      return None;
+   }
+   let end = input[index..].find('>')?;
+   let body = &input[index..index + end];
+   if body.contains('<') || body.contains('\n') {
+      return None;
+   }
+   Some(index + end + 1)
+}
+
 fn is_standalone_image(events: &[first_pass::Event<'_>]) -> bool {
    let Some(first_pass::Event::Basic(pulldown_cmark::Event::Start(
       pulldown_cmark::Tag::Image { .. },
@@ -236,7 +326,7 @@ impl<'e> State<'e, '_> {
                   None => {
                      let rewritten = rewrite(text.as_ref())
                         .map_err(|source| Error::Postprocess { source })?;
-                     self.emit(Text(rewritten.into()));
+                     emit_rewritten(self, &rewritten);
                   }
                };
                Ok(HandledEvent::Normally)
