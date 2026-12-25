@@ -15,7 +15,24 @@
 
 @media screen and (min-width: 540px) {
    .site-nav {
-      grid-column: span 2;
-      grid-column-end: -1;
+      grid-column: span 2 / -1;
+   }
+}
+
+@media screen and (min-width: 960px) {
+   .site-nav {
+      grid-column-end: -2;
+   }
+}
+
+@media screen and (min-width: 1280px) {
+   .site-nav {
+      grid-column: span 3 / -3;
+   }
+}
+
+@media screen and (min-width: 1600px) {
+   .site-nav {
+      grid-column: span 2 / -3;
    }
 }

@@ -58,7 +58,19 @@
 
 @media screen and (min-width: 960px) {
    .site-header header {
-      grid-column-start: 2;
+      grid-column: 2 / span 4;
+   }
+}
+
+@media screen and (min-width: 1280px) {
+   .site-header header {
+      grid-column: 2 / span 5;
+   }
+}
+
+@media screen and (min-width: 1600px) {
+   .site-header header {
+      grid-column-start: 3;
    }
 }
 
