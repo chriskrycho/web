@@ -243,13 +243,20 @@
 .prose hr {
    display: block;
    background-color: var(--hr);
-   max-width: calc(var(--grid-base) * 6);
+   /* max-width: calc(var(--grid-base) * 6); */
+   max-width: 42rem;
    margin: calc(var(--grid-base) * 1.5) auto;
    width: 100%;
    height: 2pt;
    content: '';
    line-height: 0;
    border: none;
+
+   &.quiet {
+      height: 0;
+      line-height: calc(var(--lh) * 1rem);
+      margin: 1lh 0 0;
+   }
 }
 
 .prose figure {
