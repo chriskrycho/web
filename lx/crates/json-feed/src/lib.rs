@@ -8,7 +8,7 @@
 
 mod v1_1;
 
-use std::{collections::HashMap, convert::TryFrom};
+use std::{collections::HashMap, str::FromStr};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -23,10 +23,10 @@ pub enum Version {
    V1_1,
 }
 
-impl TryFrom<&str> for Version {
-   type Error = String;
+impl FromStr for Version {
+   type Err = String;
 
-   fn try_from(s: &str) -> Result<Self, Self::Error> {
+   fn from_str(s: &str) -> Result<Self, Self::Err> {
       match s {
          "https://jsonfeed.org/version/1" => Ok(Version::V1_0),
          "https://jsonfeed.org/version/1.1" => Ok(Version::V1_1),
@@ -98,14 +98,14 @@ mod tests {
    #[test]
    fn parses_version() {
       let v1 = "https://jsonfeed.org/version/1";
-      assert_eq!(Version::try_from(v1), Ok(Version::V1_0));
+      assert_eq!(Version::from_str(v1), Ok(Version::V1_0));
 
       let v1_1 = "https://jsonfeed.org/version/1.1";
-      assert_eq!(Version::try_from(v1_1), Ok(Version::V1_1));
+      assert_eq!(Version::from_str(v1_1), Ok(Version::V1_1));
 
       let bad = "whatever";
       assert_eq!(
-         Version::try_from(bad),
+         Version::from_str(bad),
          Err(format!("Bad JSON Feed `version` field: '{}'", bad))
       );
    }
