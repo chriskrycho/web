@@ -20,16 +20,17 @@ syntax_highlighting:
   dark: Catppuccin Frappé
 default_layout: base.jinja
 nav:
-  - { type: 'page', title: 'Archive', path: '/archive/' }
-  - { type: 'separator' }
-  - { type: 'page', title: 'Essays', path: '/essays/' }
-  - { type: 'page', title: 'Journal', path: '/journal/' }
-  - { type: 'page', title: 'Library', path: '/library/' }
-  - { type: 'page', title: 'Notes', path: '/notes/' }
-  - { type: 'page', title: 'Elsewhere', path: '/elsewhere/' }
-  - { type: 'separator' }
-  - { type: 'page', title: 'About', path: '/about/' }
-  - { type: 'page', title: 'Curriculum Vitae', path: '/cv/' }
-  - { type: 'separator' }
-  - { type: 'page', title: 'Colophon', path: '/colophon/' }
+  primary:
+    - { title: 'Archive', path: '/archive/' }
+    - ~
+    - { title: 'Essays', path: '/essays/' }
+    - { title: 'Journal', path: '/journal/' }
+    - { title: 'Library', path: '/library/' }
+    - { title: 'Notes', path: '/notes/' }
+    - { title: 'Elsewhere', path: '/elsewhere/' }
+    - ~
+    - { title: 'About', path: '/about/' }
+    - { title: 'Curriculum Vitae', path: '/cv/' }
+    - ~
+    - { title: 'Colophon', path: '/colophon/' }
 image: sympolymathesy-social.png
