@@ -1,0 +1,10 @@
+book:
+  author: James C. Scott
+  cover: https://cdn.chriskrycho.com/file/chriskrycho-com/images/books/seeing-like-a-state.jpg
+  link: https://bookshop.org/a/21126/9780300246759
+  subtitle: How Certain Schemes to Improve the Human Condition Have Failed
+  title: Seeing Like a State
+  year: '2014'
+layout: post.jinja
+tags:
+- James C. Scott

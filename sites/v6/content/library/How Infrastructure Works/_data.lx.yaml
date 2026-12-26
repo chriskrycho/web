@@ -1,0 +1,10 @@
+book:
+  author: Deb Chachra
+  cover: books/how-infrastructure-works.jpg
+  link: https://bookshop.org/a/21126/9780593086599
+  title: 'How Infrastructure Works: Inside the Systems That Shape Our World'
+  year: '2023'
+layout: post.jinja
+tags:
+- Deb Chachra
+- infrastructure

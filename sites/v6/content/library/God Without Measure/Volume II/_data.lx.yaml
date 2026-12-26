@@ -1,0 +1,9 @@
+book:
+  author: John Webster
+  cover: https://cdn.chriskrycho.com/file/chriskrycho-com/images/books/god-without-measure-v-ii.jpg
+  link: https://www.alibris.com/search/books/isbn/9780567686046
+  title: 'God Without Measure: Working Papers in Christian Theology – Volume II: Virtue and Intellect'
+  year: '2016'
+layout: post.jinja
+tags:
+- Virtue and Intellect

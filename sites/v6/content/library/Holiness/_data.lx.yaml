@@ -1,0 +1,11 @@
+book:
+  author: John Webster
+  cover: https://cdn.chriskrycho.com/file/chriskrycho-com/images/books/holiness.jpg
+  link: https://click.linksynergy.com/deeplink?id=qvtf8Hp8DGA&mid=2653&murl=https%3A%2F%2Fwww.alibris.com%2Fsearch%2Fbooks%2Fisbn%2F9780802822154
+  title: Holiness
+  year: '2003'
+layout: post.jinja
+tags:
+- John Webster
+- Holiness book
+- theology

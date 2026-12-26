@@ -1,0 +1,14 @@
+book:
+  author: John Webster
+  cover: https://cdn.chriskrycho.com/images/books/christ-our-salvation.jpg
+  editor: Daniel Bush
+  link: https://bookshop.org/a/21126/9781683594208
+  title: 'Christ Our Salvation: Expositions & Proclamations'
+  year: '2015'
+layout: post.jinja
+tags:
+- John Webster
+- theology
+- Christ Our Salvation
+qualifiers:
+  audience: Theologically-orthodox Christians, or folks interested in things that theologically-orthodox Christians think.

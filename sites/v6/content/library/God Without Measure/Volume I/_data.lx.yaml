@@ -1,0 +1,9 @@
+book:
+  author: John Webster
+  cover: https://cdn.chriskrycho.com/file/chriskrycho-com/images/books/god-without-measure-v-i.jpg
+  link: https://www.alibris.com/search/books/isbn/9780567682512
+  title: 'God Without Measure: Working Papers in Christian Theology – Volume I: God and the Works of God'
+  year: '2016'
+layout: post.jinja
+tags:
+- God and the Works of God

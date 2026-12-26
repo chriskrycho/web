@@ -1,0 +1,7 @@
+book:
+  author: John Webster
+  cover: https://cdn.chriskrycho.com/images/books/domain-of-the-word.jpg
+  link: https://bookshop.org/a/21126/9780567014252
+  title: The Domain of the Word
+  year: '2012'
+layout: post.jinja

@@ -1,0 +1,11 @@
+book:
+  author: Donella Meadows
+  cover: https://cdn.chriskrycho.com/file/chriskrycho-com/images/books/thinking-in-systems.jpg
+  editor: Diana Wright
+  link: https://bookshop.org/a/21126/9781603580557
+  title: Thinking in Systems
+  year: '2008'
+layout: post.jinja
+tags:
+- Donella Meadows
+- thinking

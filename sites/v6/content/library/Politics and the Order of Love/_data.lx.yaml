@@ -1,0 +1,10 @@
+book:
+  author: Eric Gregory
+  cover: https://cdn.chriskrycho.com/file/chriskrycho-com/images/books/politics-and-the-order-of-love.jpg
+  link: https://click.linksynergy.com/deeplink?id=qvtf8Hp8DGA&mid=2653&murl=https%3A%2F%2Fwww.alibris.com%2FThe-Culture-of-Theology-John-Webster%2Fbook%2F43815243
+  title: 'Politics & The Order of Love: An Augustinian Ethic of Democratic Citizenship'
+  year: '2008'
+layout: post.jinja
+tags:
+- Eric Gregory
+- Politics & The Order of Love

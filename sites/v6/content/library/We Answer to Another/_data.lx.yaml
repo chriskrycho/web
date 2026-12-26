@@ -1,0 +1,10 @@
+book:
+  author: David T. Koyzis
+  cover: https://cdn.chriskrycho.com/file/chriskrycho-com/images/books/we-answer-to-another.jpg
+  link: https://bookshop.org/a/21126/9781625640451
+  title: 'We Answer to Another: Authority, Office, and the Image of God'
+  year: '2014'
+layout: post.jinja
+tags:
+- David T. Koyzis
+- We Answer to Another

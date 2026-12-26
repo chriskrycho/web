@@ -1,0 +1,7 @@
+book:
+  author: James Davison Hunter and Paul Nedelisky
+  cover: https://cdn.chriskrycho.com/file/chriskrycho-com/images/books/science-and-the-good.png
+  link: https://bookshop.org/a/21126/9780300251821
+  title: 'Science and the Good: The Tragic Quest for the Foundations of Morality'
+  year: '2018'
+layout: post.jinja

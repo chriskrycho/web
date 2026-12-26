@@ -1,0 +1,7 @@
+book:
+  author: Sabrina B. Little
+  cover: books/examined-run.jpg
+  link: https://bookshop.org/a/21126/9780197678695
+  title: 'The Examined Run: Why Good People Make Better Runners'
+  year: '2024'
+layout: post.jinja

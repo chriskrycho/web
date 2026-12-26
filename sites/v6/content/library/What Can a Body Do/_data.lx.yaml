@@ -1,0 +1,9 @@
+book:
+  author: Sara Hendren
+  cover: https://cdn.chriskrycho.com/file/chriskrycho-com/images/books/what-can-a-body-do.png
+  link: https://bookshop.org/a/21126/9780735220003
+  title: 'What Can a Body Do?: How We Meet the Built World'
+  year: '2020'
+layout: post.jinja
+tags:
+- Sara Hendren

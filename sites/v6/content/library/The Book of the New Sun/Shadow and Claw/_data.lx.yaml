@@ -1,0 +1,9 @@
+book:
+  author: Gene Wolfe
+  cover: https://cdn.chriskrycho.com/file/chriskrycho-com/images/books/shadow-and-claw.jpg
+  link: https://bookshop.org/a/21126/9781250781253
+  title: 'Shadow & Claw: The First Half of The Book of the New Sun'
+  year: 2021 (1980)
+layout: post.jinja
+tags:
+- Shadow & Claw

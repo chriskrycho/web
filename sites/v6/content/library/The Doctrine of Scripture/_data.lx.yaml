@@ -1,0 +1,11 @@
+book:
+  author: Brad East
+  cover: https://cdn.chriskrycho.com/file/chriskrycho-com/images/books/the-doctrine-of-scripture.jpg
+  link: https://bookshop.org/a/21126/9781532664991
+  title: The Doctrine of Scripture
+  year: '2021'
+layout: post.jinja
+tags:
+- Brad East
+- theology
+- Bible

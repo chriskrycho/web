@@ -1,0 +1,11 @@
+book:
+  author: John Webster
+  cover: https://cdn.chriskrycho.com/images/books/confronted-by-grace.jpg
+  link: https://bookshop.org/a/21126/9781577996279
+  title: 'Confronted by Grace: Meditations of a Theologian'
+  year: '2015'
+layout: post.jinja
+tags:
+- John Webster
+- theology
+- Confronted by Grace

@@ -1,0 +1,11 @@
+book:
+  author: Ephraim Radner
+  cover: books/time-to-keep.jpg
+  link: https://bookshop.org/a/21126/9781481305457
+  title: 'A Time to Keep: Theology, Mortality, and the Shape of a Human Life'
+  year: '2017'
+layout: post.jinja
+tags:
+- Ephraim Radner
+- theology
+- scripture
