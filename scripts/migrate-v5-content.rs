@@ -3,6 +3,7 @@
 edition = "2024"
 
 [dependencies]
+pulldown-cmark = { version = "0.13", default-features = false }
 serde_json = "1.0"
 serde_yaml = "0.9"
 ---
@@ -12,6 +13,7 @@ use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag};
 use serde_yaml::{Mapping, Value};
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -20,34 +22,54 @@ fn main() -> Result<(), Box<dyn Error>> {
    let target_root = PathBuf::from(args.next().ok_or("missing target root")?);
    let rel = PathBuf::from(args.next().ok_or("missing relative path")?);
    let explicit_target = args.next().map(PathBuf::from);
+   let version = args.next().unwrap_or_else(|| "v5".to_owned());
    if args.next().is_some() {
       return Err("too many arguments".into());
    }
-
+   let version = match version.as_str() {
+      "v5" => Version::V5,
+      "v4" => Version::V4,
+      other => return Err(format!("unknown source version: {other}").into()),
+   };
    let source = source_root.join(&rel);
    let text = fs::read_to_string(&source)?;
 
+   let suffix = match version {
+      Version::V5 => "from-v5",
+      Version::V4 => "from-v4",
+   };
+   let conflict_marker = format!(".{suffix}");
+
    let is_conflict = match &explicit_target {
-      Some(path) => path.to_string_lossy().contains(".from-v5"),
-      None => {
-         let target = target_root.join(&rel);
-         target.exists()
-      }
+      Some(path) => path.to_string_lossy().contains(&conflict_marker),
+      None => target_root.join(&rel).exists(),
    };
 
    if rel.extension().and_then(|ext| ext.to_str()) == Some("md") {
-      let (raw_header, body) = split_front_matter(&text)?;
-      let sanitized_header = sanitize_yaml_header(raw_header);
+      let (raw_header, body) = match version {
+         Version::V5 => {
+            let (header, body) = split_front_matter(&text)?;
+            (header.to_owned(), body.to_owned())
+         }
+         Version::V4 => split_v4_front_matter(&text)?,
+      };
+      let sanitized_header = sanitize_yaml_header(&raw_header);
       let original: Value = serde_yaml::from_str(&sanitized_header)?;
       let mut transformed = original.clone();
       let fallback_title = rel.file_stem().and_then(|s| s.to_str());
-      transform(&mut transformed, is_conflict, fallback_title);
+      match version {
+         Version::V5 => transform_v5(&mut transformed, is_conflict, fallback_title),
+         Version::V4 => transform_v4(&mut transformed, is_conflict, fallback_title),
+      }
       let header = if transformed == original {
          sanitized_header
       } else {
          serde_yaml::to_string(&transformed)?
       };
-      let body = transform_body(body);
+      let body = match version {
+         Version::V5 => transform_body(&body),
+         Version::V4 => transform_v4_body(&body),
+      };
       let mut output = String::from("---\n");
       output.push_str(&header);
       if !header.ends_with('\n') {
@@ -61,7 +83,7 @@ fn main() -> Result<(), Box<dyn Error>> {
          None => {
             let mut target_rel = rel.clone();
             if target_root.join(&target_rel).exists() {
-               target_rel = with_from_v5(&target_rel);
+               target_rel = with_from(&target_rel, suffix);
             }
             target_rel
          }
@@ -72,7 +94,7 @@ fn main() -> Result<(), Box<dyn Error>> {
    } else if is_data_file(&rel, &source)? {
       let json: serde_json::Value = serde_json::from_str(&text)?;
       let mut value = serde_yaml::to_value(json)?;
-      transform(&mut value, false, None);
+      transform_v5(&mut value, false, None);
       let output = serde_yaml::to_string(&value)?;
 
       let target_rel = match explicit_target {
@@ -81,7 +103,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             let parent = rel.parent().unwrap_or(Path::new(""));
             let mut target_rel = parent.join("_data.lx.yaml");
             if target_root.join(&target_rel).exists() {
-               target_rel = parent.join("_data.from-v5.yaml");
+               target_rel = parent.join(format!("_data.{suffix}.yaml"));
             }
             target_rel
          }
@@ -94,6 +116,12 @@ fn main() -> Result<(), Box<dyn Error>> {
    }
 
    Ok(())
+}
+
+#[derive(Clone, Copy)]
+enum Version {
+   V4,
+   V5,
 }
 
 fn sanitize_yaml_header(header: &str) -> String {
@@ -202,12 +230,101 @@ fn transform_body(body: &str) -> String {
    out
 }
 
+fn transform_v4_body(body: &str) -> String {
+   convert_indented_code_blocks(body)
+}
+
+fn convert_indented_code_blocks(body: &str) -> String {
+   let mut ranges = Vec::new();
+   for (event, range) in Parser::new_ext(body, Options::all()).into_offset_iter() {
+      if let Event::Start(Tag::CodeBlock(CodeBlockKind::Indented)) = event {
+         let line_start = body[..range.start].rfind('\n').map_or(0, |i| i + 1);
+         ranges.push((line_start, range.end));
+      }
+   }
+   let mut out = body.to_owned();
+   for (start, end) in ranges.into_iter().rev() {
+      let indent_len = body[start..].chars().take_while(|c| *c == ' ').count();
+      let prefix = " ".repeat(indent_len.saturating_sub(4));
+      let block = &body[start..end];
+      let mut dedented = String::new();
+      for line in block.split_inclusive('\n') {
+         let mut content = line;
+         let mut removed = 0;
+         while removed < indent_len && content.starts_with(' ') {
+            content = &content[1..];
+            removed += 1;
+         }
+         if !content.is_empty() || line.ends_with('\n') {
+            dedented.push_str(&prefix);
+         }
+         dedented.push_str(content);
+      }
+      if !dedented.ends_with('\n') {
+         dedented.push('\n');
+      }
+      let replacement = format!("{prefix}```\n{dedented}{prefix}```\n");
+      out.replace_range(start..end, &replacement);
+   }
+   out
+}
+
+fn split_v4_front_matter(text: &str) -> Result<(String, String), Box<dyn Error>> {
+   let first_end = text.find('\n').map(|i| i + 1).unwrap_or(text.len());
+   let first_line = text[..first_end]
+      .trim_end_matches('\n')
+      .trim_end_matches('\r');
+   if first_line.trim() == "---" {
+      let mut offset = first_end;
+      for line in text[first_end..].split_inclusive('\n') {
+         let trimmed = line.trim_end_matches('\n').trim_end_matches('\r').trim();
+         if trimmed == "---" || trimmed == "..." {
+            let header = text[first_end..offset].to_owned();
+            let body = text[offset + line.len()..].to_owned();
+            return Ok((header, body));
+         }
+         offset += line.len();
+      }
+      return Err("v4 front matter is not closed".into());
+   }
+   if let Some(colon) = first_line.find(':') {
+      let candidate = &first_line[..colon];
+      if candidate
+         .chars()
+         .next()
+         .is_some_and(|c| c.is_ascii_alphabetic())
+         && candidate
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+      {
+         let mut offset = 0;
+         for line in text.split_inclusive('\n') {
+            if line.trim().is_empty() {
+               let header = text[..offset]
+                  .trim_end_matches('\n')
+                  .trim_end_matches('\r')
+                  .to_owned();
+               let body = format!("\n{}", &text[offset + line.len()..]);
+               return Ok((header, body));
+            }
+            offset += line.len();
+         }
+         return Ok((text.trim_end().to_owned(), String::new()));
+      }
+   }
+   Err("v4 metadata not found".into())
+}
+
 fn split_front_matter(text: &str) -> Result<(&str, &str), Box<dyn Error>> {
    let first_end = text
       .find('\n')
       .map(|i| i + 1)
       .ok_or("front matter is not closed")?;
-   if text[..first_end].trim_end_matches('\r').trim_end_matches('\n') != "---" {
+   if text[..first_end]
+      .trim_end_matches('\r')
+      .trim_end_matches('\n')
+      != "---"
+   {
       return Err("missing opening front matter fence".into());
    }
    let mut offset = first_end;
@@ -236,7 +353,10 @@ fn is_data_file(rel: &Path, source: &Path) -> Result<bool, Box<dyn Error>> {
          .file_stem()
          .and_then(|s| s.to_str())
          .ok_or("invalid file stem")?;
-      let parent = source.parent().and_then(|p| p.file_name()).and_then(|n| n.to_str());
+      let parent = source
+         .parent()
+         .and_then(|p| p.file_name())
+         .and_then(|n| n.to_str());
       if parent == Some(stem) {
          return Ok(true);
       }
@@ -244,13 +364,13 @@ fn is_data_file(rel: &Path, source: &Path) -> Result<bool, Box<dyn Error>> {
    Ok(false)
 }
 
-fn with_from_v5(path: &Path) -> PathBuf {
+fn with_from(path: &Path, suffix: &str) -> PathBuf {
    let parent = path.parent().unwrap_or(Path::new(""));
    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
    let ext = path.extension().and_then(|e| e.to_str());
    let name = match ext {
-      Some(ext) => format!("{stem}.from-v5.{ext}"),
-      None => format!("{stem}.from-v5"),
+      Some(ext) => format!("{stem}.{suffix}.{ext}"),
+      None => format!("{stem}.{suffix}"),
    };
    parent.join(name)
 }
@@ -267,7 +387,7 @@ fn key(value: &str) -> Value {
    Value::String(value.to_owned())
 }
 
-fn transform(value: &mut Value, is_conflict: bool, fallback_title: Option<&str>) {
+fn transform_v5(value: &mut Value, is_conflict: bool, fallback_title: Option<&str>) {
    let Some(map) = value.as_mapping_mut() else {
       return;
    };
@@ -324,7 +444,9 @@ fn transform(value: &mut Value, is_conflict: bool, fallback_title: Option<&str>)
          {
             let mapped = match raw.to_ascii_lowercase().as_str() {
                "not recommended" => Some("Not recommended"),
-               "recommended with qualifications" => Some("Recommended with qualifications"),
+               "recommended with qualifications" => {
+                  Some("Recommended with qualifications")
+               }
                "recommended" => Some("Recommended"),
                "required" => Some("Required"),
                _ => None,
@@ -363,6 +485,219 @@ fn transform(value: &mut Value, is_conflict: bool, fallback_title: Option<&str>)
       };
       *layout = Value::String(mapped.to_owned());
    }
+}
+
+fn take_key_value(map: &mut Mapping, names: &[&str]) -> Option<Value> {
+   for name in names {
+      if let Some(value) = map.remove(key(name)) {
+         return Some(value);
+      }
+   }
+   None
+}
+
+fn transform_v4(value: &mut Value, is_conflict: bool, fallback_title: Option<&str>) {
+   let Some(map) = value.as_mapping_mut() else {
+      return;
+   };
+
+   if is_conflict {
+      map.remove(key("permalink"));
+   }
+
+   if let Some(title) = take_key_value(map, &["Title", "title"]) {
+      map.insert(key("title"), title);
+   } else if let Some(title) = fallback_title {
+      map.insert(key("title"), Value::String(title.to_owned()));
+   }
+
+   if let Some(subtitle) = take_key_value(map, &["Subtitle", "subtitle"]) {
+      map.insert(key("subtitle"), subtitle);
+   }
+
+   if let Some(summary) = take_key_value(map, &["Summary", "summary"]) {
+      map.insert(key("summary"), summary);
+   }
+
+   if let Some(mut date) = take_key_value(map, &["Date", "date"]) {
+      normalize_v4_date_value(&mut date);
+      map.insert(key("date"), date);
+   }
+
+   if let Some(tags) = take_key_value(map, &["Tags", "tags"]) {
+      map.insert(key("tags"), normalize_v4_tags(tags));
+   }
+
+   if let Some(link) = take_key_value(map, &["Link", "link"]) {
+      map.insert(key("link"), link);
+   }
+
+   if let Some(mut image) = take_key_value(map, &["Image", "image"]) {
+      normalize_image(&mut image);
+      map.insert(key("image"), image);
+   }
+
+   let modified = take_key_value(map, &["Modified", "modified"]);
+   let updated = take_key_value(map, &["Updated", "updated"]);
+   if let Some(mut value) = modified.or(updated) {
+      normalize_v4_date_value(&mut value);
+      let mut update = Mapping::new();
+      update.insert(key("at"), value);
+      map.insert(
+         key("updated"),
+         Value::Sequence(vec![Value::Mapping(update)]),
+      );
+   }
+
+   if let Some(series) = take_key_value(map, &["Series", "series"])
+      && let Some(series) = transform_v4_series(series)
+   {
+      map.insert(key("series"), series);
+   }
+}
+
+fn normalize_v4_tags(value: Value) -> Value {
+   match value {
+      Value::Sequence(items) => Value::Sequence(
+         items
+            .into_iter()
+            .map(|item| match item {
+               Value::String(_) => item,
+               other => Value::String(
+                  scalar_to_string(&other)
+                     .unwrap_or_else(|| {
+                        serde_yaml::to_string(&other)
+                           .unwrap_or_default()
+                           .trim()
+                           .to_owned()
+                     })
+                     .to_owned(),
+               ),
+            })
+            .collect(),
+      ),
+      Value::String(raw) => {
+         let cleaned = raw.trim().trim_start_matches('[').trim_end_matches(']');
+         Value::Sequence(
+            cleaned
+               .split(',')
+               .map(|part| {
+                  Value::String(
+                     part.trim().trim_matches('"').trim_matches('\'').to_owned(),
+                  )
+               })
+               .filter(|part| !part.as_str().unwrap_or("").is_empty())
+               .collect(),
+         )
+      }
+      _ => Value::Sequence(Vec::new()),
+   }
+}
+
+fn transform_v4_series(value: Value) -> Option<Value> {
+   let Value::Mapping(mut map) = value else {
+      return None;
+   };
+   let title = take_key_value(&mut map, &["Title", "title", "Name", "name"]);
+   let part = take_key_value(&mut map, &["Part", "part"])?;
+   let part = match part {
+      Value::Number(n) => n.as_u64().and_then(|v| u8::try_from(v).ok())?,
+      Value::String(s) => s.trim().parse::<u8>().ok()?,
+      _ => return None,
+   };
+   let mut out = Mapping::new();
+   if let Some(title) = title {
+      let title = match title {
+         Value::String(s) => s,
+         other => scalar_to_string(&other)?,
+      };
+      out.insert(key("name"), Value::String(title));
+   }
+   out.insert(key("part"), Value::Number(part.into()));
+   Some(Value::Mapping(out))
+}
+
+fn normalize_v4_date_value(value: &mut Value) {
+   if let Some(raw) = value.as_str()
+      && let Some(normalized) = normalize_v4_date(raw)
+   {
+      *value = Value::String(normalized);
+   }
+}
+
+fn normalize_v4_date(raw: &str) -> Option<String> {
+   const MONTHS: [&str; 12] = [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+   ];
+   let trimmed = raw.trim();
+   if trimmed.is_empty() {
+      return None;
+   }
+
+   if trimmed
+      .chars()
+      .next()
+      .is_some_and(|c| c.is_ascii_alphabetic())
+   {
+      let parts: Vec<&str> = trimmed.split_whitespace().collect();
+      if parts.len() >= 3 {
+         let month = MONTHS
+            .iter()
+            .position(|month| month.eq_ignore_ascii_case(parts[0]))?
+            + 1;
+         let day = parts[1].trim_end_matches(',').parse::<u32>().ok()?;
+         let year = parts[2].parse::<i32>().ok()?;
+         let parsed_time = match parts.get(3) {
+            Some(time) => Some(parse_v4_time(time)?),
+            None => None,
+         };
+         let (hour, minute, second) = parsed_time.unwrap_or((0, 0, 0));
+         return Some(format!(
+            "{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}"
+         ));
+      }
+   }
+
+   let mut parts = trimmed.split_whitespace();
+   let date_part = parts.next()?;
+   let time_part = parts.next().unwrap_or("00:00");
+   let date_part = date_part.replace('.', "-");
+   let dates: Vec<&str> = date_part.split('-').collect();
+   if dates.len() != 3 {
+      return None;
+   }
+   let year = dates[0].parse::<i32>().ok()?;
+   let month = dates[1].parse::<u32>().ok()?;
+   let day = dates[2].parse::<u32>().ok()?;
+   let (hour, minute, second) = parse_v4_time(time_part)?;
+   Some(format!(
+      "{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}"
+   ))
+}
+
+fn parse_v4_time(raw: &str) -> Option<(u32, u32, u32)> {
+   let parts: Vec<&str> = raw.split(':').collect();
+   if parts.len() < 2 {
+      return None;
+   }
+   let hour = parts[0].parse::<u32>().ok()?;
+   let minute = parts[1].parse::<u32>().ok()?;
+   let second = parts
+      .get(2)
+      .and_then(|s| s.parse::<u32>().ok())
+      .unwrap_or(0);
+   Some((hour, minute, second))
 }
 
 fn normalize_updated_value(value: &mut Value) {
@@ -468,9 +803,5 @@ fn normalize_date(raw: &str) -> Option<String> {
       Some(offset) => format!("{date}T{normalized_time}{offset}"),
       None => format!("{date} {normalized_time}"),
    };
-   if out != trimmed {
-      Some(out)
-   } else {
-      None
-   }
+   if out != trimmed { Some(out) } else { None }
 }
