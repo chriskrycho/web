@@ -143,3 +143,15 @@ body {
    padding-top: calc(2 * var(--grid-base));
    margin-bottom: var(--grid-base);
 }
+
+/* TODO: get this in the right spot */
+.secondary {
+   --link: var(--golden-white);
+   --link-underline: var(--gold);
+   --link-hover: var(--gold);
+   --link-hover-underline: light-dark(var(--bright-blue-0), var(--light-blue));
+   --link-visited: var(--golden-white);
+   --link-visited-underline: var(--light-blue);
+   --link-visited-hover: light-dark(var(--blue-1), var(--golden-white));
+   --link-visited-hover-underline: light-dark(var(--bright-blue-0), var(--light-blue));
+}

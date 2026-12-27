@@ -206,16 +206,27 @@
 .prose a {
    color: inherit;
    transition: all 0.2s ease-in-out;
-   text-decoration: none;
    padding: 0 0.12em 1.5pt;
    margin-inline: -0.06em;
    border-radius: 2pt;
    line-height: 0;
+   color: var(--link);
+   text-decoration-color: var(--link-underline);
+   text-decoration-thickness: 1pt;
 }
 
-.prose a:hover {
-   background: var(--blue);
-   color: var(--gold);
+.prose a:hover,
+.prose a:active,
+.prose a:visited:hover,
+.prose a:visited:active {
+   color: var(--link-hover);
+   text-decoration-color: var(--link-hover-underline);
+   text-decoration-thickness: 1.5pt;
+}
+
+.prose a:visited {
+   color: var(--link-visited);
+   text-decoration-color: var(--link-visited-underline);
 }
 
 .prose :is(h1, h2, h3, h4, h5, h6) a[href] {
@@ -266,72 +277,6 @@
       margin-inline: auto;
       width: 100%;
    }
-}
-
-/*
-  Fancy links!
-
-  When I actually do this, do it by pre-processing the links! The CSS to do it
-  may technically be *possible*, but… so many hoops to jump through. Whereas if
-  I just preprocess the links, it is trivial. I can simply select on:
-
-  - `.fnref`
-  - `.xref`
-  - `.xref .v3
-  - `.xref .v4`
-  - `.xref .v5`
-
-  Then normal links can just be, well, normal links!
- */
-
-.prose a[href]:not([id*='fnref'])::after {
-   content: '∞';
-   font-family: var(--text-alt);
-   font-weight: 600;
-   font-style: normal;
-   vertical-align: baseline;
-   line-height: 0;
-   font-size: 0.9em;
-   /* margin: 0 1pt; */
-   padding: 0 1pt;
-   color: var(--gold-darker);
-}
-
-.prose a[href]:not([id*='fnref']):hover::after {
-   color: var(--light-blue);
-}
-
-.prose a[href^='https://v3.chriskrycho.com']::after,
-.prose a[href^='https://v4.chriskrycho.com']::after,
-.prose a[href^='https://v5.chriskrycho.com']::after {
-   font-size: 0.8em;
-   vertical-align: super;
-   font-family: var(--heading);
-   font-style: italic;
-   font-weight: 500;
-}
-
-/* Previous version links */
-.prose a[href^='https://v3.chriskrycho.com']::after {
-   content: 'v3';
-}
-
-.prose a[href^='https://v4.chriskrycho.com']::after {
-   content: 'v4';
-}
-
-.prose a[href^='https://v5.chriskrycho.com']::after {
-   content: 'v5';
-}
-
-/* on-site links */
-.prose a[href^='/']:not([id*='fnref'])::after {
-   content: '✢';
-}
-
-/* on-page links */
-.prose a[href^='#']:not([id*='fnref'])::after {
-   content: '\FEFF#';
 }
 
 .prose a[href^='#'][id*='fnref'] {
