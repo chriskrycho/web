@@ -59,12 +59,12 @@
 
    /* TODO: apply this to everything else as well */
    color-scheme: light dark;
-   --link: light-dark(var(--blue-1), var(--golden-white));
+   --link: light-dark(var(--bright-blue-1), var(--golden-white));
    --link-underline: var(--gold);
    --link-hover: light-dark(var(--bright-blue-0), var(--gold));
    --link-hover-underline: light-dark(var(--bright-blue-0), var(--light-blue));
    --link-visited: light-dark(var(--blue-1), var(--golden-white));
-   --link-visited-underline: light-dark(var(--bright-blue-0), var(--light-blue));
+   --link-visited-underline: light-dark(var(--gold-1), var(--light-blue));
    --link-visited-hover: light-dark(var(--blue-1), var(--golden-white));
    --link-visited-hover-underline: light-dark(var(--bright-blue-0), var(--light-blue));
 }
