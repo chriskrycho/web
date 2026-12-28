@@ -68,7 +68,8 @@ blockquote,
 aside,
 .note,
 .qualifiers,
-.callout {
+.callout,
+.newsletter-about {
    --double-margin: 0.2em;
    --single-margin: 0.075em;
 }
@@ -79,7 +80,8 @@ aside,
 .prose .qualifiers,
 .prose .retraction,
 .prose .updates,
-.prose .footnotes {
+.prose .footnotes,
+.prose .newsletter-about {
    --double-margin: var(--double-margin-sans);
    --single-margin: var(--single-margin-sans);
 }
