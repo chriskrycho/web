@@ -5,7 +5,7 @@ image: https://cdn.chriskrycho.com/images/nyc.jpg
 
 ---
 
-Autumn! It is the season for cozy evenings by a fire, running races in blissfully cool weather, leaves falling, and of course—at least in the context of this particular newsletter— composing orchestra music. Today: a reflection on (nearly?) all artists’ desire for their art to be appreciated by others—and many artists’ need for others to appreciate their art for it even to come to life.
+Autumn! It is the season for cozy evenings by a fire, running races in blissfully cool weather, leaves falling, and of course—at least in the context of this particular newsletter—composing orchestra music. Today: a reflection on (nearly?) all artists’ desire for their art to be appreciated by others—and many artists’ need for others to appreciate their art for it even to come to life.
 
 <div class="newsletter-about">
 
