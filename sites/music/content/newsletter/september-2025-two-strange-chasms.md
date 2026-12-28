@@ -1,7 +1,7 @@
 ---
 title: "September 2025: Two Strange Chasms"
 date: "2025-09-30T23:57:12.239Z"
-image: https://cdn.chriskrycho.com/images/nyc.jpg
+image: nyc.jpg
 
 ---
 

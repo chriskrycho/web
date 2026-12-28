@@ -1,7 +1,6 @@
 ---
 title: "January 2025: Always Ambitious, Joy Undimmed"
 date: "2025-02-01T00:05:59.584Z"
-tags:
 
 ---
 
@@ -80,13 +79,13 @@ Some pure listening recommendations (which I admit are rather all over the place
 - The [Danish String Quartet](https://www.danishquartet.com), mentioned a few episodes ago, released a lovely album today containing *many* of their works: [Nordic Tunes](https://music.apple.com/us/album/danish-string-quartet-nordic-music/1793541672). It appears so far to be available only on streaming services, but I expect I shall buy it the day it is available in the iTunes store. It is a very good collection.
 
 
----- 
+<div class="newsletter-about">
 
 If you are enjoying this and aren’t yet subscribed, you can[**subscribe via email**](https://buttondown.email/music-by-chris-krycho/) or [**RSS Feed**](https://newsletter.music.chriskrycho.com/rss)!
 
-
-
 (Why do I put some variation on this in every issue? Because it turns out that making it easy for people to do *while they’re reading* makes a difference in people remembering that they would like in fact like to get the next issue of the newsletter. Anyway: back to the rest of the newsletter!)
+
+</div>
 
 
 ## 🎤 Links, updates, &c.

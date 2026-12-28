@@ -1,7 +1,7 @@
 ---
 title: "May 2024: Musical Development (…but not that kind)"
 date: "2024-06-01T02:38:00.126Z"
-tags:
+image: 2024/desk-composing.jpg
 
 ---
 
@@ -11,7 +11,11 @@ I am Chris Krycho, a working composer (among [other things](https://v5.chriskryc
 
 ![](https://cdn.chriskrycho.com/images/2024/desk-composing.jpg "A picture of Chris' desk ready for composing")
 
+<div class="newsletter-about">
+
 If someone forwarded you this email, it’s clearly because they have great taste in composers *and* in friends, so read on—and maybe even [**subscribe**](https://buttondown.email/music-by-chris-krycho/)!
+
+</div>
 
 
 ## 🎼 On the craft

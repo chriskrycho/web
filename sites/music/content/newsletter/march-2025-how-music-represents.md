@@ -2,8 +2,10 @@
 title: "March 2025: How Music Represents"
 date: "2025-03-31T17:04:46.674Z"
 tags:
+  - Holy Saturday
+  - The Desert
+image: holy-saturday-splash.jpg
 
-  - "Holy Saturday"
 ---
 
 Hello, everyone! I’m Chris Krycho, your friendly local (well, local-to-some-few-of-you) composer of contemporary classical music (or whatever we call it these days?) and it is the end of March! Let’s get into it!
@@ -80,11 +82,11 @@ This will be a rather different recording than you have heard from me before. Fo
 
 I would *love* to record these properly, and perhaps at some point in the future I’ll be able to issue a revised version with musicians and a recording studio; but for now, this will have to do!
 
-----
+<div class="newsletter-about">
 
 Enjoyed this? Consider [subscribing](https://newsletter.music.chriskrycho.com/) or sharing it with a friend who might also enjoy it!
 
-
+</div>
 
 
 ## 👋🏼 Happy March!

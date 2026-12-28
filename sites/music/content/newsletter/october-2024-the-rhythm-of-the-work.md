@@ -1,7 +1,6 @@
 ---
 title: "October 2024: The Rhythm of the Work"
 date: "2024-11-01T03:18:50.192Z"
-tags:
 
 ---
 
@@ -43,11 +42,11 @@ If you want a good entry point, and  you are:
 - Not so deeply into classical music: their most recent album [<cite>Keel Road</cite>](https://music.apple.com/us/album/keel-road/1750673026) is a good one; so is their 2014 album [<cite>Wood Works</cite>](https://music.apple.com/us/album/wood-works/874386101)
 - Not sure what you are or where to start: their website [features a host of videos](https://www.danishquartet.com/media) to let you sample their sound.
 
-----
+<div class="newsletter-about">
 
 If you’re reading this online, or someone forwarded it to you and you enjoyed it, [subscribe](subscribe_url)!
 
-
+</div>
 
 
 ## 🎤 Links, updates, &c.

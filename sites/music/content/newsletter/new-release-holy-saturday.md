@@ -2,8 +2,9 @@
 title: "New Release: Holy Saturday"
 date: "2025-04-18T14:59:39.181Z"
 tags:
-
   - "Holy Saturday"
+image: holy-saturday-splash.jpg
+
 ---
 
 Hello, everyone! I have just released some new music: [<cite>Holy Saturday – EP</cite> ](https://chriskrycho.music/works/holy-saturday-2025/), a new short work composed for, well, Holy Saturday—that is, tomorrow as of the day of this release!

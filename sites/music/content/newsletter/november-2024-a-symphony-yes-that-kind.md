@@ -1,7 +1,9 @@
 ---
 title: "November 2024: A Symphony (Yes, That Kind)"
 date: "2024-12-01T06:22:38.810Z"
+image: symphony.png
 tags:
+  - Symphony No. I
 
 ---
 
@@ -31,11 +33,11 @@ So: a symphony. I will likely finish and record a few more of those smaller work
 For now, though: with 29 minutes written and somewhere on the order of another 8–12 to go (…I think?), the goal is to keep up those [20–30-minute stretches every day](https://newsletter.music.chriskrycho.com/archive/october-2024-the-rhythm-of-the-work/) and thus keep making substantive progress month in and month out, until I have a first draft of the symphony. Then [revise](https://newsletter.music.chriskrycho.com/archive/june-2024-revising/), and revise, and revise some more. Then… we will see. I will cross that bridge when I get to it.
 
 
-## ✍️ Subscribe
+<div class="newsletter-about">
 
 If this is your first time reading this email, can I encourage you to [**subscribe**](https://buttondown.email/music-by-chris-krycho/)? Or, if you’re a long-term subscriber, to share it with a friend? There are not all that many of you, and—to hit a theme I will come back to in a future issue at length—this kind of work can be quite lonely at times! Seeing people “come along for the ride” helps.
 
-
+</div>
 
 
 ## 🎵 Other notes

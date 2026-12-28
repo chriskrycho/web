@@ -2,11 +2,10 @@
 title: "April 2025: Instruments"
 date: "2025-04-30T14:59:05.398Z"
 tags:
-
   - "Holy Saturday"
+
 ---
 
-<!--🎼 April 2025: Instruments-->
 
 Hello everyone!
 
@@ -99,11 +98,11 @@ If you haven’t tried Dorico, I do encourage you to (a) take advantage of [the 
 
 No one is paying me to say this: I just love the software and have enormous respect for the team behind it and want to see them succeed.
 
----- 
+<div class="newsletter-about">
 
 Enjoying this and new to the newsletter? [Subscribe here!](https://newsletter.music.chriskrycho.com/#subscribe-form)
 
-
+</div>
 
 
 ## 🎤 Links, updates, &c.

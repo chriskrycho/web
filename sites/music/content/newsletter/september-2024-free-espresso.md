@@ -1,7 +1,7 @@
 ---
 title: "September 2024: Free Espresso"
 date: "2024-10-01T03:49:43.533Z"
-tags:
+image: free-espresso.jpg
 
 ---
 

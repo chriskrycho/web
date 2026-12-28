@@ -2,15 +2,21 @@
 title: "June 2024: Revising!"
 date: "2024-06-28T18:34:08.917Z"
 tags:
-
   - "Fanfare for a New Era of American Spaceflight"
+image:
+  url: https://cdn.chriskrycho.com/music/crew-dragon-2/Sketches%20page%202%20crop.jpg
+
 ---
 
 Hello!
 
 I am Chris Krycho, a working composer (among [other things](https://v5.chriskrycho.com)), and this is my monthly(ish) music update. I have revised this email a few times, and if it were as important to me as the other things I talk about in this issue I would revise it a few more. It is ready *enough*, though, so here it is, in your inbox.
 
+<div class="newsletter-about">
+
 If someone forwarded you this email, it’s clearly because they have great taste in composers *and* in friends, so read on—and maybe even [**subscribe**](https://buttondown.email/music-by-chris-krycho/)!
+
+</div>
 
 
 ## 🎼 On the craft

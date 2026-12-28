@@ -2,13 +2,17 @@
 title: "May 2025: What’s in a Title?"
 date: "2025-06-01T01:32:15.773Z"
 tags:
-
   - "Holy Saturday"
+
 ---
 
 Hello, all! I write this missive to you in a mix of beach chairs and aircraft as well as my normal spot on a couch: my family and I spent a week at the beach with my grandparents, my parents, and one of my aunts and uncles and their adult children (my cousins). It was lovely! I didn’t do a lot that was productive, though I did briefly show off Dorico to the uncle and cousin who also work with music in various ways.
 
+<div class="newsletter-about">
+
 If you’re new to this party: I’m Chris Krycho, a composer working in the contemporary classical world. You can read more about that [here](https://chriskrycho.music). This is my monthly music missive on the things I have been thinking about in my work as a composer, for May 2025.
+
+</div>
 
 
 ## 🎼 On the craft
@@ -36,9 +40,11 @@ What works of art—music, poetry, painting, literature—have you experienced t
 
 That’s right: starting with this issue (though it applies to old issues, too), I have done something truly wild and turned on the comments section. We’ll see whether it proves worth it, but I think it’s a good experiment. You can let me know what you think about that, too!
 
+<div class="note">
 
+**Edit, December 2026:** as part of migrating the archives to my own website, I have disabled comments again. Back to the old “just send me an email” approach!
 
-
+</div>
 
 ## 🎵 Other notes
 

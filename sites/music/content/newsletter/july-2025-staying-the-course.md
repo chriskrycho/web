@@ -1,15 +1,16 @@
 ---
 title: "July 2025: Staying the Course"
 date: "2025-07-31T13:44:04.081Z"
-tags:
 
 ---
 
 Good day, everyone! We are midway through summer, and it *feels* like it. Hot days, afternoon thunderstorms, and the noise of children running about (and sometimes amok) in our home. It is, also, a good season for steady, measured progress. No huge announcements: just staying the course.
 
----
+<div class="newsletter-about">
 
 This newsletter you’re reading is a monthly recurring update by me: [Chris Krycho](https://music.chriskrycho.com): a composer of contemporary classical music like [Fanfare for a New Era of American Spaceflight](https://music.chriskrycho.com/works/fanfare-2023/), [The Desert](https://music.chriskrycho.com/works/desert-2024/), and [Holy Saturday](https://music.chriskrycho.com/works/holy-saturday-2025/)—as well as a software engineer, theologian, runner, and all-around nerd.
+
+</div>
 
 
 ## 🎼 On the craft
@@ -39,11 +40,11 @@ If I do, I will just take that much longer to get through this first draft, and 
 
 Instead, I am going to stay the course.
 
----
+<div class="newsletter-about">
 
 If someone forwarded this to you and you like it, you can [subscribe here](https://buttondown.email/music-by-chris-krycho). You can also [unsubscribe](https://buttondown.email/music-by-chris-krycho) any time!
 
-
+</div>
 
 
 ## 🎵 Other notes

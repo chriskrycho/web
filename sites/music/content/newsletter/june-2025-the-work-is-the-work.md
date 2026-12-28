@@ -1,7 +1,7 @@
 ---
 title: "June 2025: The Work is the Work"
 date: "2025-07-01T02:50:48.632Z"
-tags:
+image: 2025/06-30-window.jpg
 
 ---
 

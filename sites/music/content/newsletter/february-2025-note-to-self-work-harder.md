@@ -2,17 +2,20 @@
 title: "February 2025: Note to Self – Work Harder"
 date: "2025-02-28T16:00:00.000Z"
 tags:
-
   - "Sanctus for Epiphany"
+image: sanctus-for-epiphany-social.png
+
 ---
 
 Happy end-of-February, dear newsletter readers!
 
 I have spent this month trying to do one thing: *practice*.
 
----- 
+<div class="newsletter-about">
 
 In case you’re new here: I’m Chris Krycho, a composer of what we mostly call “classical music”, misnomer though it be. My sound is somewhere between John Williams and John Tavener, depending on the work. This is my monthly newsletter about my work as a composer: an essay and some links, at the end of every single calendar month. Thanks for reading! Now let’s get into it!
+
+</div>
 
 
 ## 🎼 On the craft
@@ -58,11 +61,11 @@ This month, three links:
 
 	(Now we just need to figure out how to get Barron to do Western States Tour.)
 
----- 
+<div class="newsletter-about">
 
 If you’re not already subscribed, and you’re enjoying this, you can sign up [here](https://newsletter.music.chriskrycho.com/#subscribe-form) or add [the feed](https://newsletter.music.chriskrycho.com/rss) to your feed reader of choice!
 
-
+</div>
 
 
 ## 🎤 Links, updates, &c.
@@ -71,7 +74,9 @@ Some of you may recall that last year, I wrote a <cite>Sanctus</cite> for the se
 
 Here’s that recording:
 
-https://chriskrycho.bandcamp.com/track/sanctus-for-epiphany
+<figure>
+<iframe class="bandcamp embed" style="border: 0; width: 40rem; height: 120px;" src="https://bandcamp.com/EmbeddedPlayer/track=4096958843/size=large/bgcol=ffffff/linkcol=0687f5/tracklist=false/artwork=small/transparent=true/" seamless><a href="https://chriskrycho.bandcamp.com/track/sanctus-for-epiphany">Sanctus for Epiphany by Chris Krycho</a></iframe>
+</figure>
 
 For your convenience, should you care: the links for all the other major services (if you use one that isn’t on the list, it probably has it too: [DistroKid](https://distrokid.com/) sends it *everywhere*):
 

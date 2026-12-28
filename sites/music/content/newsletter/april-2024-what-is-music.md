@@ -2,8 +2,8 @@
 title: "April 2024: What is music?"
 date: "2024-04-30T13:59:03.378Z"
 tags:
-
   - "Fanfare for a New Era of American Spaceflight"
+
 ---
 
 <div class="newsletter-about">

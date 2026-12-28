@@ -1,7 +1,7 @@
 ---
 title: "August 2025: Teachers"
 date: "2025-08-31T21:49:58.047Z"
-tags:
+image: https://cdn.chriskrycho.com/images/virginia-beach.jpg
 
 ---
 

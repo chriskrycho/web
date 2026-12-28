@@ -2,6 +2,7 @@
 title: "October 2025: Fittingness"
 date: "2025-10-31T01:35:49.724Z"
 tags:
+  - Fanfare for a New Era of American Spaceflight
 
 ---
 

@@ -1,7 +1,6 @@
 ---
 title: "August 2024: Songwhip is Dead; Long Live… iTunes?"
 date: "2024-08-26T01:09:42.220Z"
-tags:
 
 ---
 
@@ -35,11 +34,11 @@ I have had little time or energy to engage with or explore other contemporary co
 
 Also from Jacobs, [this](https://blog.ayjay.org/rachmaninoff-in-sydney/) utterly wonderful story from a student of his about a performance of Rachmaninoff’s <cite>Vespers</cite>. [Read it! Really!](https://blog.ayjay.org/rachmaninoff-in-sydney/)
 
----- 
+<div class="newsletter-about">
 
 If you like what you read in this email—essays on music (and art more generally), links to my own ongoing composing work, and recommendations of other composers to go listen to—you can [**subscribe**](https://buttondown.email/music-by-chris-krycho/) to get more like this every single month!
 
-
+</div>
 
 
 ## 🎤 Links, updates, &c.

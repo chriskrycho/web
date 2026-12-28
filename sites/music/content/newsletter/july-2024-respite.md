@@ -1,15 +1,18 @@
 ---
 title: "July 2024: Respite"
 date: "2024-08-01T03:22:47.458Z"
-tags:
 
 ---
+
+<div class="newsletter-about">
 
 Hello!
 
 I am Chris Krycho, a working composer (among [other things](https://v5.chriskrycho.com)—that will be a theme of this letter), and this is my monthly[^1] music update.
 
 If someone forwarded you this email, it’s clearly because they have great taste in composers *and* in friends, so read on—and maybe even [**subscribe**](https://buttondown.email/music-by-chris-krycho/)!
+
+</div>
 
 
 ## 🎼 On the craft
@@ -26,7 +29,7 @@ That is not necessarily a bad thing.
 
 It could be, if August is another month of zero notes. When one month becomes three, and three months becomes a year, that is a bad place to be, at least for something you care about doing.
 
- Respite, even when it is forced on us, *can* be a good thing, though. An athlete who recovers from a race (or an injury!) by resting is not doing something bad or wrong. I have often needed a bit of a hiatus after accomplishing some major task. This is a normal part of the ebb and flow of work. That was *not* my intent for this month, but my hope is that it will have served a similar purpose even so.
+Respite, even when it is forced on us, *can* be a good thing, though. An athlete who recovers from a race (or an injury!) by resting is not doing something bad or wrong. I have often needed a bit of a hiatus after accomplishing some major task. This is a normal part of the ebb and flow of work. That was *not* my intent for this month, but my hope is that it will have served a similar purpose even so.
 
 The question is whether we let it have its good effect on us, not least by getting back to work when the time of respite should come to an end. And so in August I plan to pick up my pen again, as it were,[^3] and get pushing on that next big section. Maybe get a couple people together and record something I wrote last year for them, so I can “ship” again and keep up the momentum.
 

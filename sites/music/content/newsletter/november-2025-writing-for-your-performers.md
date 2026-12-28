@@ -4,6 +4,7 @@ date: 2025-11-29 17:44
 tags:
   - Sanctus for Epiphany
   - The Desert
+image: 2025/05-26-beach-rain-dog-thumb.jpg
 
 ---
 
@@ -15,9 +16,11 @@ In this issue:
 - Kevin Puts with a new work featuring Time for Three and Joyce DiDonato! The Mountain Goats! Brooke Fraser with an orchestra!
 - Both a non-update and a happy accident in the land of streaming music.
 
----- 
+<div class="newsletter-about">
 
 This newsletter you’re reading is a monthly recurring update by me: [Chris Krycho](https://music.chriskrycho.com): a composer of contemporary classical music like [<cite>Fanfare for a New Era of American Spaceflight</cite>](https://music.chriskrycho.com/works/fanfare-2023/), [<cite>The Desert</cite>](https://music.chriskrycho.com/works/desert-2024/), and [<cite>Holy Saturday</cite>](https://music.chriskrycho.com/works/holy-saturday-2025/). If someone forwarded this to you and you like it, you can [subscribe here](https://buttondown.email/music-by-chris-krycho). You can also [unsubscribe](https://buttondown.email/music-by-chris-krycho) any time!
+
+</div>
 
 
 ## 🎼 On the craft
