@@ -1,16 +1,17 @@
 ---
 title: "September 2025: Two Strange Chasms"
 date: "2025-09-30T23:57:12.239Z"
-tags:
+image: https://cdn.chriskrycho.com/images/nyc.jpg
 
 ---
 
 Autumn! It is the season for cozy evenings by a fire, running races in blissfully cool weather, leaves falling, and of course—at least in the context of this particular newsletter— composing orchestra music. Today: a reflection on (nearly?) all artists’ desire for their art to be appreciated by others—and many artists’ need for others to appreciate their art for it even to come to life.
 
----- 
+<div class="newsletter-about">
 
 This is a monthly musical missive by me: [Chris Krycho](https://music.chriskrycho.com): a composer of contemporary classical music like [<cite>Fanfare for a New Era of American Spaceflight</cite>](https://music.chriskrycho.com/works/fanfare-2023/), [<cite>The Desert</cite>](https://music.chriskrycho.com/works/desert-2024/), and [<cite>Holy Saturday</cite>](https://music.chriskrycho.com/works/holy-saturday-2025/). If someone forwarded this to you and you like it, you can [subscribe here](https://buttondown.email/music-by-chris-krycho). You can also [unsubscribe](https://buttondown.email/music-by-chris-krycho) any time!
 
+</div>
 
 ## 🎼 On the craft
 
@@ -72,7 +73,7 @@ I second the recommendation! Who else do you all listen to?
 
 ---- 
 
-Enjoying this? [Subscribe!]((https://buttondown.email/music-by-chris-krycho))
+Enjoying this? [Subscribe!](https://buttondown.email/music-by-chris-krycho)
 
 
 
