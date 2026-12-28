@@ -263,19 +263,27 @@
 .prose hr {
    display: block;
    background-color: var(--hr);
-   /* max-width: calc(var(--grid-base) * 6); */
-   max-width: 42rem;
-   margin: calc(var(--grid-base) * 1.5) auto;
+
    width: 100%;
-   height: 2pt;
    content: '';
-   line-height: 0;
    border: none;
+
+   height: 1.5pt;
+   line-height: calc(var(--lh) * 1rem);
+   max-width: calc(var(--grid-base) * 3);
+   margin: 1lh auto;
 
    &.quiet {
       height: 0;
       line-height: calc(var(--lh) * 1rem);
       margin: 1lh 0 0;
+   }
+
+   &.major {
+      max-width: 42rem;
+      height: 3pt;
+      line-height: 0;
+      margin: calc(var(--grid-base) * 1.5) auto;
    }
 }
 

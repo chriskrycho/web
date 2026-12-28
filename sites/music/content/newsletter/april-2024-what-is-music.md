@@ -6,11 +6,15 @@ tags:
   - "Fanfare for a New Era of American Spaceflight"
 ---
 
+<div class="newsletter-about">
+
 Hello!
 
 I am Chris Krycho, a working composer (among [other things](https://v5.chriskrycho.com)), and this is my monthly(ish) music update.
 
 If someone forwarded you this email, it’s clearly because they have great taste in composers *and* in friends, so read on—and maybe even [**subscribe**](https://buttondown.email/music-by-chris-krycho/)!
+
+</div>
 
 
 ## 🎼 On the craft

@@ -518,7 +518,7 @@ impl<'e> IntoIterator for State<'e, '_> {
       let mut events = self.events;
 
       if !self.emitted_definitions.is_empty() {
-         events.push(Rule);
+         events.push(Html(r#"<hr class="major"/>"#.into()));
          events.push(Html(
             unindent(
                r#"

@@ -2,22 +2,22 @@
 title: "December 2025: How the Year Went"
 date: "2025-12-31T19:18:20.458Z"
 tags:
-
   - "Holy Saturday"
   - "The Desert"
+image: https://cdn.chriskrycho.com/images/sunset-2025-12-09.jpeg
+
 ---
 
 Merry Christmas and Happy New Year! (Yes, it’s still Christmas; look up what the 12 Days of Christmas actually are if you’re not a liturgical calendar nerd and especially only know it from the song. Then go have some more festive food!) This month, a look back at 2025 for me as a composer. What worked? What didn’t? What kinds of things might I do differently in 2026? (I just typo’d that as 2036, and that’s an interesting question, too, but I won’t be doing that today, sorry.)
 
----- 
+<div class="newsletter-about">
 
 This newsletter you’re reading is a monthly recurring update by me: [Chris Krycho](https://music.chriskrycho.com): a composer of contemporary classical music like [<cite>Fanfare for a New Era of American Spaceflight</cite>](https://music.chriskrycho.com/works/fanfare-2023/), [<cite>The Desert</cite>](https://music.chriskrycho.com/works/desert-2024/), and [<cite>Holy Saturday</cite>](https://music.chriskrycho.com/works/holy-saturday-2025/). If someone forwarded this to you and you like it, you can [subscribe here](https://buttondown.email/music-by-chris-krycho).
 
 
-
 You can also [unsubscribe](https://buttondown.email/music-by-chris-krycho) any time!
 
----- 
+</div>
 
 ![](https://cdn.chriskrycho.com/images/sunset-2025-12-09.jpeg "A brilliant sunset over a lake, with mountains behind it")
 

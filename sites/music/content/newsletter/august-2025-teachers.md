@@ -7,6 +7,8 @@ tags:
 
 Hello from the end of August here in Colorado, where autumn seems to have arrived early. It is splendid. It may also be a trap: will sweltering days return? Maybe! But in the meantime, music is getting written by yours truly, and the cool late summer/early autumn weather has combined with my daughters’ return to school to get me thinking on what gifts schooling and teachers are.
 
+<div class="newsletter-about">
+
 But first, the meta bits—
 
 First, this newsletter you’re reading is a monthly recurring update by me: [Chris Krycho](https://music.chriskrycho.com): a composer of contemporary classical music like [<cite>Fanfare for a New Era of American Spaceflight</cite>](https://music.chriskrycho.com/works/fanfare-2023/), [<cite>The Desert</cite>](https://music.chriskrycho.com/works/desert-2024/), and [<cite>Holy Saturday</cite>](https://music.chriskrycho.com/works/holy-saturday-2025/). If someone forwarded this to you and you like it, you can [subscribe here](https://buttondown.email/music-by-chris-krycho). You can also [unsubscribe](https://buttondown.email/music-by-chris-krycho) any time!
@@ -23,6 +25,8 @@ Second, you can watch a video version of the essay section of this newsletter [o
 </figure>
 
 —and now, into the meat of this thing!
+
+</div>
 
 
 ## 🎼 On the craft
