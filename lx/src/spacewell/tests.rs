@@ -153,3 +153,19 @@ fn applies_every_typography_rule_together() {
       "J.\u{200A}R.\u{200A}R. Tolkien\u{200A}—\u{200A}wait, pp. <dash-wrap>10\u{2009}–\u{2009}20.</dash-wrap>"
    );
 }
+
+#[test]
+fn wraps_parentheses_in_open_and_close_tags() {
+   assert_eq!(
+      spacewell("See (this) now.").unwrap(),
+      "See <open type=\"lparen\">(</open>this<close type=\"rparen\">)</close> now."
+   );
+}
+
+#[test]
+fn wraps_brackets_in_open_and_close_tags() {
+   assert_eq!(
+      spacewell("See [this] now.").unwrap(),
+      "See <open type=\"lbracket\">[</open>this<close type=\"rbracket\">]</close> now."
+   );
+}

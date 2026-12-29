@@ -24,7 +24,15 @@ pub fn spacewell(content: &str) -> Result<Cow<'_, str>, fmt::Error> {
    pipeline.apply(em_dashes)?;
    pipeline.apply(en_dashes)?;
    pipeline.apply(initials)?;
+   // Ordering between these two is important because the pipeline is just emitting
+   // regular text. If we smarten quotes *after* wrapping parens and brackets, the output
+   // from the latter, `<open type="lparen">(</open>`, would have quotes in it that would
+   // be interpreted as in need of ‘smartening’. The alternatives that don’t require
+   // thinking about ordering would be to do some kind of integrated streaming process
+   // handling all of these at once, with a *lot* more bookkeeping, or to deal with the
+   // emitted HTML *as HTML*, which would have a fair bit of overhead.
    pipeline.apply(quotes::smarten)?;
+   pipeline.apply(parens_and_brackets)?;
    Ok(pipeline.into())
 }
 
@@ -258,4 +266,28 @@ fn is_initials(bytes: &[u8], index: usize) -> bool {
       && bytes[index + 1] == b'.'
       && bytes[index + 2].is_ascii_uppercase()
       && bytes[index + 3] == b'.'
+}
+
+fn parens_and_brackets(content: &str, output: &mut dyn Write) -> fmt::Result {
+   let mut last = 0;
+   let mut found = false;
+   for (index, ch) in content.char_indices() {
+      let (open, close) = match ch {
+         '(' => ("<open type=\"lparen\">", "</open>"),
+         ')' => ("<close type=\"rparen\">", "</close>"),
+         '[' => ("<open type=\"lbracket\">", "</open>"),
+         ']' => ("<close type=\"rbracket\">", "</close>"),
+         _ => continue,
+      };
+      found = true;
+      output.write_str(&content[last..index])?;
+      output.write_str(open)?;
+      output.write_char(ch)?;
+      output.write_str(close)?;
+      last = index + ch.len_utf8();
+   }
+   if found {
+      output.write_str(&content[last..])?;
+   }
+   Ok(())
 }
