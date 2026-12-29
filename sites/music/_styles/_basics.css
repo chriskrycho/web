@@ -28,40 +28,70 @@ abbr {
    white space outside the box, without also getting pushed or pulled into the
    space for the *content* otherwise.
 */
+open[type='dquo'],
 open-quote[type='double'] {
    margin-left: calc(-1 * var(--double-margin));
 }
 
+open[type='dquo']::before,
 open-quote[type='double']::before {
    content: '';
    margin-left: var(--double-margin);
 }
 
+close[type='dquo'],
 close-quote[type='double'] {
    margin-right: calc(-1 * var(--double-margin));
 }
 
+close[type='dquo']::after,
 close-quote[type='double']::after {
    content: '';
    margin-right: var(--double-margin);
 }
 
+open[type='squo'],
 open-quote[type='single'] {
    margin-left: calc(-1 * var(--single-margin));
 }
 
+open[type='squo']::before,
 open-quote[type='single']::before {
    content: '';
    margin-left: var(--single-margin);
 }
 
+close[type='squo'],
 close-quote[type='single'] {
    margin-right: calc(-1 * var(--single-margin));
 }
 
+close[type='squo']::after,
 close-quote[type='single']::after {
    content: '';
    margin-right: var(--single-margin);
+}
+
+open[type='lparen'],
+open[type='lbracket'] {
+   margin-left: -0.33em;
+}
+
+open[type='lparen']::before,
+open[type='lbracket']::before {
+   content: '';
+   margin-left: 0.33em;
+}
+
+close[type='rparen'],
+close[type='rbracket'] {
+   margin-right: -0.33em;
+}
+
+close[type='rparen']::after,
+close[type='rbracket']::after {
+   content: '';
+   margin-right: 0.33em;
 }
 
 blockquote,
