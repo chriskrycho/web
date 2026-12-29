@@ -67,11 +67,29 @@ impl<'a> Pipeline<'a> {
    /// Derived by looking at the actual ratios in the v5.chriskrycho.com corpus,
    /// using `scripts/smarten-expansion-ratio.rs`. The highest observed ratio
    /// there was 0.025, the mean was 0.006, and the median was 0.005, so it
-   /// entirely is safe to assume that 0.03 is a very firm upper bound.
+   /// entirely is safe to assume that 0.03 is a very firm upper bound. Then:
    ///
-   /// In the *extremely* rare case where this ends up being wrong (never once
-   /// in seven-year lifespan of v5!), this can do a single string reallocation.
-   const ESTIMATED_EXPANSION_RATIO: f64 = 0.93;
+   /// ```
+   /// ESTIMATED_EXPANSION_RATIO = 0.03 * 31 = 0.93;
+   /// ```
+   ///
+   /// This does mean that in the *very* unusual case where quotes etc. are just
+   /// *everywhere*, the resulting string will be almost double the size of the
+   /// original. This is surprising, but indicative of the weirdness of the
+   /// string in question. The median case is `0.006` additional bytes over the
+   /// baseline, which would have an expansion factor of just `0.186`. Given
+   /// Since the goal here is to minimize overallocation, pick twice the median
+   /// (assuming a roughly normal distribution, this should cover the *vast*
+   /// majority of cases), so:
+   ///
+   /// - 0.005736823 × 2 = 0.011473646
+   /// - round to `0.0115`
+   /// - multiply by `31` bytes
+   /// - → `0.3565`
+   ///
+   /// In the *extremely* rare cases where this ends up being wrong, this can do
+   /// a single string reallocation.
+   const ESTIMATED_EXPANSION_RATIO: f64 = 0.3565;
 
    fn new(content: &'a str) -> Self {
       let estimated_extra =
