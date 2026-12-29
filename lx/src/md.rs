@@ -227,7 +227,7 @@ mod tests {
 
       assert_eq!(
          String::from_utf8(buffer.lock().unwrap().clone()).unwrap(),
-         "<p>Wait&hairsp;&mdash;&hairsp;what? J.&hairsp;R.&hairsp;R. Tolkien, pp. <dash-wrap>10&thinsp;&ndash;&thinsp;20</dash-wrap></p>\n"
+         "<p>Wait\u{200A}—\u{200A}what? J.\u{200A}R.\u{200A}R. Tolkien, pp. <dash-wrap>10\u{2009}–\u{2009}20</dash-wrap></p>\n"
       );
    }
 }

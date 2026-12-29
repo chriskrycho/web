@@ -1083,7 +1083,7 @@ mod tests {
          fs::read_to_string(site.root.join("public/greeting/index.html")).unwrap();
       assert_eq!(
          rendered,
-         "<p>A&hairsp;&mdash;&hairsp;B J.&hairsp;R.&hairsp;R. Tolkien, pp. <dash-wrap>10&thinsp;&ndash;&thinsp;20</dash-wrap> and said <open-quote type=\"double\">“</open-quote>hello<close-quote type=\"double\">”</close-quote> <open-quote type=\"single\">‘</open-quote>quietly<close-quote type=\"single\">’</close-quote>.</p>\n"
+         "<p>A\u{200A}—\u{200A}B J.\u{200A}R.\u{200A}R. Tolkien, pp. <dash-wrap>10\u{2009}–\u{2009}20</dash-wrap> and said <open-quote type=\"double\">“</open-quote>hello<close-quote type=\"double\">”</close-quote> <open-quote type=\"single\">‘</open-quote>quietly<close-quote type=\"single\">’</close-quote>.</p>\n"
       );
    }
 

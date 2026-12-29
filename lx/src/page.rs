@@ -1844,13 +1844,13 @@ mod tests {
          serde_json::to_value(item.data().unwrap().subtitle.as_ref()).unwrap();
       assert_eq!(
          subtitle["html"],
-         "<p>A&hairsp;&mdash;&hairsp;B J.&hairsp;R.&hairsp;R.</p>\n"
+         "<p>A\u{200A}—\u{200A}B J.\u{200A}R.\u{200A}R.</p>\n"
       );
 
       let summary = serde_json::to_value(item.data().unwrap().summary.as_ref()).unwrap();
       assert_eq!(
          summary["html"],
-         "<p>pp. <dash-wrap>10&thinsp;&ndash;&thinsp;20</dash-wrap></p>\n"
+         "<p>pp. <dash-wrap>10\u{2009}–\u{2009}20</dash-wrap></p>\n"
       );
    }
 

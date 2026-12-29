@@ -20,13 +20,13 @@ fn wraps_em_dashes_with_hair_spaces_and_normalizes_entities() {
       "Wait&#8212;what?",
       "Wait&#x2014;what?",
    ] {
-      assert_eq!(apply(em_dashes, input), "Wait&hairsp;&mdash;&hairsp;what?");
+      assert_eq!(apply(em_dashes, input), "Wait\u{200A}—\u{200A}what?");
    }
 }
 
 #[test]
 fn wraps_number_en_dashes_in_dash_wrap_with_thin_spaces() {
-   let expected = "Pages <dash-wrap>10&thinsp;&ndash;&thinsp;20</dash-wrap>";
+   let expected = "Pages <dash-wrap>10\u{2009}–\u{2009}20</dash-wrap>";
    for input in [
       "Pages 10–20",
       "Pages 10 – 20",
@@ -44,21 +44,21 @@ fn wraps_number_en_dashes_in_dash_wrap_with_thin_spaces() {
 fn wraps_bible_verse_and_fraction_en_dashes_as_numbers() {
    assert_eq!(
       apply(en_dashes, "John 3:16–18"),
-      "John <dash-wrap>3:16&thinsp;&ndash;&thinsp;18</dash-wrap>"
+      "John <dash-wrap>3:16\u{2009}–\u{2009}18</dash-wrap>"
    );
    assert_eq!(
       apply(en_dashes, "Use ⅓–½ of it"),
-      "Use <dash-wrap>⅓&thinsp;&ndash;&thinsp;½</dash-wrap> of it"
+      "Use <dash-wrap>⅓\u{2009}–\u{2009}½</dash-wrap> of it"
    );
    assert_eq!(
       apply(en_dashes, "Use 1½–2 cups"),
-      "Use <dash-wrap>1½&thinsp;&ndash;&thinsp;2</dash-wrap> cups"
+      "Use <dash-wrap>1½\u{2009}–\u{2009}2</dash-wrap> cups"
    );
 }
 
 #[test]
 fn wraps_word_en_dashes_in_dash_wrap_with_thin_spaces() {
-   let expected = "<dash-wrap>East&thinsp;&ndash;&thinsp;West</dash-wrap>";
+   let expected = "<dash-wrap>East\u{2009}–\u{2009}West</dash-wrap>";
    for input in [
       "East–West",
       "East – West",
@@ -76,15 +76,15 @@ fn wraps_word_en_dashes_in_dash_wrap_with_thin_spaces() {
 fn wraps_unicode_words_and_attached_runs() {
    assert_eq!(
       apply(en_dashes, "café–bar"),
-      "<dash-wrap>café&thinsp;&ndash;&thinsp;bar</dash-wrap>"
+      "<dash-wrap>café\u{2009}–\u{2009}bar</dash-wrap>"
    );
    assert_eq!(
       apply(en_dashes, "foo10–20"),
-      "<dash-wrap>foo10&thinsp;&ndash;&thinsp;20</dash-wrap>"
+      "<dash-wrap>foo10\u{2009}–\u{2009}20</dash-wrap>"
    );
    assert_eq!(
       apply(en_dashes, "foo.10–20"),
-      "<dash-wrap>foo.10&thinsp;&ndash;&thinsp;20</dash-wrap>"
+      "<dash-wrap>foo.10\u{2009}–\u{2009}20</dash-wrap>"
    );
 }
 
@@ -92,15 +92,15 @@ fn wraps_unicode_words_and_attached_runs() {
 fn separates_chained_initials_with_hair_spaces() {
    assert_eq!(
       apply(initials, "J.R.R. Tolkien"),
-      "J.&hairsp;R.&hairsp;R. Tolkien"
+      "J.\u{200A}R.\u{200A}R. Tolkien"
    );
    assert_eq!(
       apply(initials, "J.R.R.R. Tolkien"),
-      "J.&hairsp;R.&hairsp;R.&hairsp;R. Tolkien"
+      "J.\u{200A}R.\u{200A}R.\u{200A}R. Tolkien"
    );
    assert_eq!(
       apply(initials, "See A.B. and C.D. now."),
-      "See A.&hairsp;B. and C.&hairsp;D. now."
+      "See A.\u{200A}B. and C.\u{200A}D. now."
    );
 }
 
@@ -108,7 +108,7 @@ fn separates_chained_initials_with_hair_spaces() {
 fn leaves_spaced_initials_and_non_chains_alone() {
    assert_eq!(apply(initials, "J. R. R. Tolkien"), "J. R. R. Tolkien");
    assert_eq!(apply(initials, "A.B"), "A.B");
-   assert_eq!(apply(initials, "A.B.C"), "A.&hairsp;B.C");
+   assert_eq!(apply(initials, "A.B.C"), "A.\u{200A}B.C");
    assert_eq!(apply(initials, "a.b.c."), "a.b.c.");
    assert_eq!(apply(initials, "Hello. World."), "Hello. World.");
 }
@@ -138,11 +138,11 @@ fn preserves_owned_stage_results() {
    assert_eq!(spacewell("plain text").unwrap(), "plain text");
    assert_eq!(
       spacewell("Wait—what?").unwrap(),
-      "Wait&hairsp;&mdash;&hairsp;what?"
+      "Wait\u{200A}—\u{200A}what?"
    );
    assert_eq!(
       spacewell("Pages 10–20").unwrap(),
-      "Pages <dash-wrap>10&thinsp;&ndash;&thinsp;20</dash-wrap>"
+      "Pages <dash-wrap>10\u{2009}–\u{2009}20</dash-wrap>"
    );
 }
 
@@ -150,6 +150,6 @@ fn preserves_owned_stage_results() {
 fn applies_every_typography_rule_together() {
    assert_eq!(
       spacewell("J.R.R. Tolkien—wait, pp. 10–20.").unwrap(),
-      "J.&hairsp;R.&hairsp;R. Tolkien&hairsp;&mdash;&hairsp;wait, pp. <dash-wrap>10&thinsp;&ndash;&thinsp;20.</dash-wrap>"
+      "J.\u{200A}R.\u{200A}R. Tolkien\u{200A}—\u{200A}wait, pp. <dash-wrap>10\u{2009}–\u{2009}20.</dash-wrap>"
    );
 }

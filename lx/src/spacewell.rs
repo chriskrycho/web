@@ -1,3 +1,14 @@
+//! Add wrapping and spaces around various entities to get pleasant
+//! typographical effects, including hanging punctuation, thin spaces after
+//! initials, spans and thin spaces around en dashes joining numbers, and hair
+//! spaces around em dashes.
+//!
+//! Uses Unicode entities like `\u{<entity number>}` rather than HTML entities
+//! so that it works correctly in all Unicode-aware rendering contexts and is
+//! not dependent on whether HTML5 entities are parsed correctly. (You would
+//! think this wouldn’t matter in the Year of Our Lord 2026, but real-world
+//! evidence indicates that alas, it does.)
+
 use std::borrow::Cow;
 use std::fmt::{self, Write};
 use std::sync::LazyLock;
@@ -144,14 +155,14 @@ impl Write for Pipeline<'_> {
 }
 
 // Top-level because used in both `em_dashes` and `initials`.
-const HAIR_SP: &str = "&hairsp;";
+const HAIR_SP: &str = "\u{200A}";
 
 fn em_dashes(content: &str, output: &mut dyn Write) -> fmt::Result {
    static EM_DASH_RE: LazyLock<Regex> = LazyLock::new(|| {
       Regex::new(r"(—|&mdash;|&#8212;|&#x2014;)").expect("valid em dash pattern")
    });
 
-   const EM_DASH_REPLACEMENT: &str = "&hairsp;&mdash;&hairsp;";
+   const EM_DASH_REPLACEMENT: &str = "\u{200A}—\u{200A}";
 
    let mut matches = EM_DASH_RE.find_iter(content);
    let Some(first) = matches.next() else {
@@ -199,7 +210,7 @@ fn en_dashes(content: &str, output: &mut dyn Write) -> fmt::Result {
 fn write_en_dash(output: &mut dyn Write, captures: &regex::Captures<'_>) -> fmt::Result {
    output.write_str("<dash-wrap>")?;
    output.write_str(&captures[1])?;
-   output.write_str("&thinsp;&ndash;&thinsp;")?;
+   output.write_str("\u{2009}–\u{2009}")?;
    output.write_str(&captures[3])?;
    output.write_str("</dash-wrap>")?;
    Ok(())
