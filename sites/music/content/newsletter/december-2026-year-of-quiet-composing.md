@@ -2,11 +2,14 @@
 title: "December 2026: A Year of Quiet Composing"
 date: 2026-12-29 09:00
 image: 2026-music-splash.jpg
+
 tags:
     - notation
     - software
     - orchestration
     - choir
+    - orchestra
+
 summary: |
     Loking back on a year where I wrote a lot of music, including some I *really* didn’t expect to. Including a look at the streaming numbers (they’re bad!).
 
