@@ -28,46 +28,38 @@ abbr {
    white space outside the box, without also getting pushed or pulled into the
    space for the *content* otherwise.
 */
-open[type='dquo'],
-open-quote[type='double'] {
+open[type='dquo'] {
    margin-left: calc(-1 * var(--double-margin));
 }
 
-open[type='dquo']::before,
-open-quote[type='double']::before {
+open[type='dquo']::before {
    content: '';
    margin-left: var(--double-margin);
 }
 
-close[type='dquo'],
-close-quote[type='double'] {
+close[type='dquo'] {
    margin-right: calc(-1 * var(--double-margin));
 }
 
-close[type='dquo']::after,
-close-quote[type='double']::after {
+close[type='dquo']::after {
    content: '';
    margin-right: var(--double-margin);
 }
 
-open[type='squo'],
-open-quote[type='single'] {
+open[type='squo'] {
    margin-left: calc(-1 * var(--single-margin));
 }
 
-open[type='squo']::before,
-open-quote[type='single']::before {
+open[type='squo']::before {
    content: '';
    margin-left: var(--single-margin);
 }
 
-close[type='squo'],
-close-quote[type='single'] {
+close[type='squo'] {
    margin-right: calc(-1 * var(--single-margin));
 }
 
-close[type='squo']::after,
-close-quote[type='single']::after {
+close[type='squo']::after {
    content: '';
    margin-right: var(--single-margin);
 }
