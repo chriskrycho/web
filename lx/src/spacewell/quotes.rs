@@ -287,10 +287,10 @@ fn push(
    quote_mark: &str,
 ) -> fmt::Result {
    let (open, close) = match (tag, quote_type) {
-      (Tag::Open, Type::Single) => ("<open-quote type=\"single\">", "</open-quote>"),
-      (Tag::Open, Type::Double) => ("<open-quote type=\"double\">", "</open-quote>"),
-      (Tag::Close, Type::Single) => ("<close-quote type=\"single\">", "</close-quote>"),
-      (Tag::Close, Type::Double) => ("<close-quote type=\"double\">", "</close-quote>"),
+      (Tag::Open, Type::Single) => ("<open type=\"squo\">", "</open>"),
+      (Tag::Open, Type::Double) => ("<open type=\"dquo\">", "</open>"),
+      (Tag::Close, Type::Single) => ("<close type=\"squo\">", "</close>"),
+      (Tag::Close, Type::Double) => ("<close type=\"dquo\">", "</close>"),
    };
    output.write_str(open)?;
    output.write_str(quote_mark)?;

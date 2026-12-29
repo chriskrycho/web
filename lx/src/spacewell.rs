@@ -50,15 +50,16 @@ impl<'a> Pipeline<'a> {
    /// have to reallocate dynamically because the buffer is guaranteed to be
    /// long enough in nearly every case (see [`ESTIMATED_QUOTE_RATIO`] for why).
    ///
-   /// Using `43` bytes here accounts for:
+   /// Using `31` bytes here accounts for:
    ///
    /// - Replacing a single-byte straight quote with a three-byte Unicode curly
    ///   quote.
-   /// - Adding the wrapping tag for close quotes (because “close” is longer
-   ///   than “open”): `<close-quote type="double">”</close-quote>`.
+   /// - Adding the wrapping tag for close tags (because “close” is longer than
+   ///   “open”, and `rbracket` is longer than the quote types): `<close
+   ///   type="rbracket">]</close>`.
    ///
-   /// _N.b._: this is *extra* bytes; the total byte count for a curly quote
-   /// wrapped in the tag is 44, but we have one byte already.
+   /// _N.b._: this is *extra* bytes; the total byte count for a wrapped close
+   /// bracket is 32, but we have one byte already.
    ///
    /// (The other kinds of expansion we do here, e.g. for dashes, are always
    /// smaller, and there are fewer of them to boot.)
@@ -70,7 +71,7 @@ impl<'a> Pipeline<'a> {
    ///
    /// In the *extremely* rare case where this ends up being wrong (never once
    /// in seven-year lifespan of v5!), this can do a single string reallocation.
-   const ESTIMATED_EXPANSION_RATIO: f64 = 1.3;
+   const ESTIMATED_EXPANSION_RATIO: f64 = 0.93;
 
    fn new(content: &'a str) -> Self {
       let estimated_extra =
