@@ -13,6 +13,10 @@
 ### BBEdit ###
 *.bbprojectd
 
+### Ulysses
+**/.Ulysses-Group.plist
+**/.Ulysses-Settings.plist
+
 # Icon must end with two \r
 Icon
 
