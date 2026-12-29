@@ -210,15 +210,17 @@ impl<'e> Prepared<'e> {
 
             let content = match body {
                Body::Markdown(to_render) => {
-                  lx_md::emit(to_render, Some(highlighter), |text| {
-                     postprocess(text, &data)
-                  })
-                  .map(Content::FromMd)
-                  .map_err(|source| Failure {
-                     path,
-                     source: Box::new(Error::RenderMarkdown { source }),
-                  })?
-               }
+                   lx_md::emit(to_render, Some(highlighter), |text| {
+                      postprocess(text, &data)
+                   })
+                   .map(Content::FromMd)
+                   .map_err(|source| Failure {
+                      path,
+                      source: Box::new(Error::RenderMarkdown {
+                         source: MarkdownRenderFailure::new(source),
+                      }),
+                   })?
+                }
 
                Body::Template(template) => postprocess(template, &data)
                   .map(Content::FromTemplate)
@@ -732,11 +734,12 @@ pub enum Error {
       source: item::Error,
    },
 
-   #[error(transparent)]
-   RenderMarkdown {
-      #[from]
-      source: RenderError,
-   },
+    #[error(transparent)]
+    #[diagnostic(transparent)]
+    RenderMarkdown {
+       #[from]
+       source: MarkdownRenderFailure,
+    },
 
    #[error("front matter fence is never closed")]
    UnclosedFrontMatter,
@@ -763,6 +766,63 @@ pub enum Error {
       source: Box<dyn error::Error + Send + Sync>,
    },
 }
+
+#[derive(Debug)]
+pub struct MarkdownRenderFailure {
+   source: RenderError,
+   causes: Vec<MarkdownRenderCause>,
+}
+
+impl MarkdownRenderFailure {
+   pub fn new(source: RenderError) -> Self {
+      let mut causes = Vec::new();
+      let mut current = error::Error::source(&source);
+
+      while let Some(cause) = current {
+         causes.push(MarkdownRenderCause(cause.to_string()));
+         current = cause.source();
+      }
+
+      Self { source, causes }
+   }
+}
+
+impl fmt::Display for MarkdownRenderFailure {
+   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+      self.source.fmt(formatter)
+   }
+}
+
+impl error::Error for MarkdownRenderFailure {
+   fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+      Some(&self.source)
+   }
+}
+
+impl Diagnostic for MarkdownRenderFailure {
+   fn related<'a>(
+      &'a self,
+   ) -> Option<Box<dyn Iterator<Item = &'a dyn Diagnostic> + 'a>> {
+      Some(Box::new(
+         self.causes
+            .iter()
+            .map(|cause| cause as &dyn Diagnostic),
+      ))
+   }
+}
+
+#[derive(Debug)]
+struct MarkdownRenderCause(String);
+
+impl fmt::Display for MarkdownRenderCause {
+   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+      formatter.write_str(&self.0)
+   }
+}
+
+impl error::Error for MarkdownRenderCause {}
+
+impl Diagnostic for MarkdownRenderCause {}
 
 /// Relative output “rooted” in the content directory. Provides a single home
 /// for all logic about where item output goes. When writing item output, there

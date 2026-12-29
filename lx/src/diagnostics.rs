@@ -112,20 +112,68 @@ mod tests {
    );
 
    #[test]
-   fn renders_a_message_and_its_cause_once() {
-      let rendered = render(
-         Report::new(render_template_error()),
-         Context::Tty { color_safe: false },
-      );
+    fn renders_a_message_and_its_cause_once() {
+       let rendered = render(
+          Report::new(render_template_error()),
+          Context::Tty { color_safe: false },
+       );
 
-      assert_eq!(rendered, PLAIN);
-   }
+       assert_eq!(rendered, PLAIN);
+    }
 
-   #[test]
-   fn tty_context_styles_only_when_color_is_safe() {
-      let styled = render(
-         Report::new(render_template_error()),
-         Context::Tty { color_safe: true },
+    #[test]
+    fn renders_the_cause_of_a_markdown_postprocessing_error() {
+       let mut env = minijinja::Environment::new();
+       env.set_undefined_behavior(minijinja::UndefinedBehavior::Strict);
+       let markdown = lx_md::prepare("{{ contact }}").unwrap();
+       let render_error = lx_md::emit(markdown.to_render, None, |text| {
+          let source = env.render_str(text, ()).unwrap_err();
+          Err(Box::new(crate::build::Error::Rewrite {
+             source,
+             text: text.to_owned(),
+          }) as Box<dyn std::error::Error + Send + Sync>)
+       })
+       .unwrap_err();
+       let failure = page::Failure {
+          path: Utf8PathBuf::from("content/pages/Contact.md"),
+          source: Box::new(page::Error::RenderMarkdown {
+             source: page::MarkdownRenderFailure::new(render_error),
+          }),
+       };
+
+       let rendered = render(
+          Report::new(failure),
+          Context::Tty { color_safe: false },
+       );
+
+       let lines = rendered.lines().map(str::trim).collect::<Vec<_>>();
+       assert!(
+          lines
+             .iter()
+             .any(|line| line.ends_with("could not render Markdown content")),
+          "expected a separate Markdown-rendering diagnostic in:\n{rendered}"
+       );
+       assert!(
+          lines
+             .iter()
+             .any(|line| line.ends_with("Could not postprocess text")),
+          "expected a separate postprocessing diagnostic in:\n{rendered}"
+       );
+       assert!(
+          lines.iter().any(|line| line.contains("undefined value")),
+          "expected the MiniJinja cause in:\n{rendered}"
+       );
+       assert!(
+          !rendered.contains("could not render Markdown content:"),
+          "the cause chain should not be flattened into the Markdown error:\n{rendered}"
+       );
+    }
+
+    #[test]
+    fn tty_context_styles_only_when_color_is_safe() {
+       let styled = render(
+          Report::new(render_template_error()),
+          Context::Tty { color_safe: true },
       );
 
       assert!(styled.contains('\u{1b}'));
